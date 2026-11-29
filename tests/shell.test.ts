@@ -126,7 +126,7 @@ test("games.config.js is generated from config/games.json: six games, Lucky Draw
 });
 
 test("version.json has version, releasedAt and releasedAtIST from releases.json, and the footer script shows 'Version X, released DD Mon YYYY, HH:MM IST'", async () => {
-  const rel = JSON.parse(readFileSync(new URL("../releases.json", import.meta.url), "utf8"))[0];
+  const rel = JSON.parse(readFileSync(new URL("../releases.json", import.meta.url), "utf8")).find((r: any) => r.releasedAt); // the newest row that has a release time (an unreleased row has a blank one)
   const dir = mkdtempSync(join(tmpdir(), "ver-"));
   const { istText } = await import("../build.mjs");
   build({ env: "preview", out: dir, version: rel.version, releasedAt: rel.releasedAt });

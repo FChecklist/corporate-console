@@ -1,0 +1,1 @@
+{"id": "release42-date-filled", "repo": ".", "file": "releases.json", "find": "\"releasedAt\": \"\",", "replace": "\"releasedAt\": \"2026-11-29T00:00:00.000Z\",", "test": "tests/release-0-4-2.test.ts", "note": "an invented release date on the unreleased row"}

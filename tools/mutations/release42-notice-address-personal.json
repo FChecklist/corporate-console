@@ -1,0 +1,1 @@
+{"id": "release42-notice-address-personal", "repo": ".", "file": "functions/_lib/report-core.ts", "find": "\"grievance@\" + \"corporatetambola.com\"", "replace": "\"someone@\" + \"gmail.com\"", "test": "tests/release-0-4-2.test.ts", "note": "the fallback goes to a personal address again"}

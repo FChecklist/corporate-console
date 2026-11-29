@@ -1,10 +1,10 @@
 # Knowledge: Corporate Games master console (corporate-console)
 
-Written 20 Nov 2026, updated 27 Nov 2026 for version 0.4.1, for a future AI session that has never seen this repo (standard: marketing-ledger plans/VERSION-AND-KNOWLEDGE-STANDARD-2026-11-20.md). It describes the CURRENT state only, from the code and existing docs. Anything not found is marked "unknown". Do not publish this file on the website.
+Written 20 Nov 2026, updated 29 Nov 2026 for version 0.4.2, for a future AI session that has never seen this repo (standard: marketing-ledger plans/VERSION-AND-KNOWLEDGE-STANDARD-2026-11-20.md). It describes the CURRENT state only, from the code and existing docs. Anything not found is marked "unknown". Do not publish this file on the website.
 
 ## 1. What this is
 One sign-in, six games, billing. The organizer/host website: set up, invite, pay, approve, monitor. Plain static pages plus a small sign-in service on Cloudflare Pages. Also holds the test tools shared by every game repo.
-- Live site: https://console.corporatetambola.com (Cloudflare Pages project `corporate-console`). Live version: **0.4.0** (commit 910d202e4d8a, read from `/version.json` on 27 Nov 2026); this branch is **0.4.1** (not deployed; hides three games; previously 0.4.0 = `claude/quirky-tesla-44pwvj`; cut from the 0.3.2 line, `claude/console-0-3-0` at 9a70667). Read `/version.json` on the site for the truth; it now also carries `product` and `changes`.
+- Live site: https://console.corporatetambola.com (Cloudflare Pages project `corporate-console`). Live version per the CHANGELOG reconcile of 29 Nov 2026: 0.4.1 (the older reading was 0.4.0, commit 910d202e4d8a, 27 Nov 2026); this branch (`release-0-4-2`) is **0.4.2** (not deployed; failure-notice fallback goes to the brand mailbox `grievance@` on corporatetambola.com when `OWNER_NOTICE_EMAIL` is not set). Live is **0.4.1** (commit 59df455; hides three games; previously 0.4.0 = `claude/quirky-tesla-44pwvj`; cut from the 0.3.2 line, `claude/console-0-3-0` at 9a70667). Read `/version.json` on the site for the truth; it now also carries `product` and `changes`.
 - Other repos and what they are for: `KNOWLEDGE-MAP.md` in the repo root.
 
 ## 2. How it connects
