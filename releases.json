@@ -1,7 +1,56 @@
 [
  {
+  "version": "0.4.1",
+  "releasedAt": "2026-11-27T09:00:00.000Z",
+  "note": "hide three games, one switch: config/games.json \"hiddenGames\" (tictactoe, snakesladders, luckbychance). The Create screen, the start-from-an-earlier-game target list, the public games chooser (/games/), sitemap.xml, llms.txt, structured data, search title and description, and the games bar in the built pages show only Tambola, Bingo and Lucky Draw; api.startNew refuses a hidden game. Nothing deleted: the three stay in config/games.json, the CSP, the API fan-out, My games, Billing, Control and the player view, so a game that already exists stays reachable. hiddenGames set to [] builds every page byte for byte as 0.4.0. New: visible-games.mjs. No money flag, pay contract, bridge, pack, secret or migration touched.",
+  "userNote": "Create a game now offers three games: Tambola, Bingo and Lucky Draw. If you already made a game in one of the others, you can still open it and play it from My games."
+ },
+ {
+  "version": "0.4.0",
+  "releasedAt": "2026-11-22T12:30:00.000Z",
+  "note": "stay signed in: new GET /api/me (functions/api/me.ts, functions/_lib/me-core.ts). Reads the one console sign-in cookie (cbsess, HttpOnly, host-only on the console address, SameSite=Lax; Home and the games are the same site so a credentialed fetch carries it) and answers {signedIn:true,name,id} or {signedIn:false}. CORS only for HOME_ORIGIN (default https://home.corporatetambola.com) and the GAME_ORIGINS addresses, https on corporatetambola.com only, with Access-Control-Allow-Credentials only for those; any other Origin gets 403 and no CORS header. GET only, no e-mail and no join key in the answer, no cookie set, hourly limit per sign-in, no-store. No money flag, pay contract, bridge, pack, secret or migration touched.",
+  "userNote": "Sign in once and the rest of Corporate Games knows it is you. Home and your games can now show your name and keep you signed in, so you do not have to sign in again on each page."
+ },
+ {
+  "version": "0.3.2",
+  "releasedAt": "2026-11-22T10:42:54.422Z",
+  "note": "audit fixes for 0.3.1: (1) the one-time sign-in link code stays in the address until the server confirms the sign-in (/auth/me), so a page reload before the button is used no longer loses it; the clean-up never reloads the sign-in, pay-link or owner pages; one press sends it once; the worker never keeps an address that carries t=. (2) a browser without cookieStore (Firefox, older Safari): the worker remembers the page's go in a marker cache (console-shell-grant, removed by every decline) so a restarted worker still serves the saved pages, and its install step copies nothing until go",
+  "userNote": "The sign-in link in your e-mail now works even if the page refreshes itself once before you press the button. The page keeps your link safe until you are signed in, and only then clears it from the address bar. The saved copy of the pages also keeps working after the browser pauses it, in browsers like Firefox and older Safari."
+ },
+ {
+  "version": "0.3.1",
+  "releasedAt": "2026-11-21T00:00:00.000Z",
+  "note": "audit fixes for 0.3.0: a decline on ANY page ends the offline worker and clears its cache, and a worker that still holds an open page cannot write again (the worker re-reads the cookie answer before every write, obeys a stop message, and an older worker that cannot be told frees the page with one reload); pages other than the console app (pay link, sign-in link, owner page, 404) follow the answer; one Yes / No question when Decline is tapped twice in My games; the Next line is true for a game that is playing or finished; a draft says it may be at an earlier step; the robots header also covers the addresses without .html; the release note says the double-press rule is for the console screens",
+  "userNote": "Choosing Only what is needed in the cookie box now clears the saved copy of the pages on every page, and nothing is put back afterwards. A game you are still setting up says you may be at an earlier step. Tapping Decline twice asks only once. Pressing a button twice on the console's own screens no longer does the job twice."
+ },
+ {
+  "version": "0.3.0",
+  "releasedAt": "2026-11-21T00:00:00.000Z",
+  "note": "cookie consent order (no offline worker or cached file before the answer; decline removes them), step banner says Step N of 6 and what is next, every form field has an example and its own plain error, one press does one job, confirm before declining an invitation, 404 page, signed-in screens noindex with own titles, X-Robots-Tag on private paths",
+  "userNote": "The cookie box now keeps even the speed-up copy of the pages off your device until you say yes. The steps banner tells you which step you are on and what comes next. Every box you fill in shows an example and says in plain words what to fix. Pressing a button twice on the console's own screens no longer does the job twice."
+ },
+ {
+  "version": "0.2.2",
+  "releasedAt": "2026-11-21T00:00:00.000Z",
+  "note": "cookie banner (stores nothing until you answer, honours GPC and DNT), six-step banner, plain error wording with a next step, SEO and AI-search files (meta, canonical, Open Graph, JSON-LD, sitemap, robots, llms.txt), /changes page, footer standard",
+  "userNote": "A cookie box that stores nothing until you answer. A step-by-step banner that shows where your game is. Messages that always say what to do next. A new What's new page. Better listings in search."
+ },
+ {
+  "version": "0.2.1",
+  "releasedAt": "2026-11-20T00:00:00.000Z",
+  "note": "audit fixes: a game is told only the size Moneypenny says was paid (no item = review), guard tests for every call site, slow-mail screen, runbook guard",
+  "userNote": "If the sign-in e-mail is slow, the screen now says so and your code keeps working."
+ },
+ {
+  "version": "0.2.0",
+  "releasedAt": "2026-11-20T00:00:00.000Z",
+  "note": "smoke-test fixes (sign-in mail, payee page, pay note) and audit fixes: paid size, pay-route guard, slow mail, runbook",
+  "userNote": "Sign-in e-mail fixes: a code that arrives late still works, and a test address is told that no e-mail can be sent to it."
+ },
+ {
   "version": "0.1.0",
-  "releasedAt": "2026-10-30T03:22:26.390Z",
-  "note": "first complete master console (local build, not live)"
+  "releasedAt": "2026-11-20T12:33:04.830Z",
+  "note": "first complete master console (local build, not live)",
+  "userNote": "The first complete console: one sign-in, My games, Create, Billing and Account for all six games."
  }
 ]
