@@ -7,7 +7,7 @@ import type { Env } from "../../functions/_lib/auth-core";
 
 setDefaultTimeout(60_000);
 const H = 3600_000, OVER = Date.UTC(2026, 9, 30, 6, 0, 0), ORIGIN = "https://console.test", SECRET = "s3cret";
-const NAMES = ["Asha Rao", "asha.winner@" + "example.org"], OWNER = "raajat.agarwal@" + "gmail.com";
+const NAMES = ["Asha Rao", "asha.winner@" + "example.org"], OWNER = "grievance@" + "corporatetambola.com";
 const report = (): any => ({
   v: 1, game: { id: "tambola", name: "Corporate Tambola" }, gameId: "G1", organizers: [{ email: "org1@" + "example.org" }, { email: "org2@" + "example.org" }], hosts: [{ email: "host1@" + "example.org" }],
   startMs: OVER - H, endMs: OVER, gameOverMs: OVER, winners: [{ prize: "Full House", name: NAMES[0], email: NAMES[1] }], stats: { joined: 5 }, log: [{ atMs: OVER - 10, text: "Game ended" }],
@@ -122,7 +122,7 @@ test("R12 the held PDF is gone by about 96 hours at the latest", async () => {
     expect(holds(w.raw).length).toBe(0);
   } finally { w.done(); }
 });
-test("R12 a no-names notice per failure goes to raajat.agarwal@" + "gmail.com with no participant names or e-mails", async () => {
+test("R12 a no-names notice per failure goes to grievance@" + "corporatetambola.com with no participant names or e-mails", async () => {
   const w = await world();
   try {
     const t0 = OVER + H;

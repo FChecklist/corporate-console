@@ -44,7 +44,7 @@ export const resetEnsured = () => { ensured = false; };
 /** the Organizers and Hosts, once each, as the system reads an address (Co-hosts are never in the report) */
 export const recipientsOf = (r: GameReport): string[] => [...new Set([...r.organizers, ...r.hosts].map((p) => normEmail(p.email)))];
 
-const ownerAddr = (env: Env) => env.OWNER_NOTICE_EMAIL || "raajat.agarwal@gmail.com";
+const ownerAddr = (env: Env) => env.OWNER_NOTICE_EMAIL || "grievance@" + "corporatetambola.com";
 const bounceAddr = (env: Env) => env.BOUNCE_ADDRESS || BOUNCE_DEFAULT;
 const reportMail = (r: GameReport) => ({
   subject: `Your game report: ${r.game.name}, Game ID ${r.gameId}`,

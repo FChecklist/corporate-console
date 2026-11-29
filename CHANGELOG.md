@@ -3,6 +3,9 @@
 Newest first. Rule: every deploy bumps the version and adds an entry here (standard of 20 Nov 2026).
 Numbering: 0.4.0 = `GET /api/me` for Home and the games. 0.3.2 = the line before it (audit fixes for 0.3.1: the one-time sign-in code survives a reload; the offline worker in browsers without `cookieStore`). 0.3.1 = audit fixes for 0.3.0: a decline ends the worker and cache on every page. 0.3.0 = consent order, step banner text, forms, 404 (the same branch; it was audited FAIL on its first head and is not deployed). 0.2.2 = banners, SEO, plain errors (live). 0.1.1 = PR #4 (bridge tests, no code change). 0.2.0 and 0.2.1 = PR #2 (these entries). They deploy together; the build carries 0.2.1.
 
+## Unreleased - 29 Nov 2026, failure-notice fallback address (no release: version stays 0.4.1, nothing is deployed)
+Branch `fix/notice-address-not-personal`. When `OWNER_NOTICE_EMAIL` is not set, the no-names failure notice now goes to the brand mailbox `grievance@` on corporatetambola.com instead of a personal address written in public code. This is a runtime change: before the next deploy, either confirm that mailbox forwards or set `OWNER_NOTICE_EMAIL` in the Pages project.
+
 ## Unreleased - 29 Nov 2026 (no release: version stays 0.4.1, nothing is deployed)
 Branch `fix/example-email-and-baseline`. Test and documentation changes only; no runtime behaviour, no shipped file and no version changes.
 - **Example e-mails.** Docs, comments and tests no longer use a real person's address as the example. They use `asha.rao+x@...` (name example) and `organizer@example.com` (an ordinary non-test address). Left on purpose: the owner notice fallback address in `functions/_lib/report-core.ts` and its tests (that is runtime behaviour, not an example), and the legal payee name "IT Services by ..." and its `pages.dev` address (required, public).
