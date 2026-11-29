@@ -276,7 +276,7 @@ test("H1 (0.3.2): the real page-consent.js on the sign-in link page, held by an 
   Object.assign(globalThis, { caches: b.store });
   let reloaded = 0;
   Object.defineProperty(b.win.location, "reload", { value: () => { reloaded++; }, configurable: true });
-  await import("../public/core/page-consent.js?page=signin-token");
+  await import("../public/core/page-consent.js?page=" + "signin-token");
   await tick(500); // longer than the wait for the worker's answer (400 ms)
   expect(reloaded).toBe(0);
   expect(b.log).toContain("unregister"); // the clean-up itself still ran

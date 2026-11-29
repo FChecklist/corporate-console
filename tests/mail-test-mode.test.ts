@@ -43,7 +43,7 @@ test("any other address still goes to the real mail service, once, to that addre
 
 test("the rule reads the address carefully: capitals and spaces count, a look-alike does not", () => {
   for (const a of ["demo1@demo-test.invalid", "Demo2@Demo-Test.INVALID", "  demo3@demo-test.invalid  "]) expect([a, isTestAddress(a)]).toEqual([a, true]);
-  for (const a of ["demo1@demo-test.invalid.com", "demo1@invalid", "invalid@gmail.com", "demo1@demo-test.invalidx", "raajat.agarwal@gmail.com"]) expect([a, isTestAddress(a)]).toEqual([a, false]);
+  for (const a of ["demo1@demo-test.invalid.com", "demo1@invalid", "invalid@gmail.com", "demo1@demo-test.invalidx", "organizer@example.com"]) expect([a, isTestAddress(a)]).toEqual([a, false]);
 });
 
 test("a test mailer set by a test still sees the mail of a test address, and the real service still does not", async () => {
