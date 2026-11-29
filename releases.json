@@ -1,7 +1,7 @@
 [
  {
   "version": "0.4.2",
-  "releasedAt": "",
+  "releasedAt": "2026-11-29T22:38:18.158Z",
   "note": "failure-notice fallback address: when OWNER_NOTICE_EMAIL is not set, the no-names failure notice of the game report now goes to the brand mailbox grievance@ on corporatetambola.com instead of a personal address that was written in public code (functions/_lib/report-core.ts, one line; this is the only runtime change). Everything else since 0.4.1 is comment, documentation and test only: neutral example e-mails, two Windows/type-check test fixes, the re-vendor note in docs/GAME_PAY_CONTRACT.md, the 0.1.1 bridge tests (tests/bridge-stale-marking.test.ts), and the release tests moved from 0.4.1 to 0.4.2. No money flag, pay contract, bridge, pack, secret or migration touched. Release time is blank until the stamp step of the deploy.",
   "userNote": "Nothing changes in how you create or play a game. Behind the scenes, if the report of a finished game cannot be sent, the notice about it now goes to the Corporate Games help mailbox instead of a personal address."
  },
