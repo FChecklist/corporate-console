@@ -3,10 +3,24 @@
 Newest first. Rule: every deploy bumps the version and adds an entry here (standard of 20 Nov 2026).
 Numbering: 0.4.0 = `GET /api/me` for Home and the games. 0.3.2 = the line before it (audit fixes for 0.3.1: the one-time sign-in code survives a reload; the offline worker in browsers without `cookieStore`). 0.3.1 = audit fixes for 0.3.0: a decline ends the worker and cache on every page. 0.3.0 = consent order, step banner text, forms, 404 (the same branch; it was audited FAIL on its first head and is not deployed). 0.2.2 = banners, SEO, plain errors (live). 0.1.1 = PR #4 (bridge tests, no code change). 0.2.0 and 0.2.1 = PR #2 (these entries). They deploy together; the build carries 0.2.1.
 
-## Unreleased - 29 Nov 2026, failure-notice fallback address (no release: version stays 0.4.1, nothing is deployed)
+## 0.4.2 - 29 Nov 2026 (NOT live, not deployed; `releasedAt` in releases.json is blank on purpose and is stamped at the deploy with `node tools/deploy/stamp-release.mjs`)
+Branch `release-0-4-2`, cut from the default branch at 2915e0a. Live is 0.4.1 (built from commit 59df455, Cloudflare deploy id 9398f062, its own rollback id 5221e107: see the 0.4.1 entry). In plain words: nothing changes on screen; one runtime line changes where a failure notice goes.
+### Changed (runtime, one line)
+- **Failure-notice fallback address.** When `OWNER_NOTICE_EMAIL` is not set, the no-names failure notice of the game report (`functions/_lib/report-core.ts`, `ownerAddr`) goes to the brand mailbox `grievance@` on corporatetambola.com instead of a personal address that was written in public code (PR #14). Before the deploy, either confirm that mailbox forwards or set `OWNER_NOTICE_EMAIL` in the Pages project.
+### Changed (comment, docs and tests only; PR #13 and the 0.1.1 bridge tests)
+- **Example e-mails.** Docs, comments and tests use `asha.rao+x@...` (name example) and `organizer@example.com` (an ordinary non-test address) instead of a real person's address. The comment in `functions/_lib/me-core.ts` changed; its code did not.
+- **Test fixes.** `tests/accessibility.test.ts` turns the Windows backslash into `/` before comparing page paths; `tests/consent-decline-everywhere.test.ts` builds an import string so `tsc` is clean. The checks themselves are unchanged.
+- **Docs.** `docs/GAME_PAY_CONTRACT.md`: bridge 0.1.1 or later is required (`MARK_LEASE_MS`); `docs/KNOWLEDGE.md`: how the tests are run on Windows. CHANGELOG gained the 0.1.1 and 0.1.0 entries and the 0.4.1 live note.
+- **Tests added.** `tests/bridge-stale-marking.test.ts` (the 0.1.1 regression tests for the bridge lease; no bridge code changed).
+- **Release tests.** `tests/release-0-4-2.test.ts` (new) checks 0.4.2 on top with a blank release date, package.json, CHANGELOG, KNOWLEDGE and the build. `release-0-4-1`, `release-0-4-0` and `sitemap-content` now check 0.4.1 as the second row and handle the blank date of the newest row. Mutations `release42-*` added; `release41-package-version-old` removed (package.json is now checked by the 0.4.2 test).
+### Not changed
+- No money flag, pay contract, bridge, pack, secret, migration, dependency or shipped screen touched. `PAY_VIA_MONEYPENNY` and `PAY_VIA_CONSOLE` stay OFF.
+- Audit: not yet audited. Rollback: re-promote the live 0.4.1 deployment `9398f062` (id from the 0.4.1 entry; confirm it in Cloudflare before use).
+
+## Unreleased - 29 Nov 2026, failure-notice fallback address (folded into 0.4.2 above)
 Branch `fix/notice-address-not-personal`. When `OWNER_NOTICE_EMAIL` is not set, the no-names failure notice now goes to the brand mailbox `grievance@` on corporatetambola.com instead of a personal address written in public code. This is a runtime change: before the next deploy, either confirm that mailbox forwards or set `OWNER_NOTICE_EMAIL` in the Pages project.
 
-## Unreleased - 29 Nov 2026 (no release: version stays 0.4.1, nothing is deployed)
+## Unreleased - 29 Nov 2026 (folded into 0.4.2 above)
 Branch `fix/example-email-and-baseline`. Test and documentation changes only; no runtime behaviour, no shipped file and no version changes.
 - **Example e-mails.** Docs, comments and tests no longer use a real person's address as the example. They use `asha.rao+x@...` (name example) and `organizer@example.com` (an ordinary non-test address). Left on purpose: the owner notice fallback address in `functions/_lib/report-core.ts` and its tests (that is runtime behaviour, not an example), and the legal payee name "IT Services by ..." and its `pages.dev` address (required, public).
 - **Test fix (accessibility).** "the built site has the pages the plan needs, including a 404 page" failed only because page paths were compared with `\` on Windows while the plan uses `/`; the test now turns `\` into `/` before comparing. The check itself is unchanged.

@@ -1,0 +1,62 @@
+// FALSIFIED BY: release42-version-not-bumped, release42-package-version-old, release42-changelog-missing, release42-knowledge-stale, release42-date-filled, release42-notice-address-personal
+// Release 0.4.2 "failure-notice fallback is a brand mailbox": the version is bumped everywhere the owner's rule names (releases.json that makes version.json, package.json, CHANGELOG.md, docs/KNOWLEDGE.md); the release date stays blank until the deploy stamps it; the release is not marked live.
+import { test, expect } from "bun:test";
+import { Window } from "happy-dom";
+import { readFileSync, mkdtempSync } from "node:fs";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
+import { build } from "../build.mjs";
+
+const root = join(import.meta.dir, "..");
+const read = (p: string) => readFileSync(join(root, p), "utf8");
+const releases = JSON.parse(read("releases.json"));
+
+test("the newest release is 0.4.2 with a technical note and a plain sentence that holds no internal word; its release date is blank until the deploy stamps it", () => {
+  const r = releases[0];
+  expect(r.version).toBe("0.4.2");
+  expect(r.releasedAt).toBe(""); // stamped by tools/deploy/stamp-release.mjs at the deploy, never invented here
+  expect(r.note.length).toBeGreaterThan(40);
+  expect(r.userNote.length).toBeGreaterThan(40);
+  expect(/audit|commit|rollback|bridge|re-vendor|token|secret|worker|cache|cookie|CORS|api/i.test(r.userNote)).toBe(false);
+  expect(/\b(we|our|us)\b/i.test(r.userNote)).toBe(false);
+  expect(r.userNote).toMatch(/\byou\b/i);
+  expect(releases[1].version).toBe("0.4.1");
+});
+
+test("package.json carries the same version as the newest release", () => {
+  expect(JSON.parse(read("package.json")).version).toBe(releases[0].version);
+});
+
+test("CHANGELOG.md has the 0.4.2 entry above 0.4.1: not live, the fallback mailbox change, tests, audit and rollback lines", () => {
+  const c = read("CHANGELOG.md");
+  expect(c.indexOf("## 0.4.2 ")).toBeGreaterThan(-1);
+  expect(c.indexOf("## 0.4.2 ")).toBeLessThan(c.indexOf("## 0.4.1 "));
+  const entry = c.slice(c.indexOf("## 0.4.2 "), c.indexOf("## 0.4.1 "));
+  expect(entry.split("\n")[0]).toMatch(/NOT live/);
+  for (const w of ["OWNER_NOTICE_EMAIL", "report-core.ts", "grievance@", "59df455", "Tests", "Rollback", "Audit", "No money flag"]) expect([w, entry.includes(w)]).toEqual([w, true]);
+});
+
+test("docs/KNOWLEDGE.md says 0.4.2 is this branch and 0.4.1 is live", () => {
+  const k = read("docs/KNOWLEDGE.md");
+  expect(k).toContain("for version 0.4.2,");
+  expect(k).toContain("is **0.4.2** (not deployed");
+  expect(k).toContain("Live is **0.4.1**");
+});
+
+test("the failure-notice fallback is the brand mailbox, not a personal address", () => {
+  const src = read("functions/_lib/report-core.ts");
+  expect(src).toContain('"grievance@" + "corporatetambola.com"');
+  expect(/gmail\.com/.test(src)).toBe(false);
+});
+
+test("a build carries 0.4.2 in version.json with a blank release time, and every page's footer shows the version with the what's-new link", async () => {
+  const out = mkdtempSync(join(tmpdir(), "rel42-"));
+  build({ env: "live", out, version: releases[0].version, commit: "0123456789ab", releasedAt: releases[0].releasedAt });
+  const v = JSON.parse(readFileSync(join(out, "version.json"), "utf8"));
+  expect([v.version, v.consoleVersion, v.product, v.releasedAt, v.releasedAtIST]).toEqual(["0.4.2", "0.4.2", "corporate-console", "", ""]);
+  expect(v.changes[0]).toMatchObject({ version: "0.4.2" });
+  const { showVersion } = await import("../public/core/version.js");
+  const doc: any = new Window({ url: "https://console.corporatetambola.com/" }).document;
+  await showVersion(doc, async () => ({ json: async () => v }));
+  expect(doc.getElementById("footer-changes").textContent).toBe("v0.4.2: what's new");
+});
