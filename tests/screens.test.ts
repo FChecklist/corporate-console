@@ -36,14 +36,14 @@ test("signed out: only the sign-in form; the consent box is required; the code f
     const forms = o.querySelectorAll("form"); const form = forms[0]!, codeForm = forms[1]!;
     email.value = "demo5@demo-test.invalid";
     submit(form);
-    expect(o.querySelector(".signmsg")!.textContent).toContain("tick the box");
+    expect(o.querySelector("#si-consent-err")!.textContent).toContain("tick the box"); // said right under the box, in the box's own error line
     expect(w.mails.length).toBe(0);
     consent.checked = true; submit(form);
     await until(() => !codeForm.classList.contains("hide"));
     expect(w.mails.length).toBe(1);
     expect(o.querySelector("#si-sent")!.textContent).toContain("demo5@demo-test.invalid");
     (o.querySelector("#si-code") as any).value = "000000"; submit(codeForm);
-    await until(() => /not right|run out/.test(o.querySelector(".signmsg")!.textContent || ""));
+    await until(() => /not right|run out/.test(o.querySelector("#si-code-err")!.textContent || ""));
     expect(signed).toBe(0);
     (o.querySelector("#si-code") as any).value = /code is (\d{6})/.exec(w.mails[0]!)![1]; submit(codeForm);
     await until(() => signed === 1);
@@ -247,7 +247,7 @@ test("Account: Sign out and Sign out on every device end the keys and call back;
     const o = fresh(); let out = 0;
     await renderAccount(o, ctxOf(w, { onSignedOut: () => { out++; } }));
     expect(o.querySelector("#acct-email")!.textContent).toBe("demo5@demo-test.invalid");
-    expect([...o.querySelectorAll("button")].map((b: any) => b.textContent)).toEqual(["Sign out", "Sign out on every device", "Download my payments first (CSV)", "Close my account"]);
+    expect([...o.querySelectorAll("button")].map((b: any) => b.textContent)).toEqual(["Sign out", "Sign out on every device", "Download your payments first (CSV)", "Close your account"]);
     click(byText(o, "button", "Sign out"));
     await until(() => out === 1);
     expect(w.api.vault.size).toBe(0);
@@ -261,7 +261,7 @@ test("Close my account: every game is asked first; one that does not answer is n
     await w.signIn(); await w.api.connect();
     const o = fresh(); let out = 0;
     await renderAccount(o, ctxOf(w, { onSignedOut: () => { out++; } }));
-    const closeAll = async () => { click(byText(o, "button", "Close my account")); await until(() => !!o.querySelector(".confirm")); click(byText(o, "button", "Yes, close it")); };
+    const closeAll = async () => { click(byText(o, "button", "Close your account")); await until(() => !!o.querySelector(".confirm")); click(byText(o, "button", "Yes, close it")); };
     await closeAll();
     await until(() => /did not answer/.test(o.querySelector(".signmsg")!.textContent || ""));
     expect(o.querySelector(".signmsg")!.textContent).toContain("Tic-Tac-Toe");
@@ -342,9 +342,10 @@ test("sign-in: a wrong code is told on the code step itself (the message is outs
     (o.querySelector("#si-email") as any).value = "demo5@demo-test.invalid"; (o.querySelector("#si-consent") as any).checked = true; submit(form);
     await until(() => !codeForm.classList.contains("hide"));
     (o.querySelector("#si-code") as any).value = "000000"; submit(codeForm);
-    await until(() => /not right|run out/.test(o.querySelector(".signmsg")!.textContent || ""));
+    await until(() => /not right|run out/.test(o.querySelector("#si-code-err")!.textContent || ""));
     expect(form.contains(o.querySelector(".signmsg"))).toBe(false);
     expect(codeForm.contains(o.querySelector(".signmsg"))).toBe(false);
+    expect(codeForm.contains(o.querySelector("#si-code-err"))).toBe(true); // the wrong-code line sits right under the code box, on the visible step
     click(byText(codeForm, "button", "Use a different e-mail"));
     expect(form.classList.contains("hide")).toBe(false);
     expect(codeForm.classList.contains("hide")).toBe(true);
