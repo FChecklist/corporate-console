@@ -1,1 +1,1 @@
-{"id": "release42-date-filled", "repo": ".", "file": "releases.json", "find": "\"releasedAt\": \"\",", "replace": "\"releasedAt\": \"2026-11-29T00:00:00.000Z\",", "test": "tests/release-0-4-2.test.ts", "note": "an invented release date on the unreleased row"}
+{"id":"release42-date-filled","repo":".","file":"releases.json","find":"\"releasedAt\": \"2026-11-29T22:38:18.158Z\",","replace":"\"releasedAt\": \"\",","test":"tests/release-0-4-2.test.ts","note":"the stamped release date of live 0.4.2 is blanked"}

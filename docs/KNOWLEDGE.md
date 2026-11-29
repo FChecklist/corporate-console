@@ -4,7 +4,7 @@ Written 20 Nov 2026, updated 29 Nov 2026 for version 0.4.2, for a future AI sess
 
 ## 1. What this is
 One sign-in, six games, billing. The organizer/host website: set up, invite, pay, approve, monitor. Plain static pages plus a small sign-in service on Cloudflare Pages. Also holds the test tools shared by every game repo.
-- Live site: https://console.corporatetambola.com (Cloudflare Pages project `corporate-console`). Live version per the CHANGELOG reconcile of 29 Nov 2026: 0.4.1 (the older reading was 0.4.0, commit 910d202e4d8a, 27 Nov 2026); this branch (`release-0-4-2`) is **0.4.2** (not deployed; failure-notice fallback goes to the brand mailbox `grievance@` on corporatetambola.com when `OWNER_NOTICE_EMAIL` is not set). Live is **0.4.1** (commit 59df455; hides three games; previously 0.4.0 = `claude/quirky-tesla-44pwvj`; cut from the 0.3.2 line, `claude/console-0-3-0` at 9a70667). Read `/version.json` on the site for the truth; it now also carries `product` and `changes`.
+- Live site: https://console.corporatetambola.com (Cloudflare Pages project `corporate-console`). Live version per the CHANGELOG reconcile of 30 Nov 2026: the live console is **0.4.2** (LIVE: built from commit 569537ef3fa5, released 30 Nov 2026, 04:08 IST, Cloudflare Pages deployment cf852866, rollback id 9398f062; `OWNER_NOTICE_EMAIL` is not set, so the failure-notice fallback goes to the brand mailbox `grievance@` on corporatetambola.com, whose Cloudflare mail forward rule is enabled; no test mail was sent). Before it, live was **0.4.1** (commit 59df455; hides three games; previously 0.4.0 = `claude/quirky-tesla-44pwvj`; cut from the 0.3.2 line, `claude/console-0-3-0` at 9a70667). Read `/version.json` on the site for the truth; it now also carries `product` and `changes`.
 - Other repos and what they are for: `KNOWLEDGE-MAP.md` in the repo root.
 
 ## 2. How it connects
@@ -70,7 +70,7 @@ Typecheck: `npx tsc -p tsconfig.json` (strict, no emit) over `functions/`, `pack
 RAM on the owner's laptop is tight: no full builds or browsers without the heavy lock (C:/ct/HEAVY_JOB_PROTOCOL.md).
 
 ## 6. Deploy and roll back
-docs/RELEASE_RECIPE.md: stamp, releases.json last, build, check-dist, deploy to Cloudflare Pages project corporate-console. Rollback: Pages keeps every deployment; id ddf54f7a was the rollback target recorded on 31 Oct 2026. The live deploy is 0.2.1; its deployment id and the one before it: unknown here (BOSS records them; the older rollback ids in CHANGELOG are `706f8e60` and `7489a57e-72a7-4a35-b7b5-3e4b824cf23c`). The 0.2.x line is branch claude/console-game-pay-step-91b60a (PR #2 merged there); the repo default branch claude/master-console-complete-882589 is still 0.1.1.
+docs/RELEASE_RECIPE.md: stamp, releases.json last, build, check-dist, deploy to Cloudflare Pages project corporate-console. Rollback: Pages keeps every deployment; read the live id in Cloudflare before deploying. As of 30 Nov 2026 live is `cf852866` (0.4.2) and the rollback target is `9398f062` (0.4.1); older rollback ids in CHANGELOG: `5221e107`, `706f8e60`, `7489a57e-72a7-4a35-b7b5-3e4b824cf23c`. The 0.2.x line is branch claude/console-game-pay-step-91b60a (PR #2 merged there); the repo default branch claude/master-console-complete-882589 is still 0.1.1.
 Nothing is deployed from a docs-only change. Cloudflare only, no Vercel. Every deploy needs a version bump and a CHANGELOG entry (standard section 1).
 
 ## 7. Known issues and open failures

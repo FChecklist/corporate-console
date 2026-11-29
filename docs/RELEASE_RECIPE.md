@@ -1,6 +1,6 @@
 # Console release recipe (master console, after the owner says yes)
 
-Live now: Pages deployment **ddf54f7a** (project corporate-console). That id is the rollback target: if anything is wrong after the deploy, roll the project back to ddf54f7a in the Pages dashboard (Deployments, ddf54f7a, Rollback) or `wrangler pages deployment list` then redeploy that build. Note the new deployment id next to it.
+Live now: read the live deployment id in Cloudflare before deploying (project corporate-console); do not trust an id written here. As of 30 Nov 2026 it is **cf852866** (0.4.2) and the rollback target is **9398f062** (0.4.1). That live id becomes the rollback target of your deploy: if anything is wrong, roll the project back to it in the Pages dashboard (Deployments, the id, Rollback) or `wrangler pages deployment list` then redeploy that build. Note the new deployment id next to it.
 
 Before you start: the head is the tested head (suite counts known), the working tree is clean, `docs/OWNER_ACTIONS.md` items 1-6 are done or knowingly skipped (the mail key and the report secrets are only needed for the report mail).
 
@@ -12,4 +12,4 @@ Before you start: the head is the tested head (suite counts known), the working 
 6. Check: `node tools/deploy/check-dist.mjs --deploy` must say dist is fresh and carries the commit and today's release time.
 7. Deploy: `wrangler pages deploy dist --project-name corporate-console --branch main --commit-dirty=true`
 8. Verify: the sign-in screen, `/version.json` (version, commit, release time), `#/control` and `#/create/from` open after sign-in.
-9. Roll back if needed: ddf54f7a.
+9. Roll back if needed: to the id you read as live before deploying (as of 30 Nov 2026 the live one is cf852866 and its rollback is 9398f062).
