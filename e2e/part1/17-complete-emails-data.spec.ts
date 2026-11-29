@@ -126,7 +126,7 @@ scenario(19, "returning+desktop", "Account: 'Download my payments first (CSV)' g
   await withOrg({}, async (o) => {
     await o.signIn(); const { eid } = await o.stack.createGame("tambola", o.email, { status: "waiting_payment", nextAction: "pay", payment: { state: "waiting" } }); await o.stack.pay("tambola", eid, "ok");
     await o.go("account"); await o.page.waitForSelector("#acct-close"); await o.page.waitForTimeout(500);
-    const [d] = await Promise.all([o.page.waitForEvent("download"), o.page.click("button:has-text('Download my payments first (CSV)')")]);
+    const [d] = await Promise.all([o.page.waitForEvent("download"), o.page.click("button:has-text('Download your payments first (CSV)')")]);
     expect((await (await import("node:fs")).promises.readFile((await d.path())!, "utf8")).trim().split("\r\n").length).toBe(2);
   });
 });
@@ -153,10 +153,10 @@ scenario(20, "returning+desktop", "Account page states what is kept and for how 
 scenario(20, "returning+desktop", "Close my account: No keeps it; Yes asks EVERY game to forget the e-mail, ends the session and shows Sign in", async () => {
   await withOrg({}, async (o) => {
     await o.signIn(); await o.stack.createGame("tambola", o.email, {}); const games = Object.keys(o.w.games); for (const g of games) await o.stack.clearHits(g);
-    await o.go("account"); await o.page.waitForSelector("#acct-close button:has-text('Close my account')");
-    await o.page.click("#acct-close button:has-text('Close my account')"); await o.page.waitForSelector(".confirm"); await o.page.click(".confirm button:has-text('No')");
+    await o.go("account"); await o.page.waitForSelector("#acct-close button:has-text('Close your account')");
+    await o.page.click("#acct-close button:has-text('Close your account')"); await o.page.waitForSelector(".confirm"); await o.page.click(".confirm button:has-text('No')");
     expect((await (await o.page.request.get(o.w.origin + "/auth/me")).json()).signedIn).toBe(true);
-    await o.page.click("#acct-close button:has-text('Close my account')"); await o.page.click(".confirm button:has-text('Yes, close it')");
+    await o.page.click("#acct-close button:has-text('Close your account')"); await o.page.click(".confirm button:has-text('Yes, close it')");
     await o.page.waitForSelector("#outlet h1:has-text('Sign in')");
     for (const g of games) expect((await o.stack.hits(g)).hits.filter((h) => h === "POST /api/console/purge-email").length).toBe(1);
     expect((await (await o.page.request.get(o.w.origin + "/auth/me")).json()).signedIn).toBe(false);
@@ -165,8 +165,8 @@ scenario(20, "returning+desktop", "Close my account: No keeps it; Yes asks EVERY
 
 scenario(20, "dblclick", "double-clicking 'Yes, close it' closes once without an error", async () => {
   await withOrg({}, async (o) => {
-    await o.signIn(); await o.go("account"); await o.page.waitForSelector("#acct-close button:has-text('Close my account')");
-    await o.page.click("#acct-close button:has-text('Close my account')"); await o.page.dblclick(".confirm button:has-text('Yes, close it')");
+    await o.signIn(); await o.go("account"); await o.page.waitForSelector("#acct-close button:has-text('Close your account')");
+    await o.page.click("#acct-close button:has-text('Close your account')"); await o.page.dblclick(".confirm button:has-text('Yes, close it')");
     await o.page.waitForSelector("#outlet h1:has-text('Sign in')"); expect(o.errors).toEqual([]);
   });
 });
@@ -174,8 +174,8 @@ scenario(20, "dblclick", "double-clicking 'Yes, close it' closes once without an
 scenario(20, "wrong", "a game that does not answer during Close: it is named, the person stays signed in, nothing is pretended", async () => {
   await withOrg({}, async (o) => {
     try {
-      await o.signIn(); await o.go("account"); await o.page.waitForSelector("#acct-close button:has-text('Close my account')"); await o.stack.persona("bingo", "down");
-      await o.page.click("#acct-close button:has-text('Close my account')"); await o.page.click(".confirm button:has-text('Yes, close it')");
+      await o.signIn(); await o.go("account"); await o.page.waitForSelector("#acct-close button:has-text('Close your account')"); await o.stack.persona("bingo", "down");
+      await o.page.click("#acct-close button:has-text('Close your account')"); await o.page.click(".confirm button:has-text('Yes, close it')");
       await o.page.waitForSelector(".signmsg.bad"); expect(await o.page.textContent(".signmsg")).toMatch(/did not answer\. You are still signed in/);
       expect((await (await o.page.request.get(o.w.origin + "/auth/me")).json()).signedIn).toBe(true);
     } finally { await o.stack.persona("bingo", "normal"); }
@@ -184,7 +184,7 @@ scenario(20, "wrong", "a game that does not answer during Close: it is named, th
 
 scenario(20, "returning+desktop", "after Close my account the same e-mail can sign in again as a fresh person", async () => {
   await withOrg({}, async (o) => {
-    await o.signIn(); await o.go("account"); await o.page.waitForSelector("#acct-close button:has-text('Close my account')"); await o.page.click("#acct-close button:has-text('Close my account')"); await o.page.click(".confirm button:has-text('Yes, close it')"); await o.page.waitForSelector("#outlet h1:has-text('Sign in')");
+    await o.signIn(); await o.go("account"); await o.page.waitForSelector("#acct-close button:has-text('Close your account')"); await o.page.click("#acct-close button:has-text('Close your account')"); await o.page.click(".confirm button:has-text('Yes, close it')"); await o.page.waitForSelector("#outlet h1:has-text('Sign in')");
     await o.page.fill("#si-email", o.email); await o.page.check("#si-consent"); await o.page.click("button:has-text('Get your code')"); await o.page.waitForSelector("#si-code"); await o.page.fill("#si-code", await o.codeFromMail()); await o.page.click('button[type=submit]:has-text("Sign in")'); await o.page.waitForSelector("#first-game");
   });
 });
@@ -204,7 +204,7 @@ scenario(20, "expired", "365 days after the last sign-in the console's own copy 
 });
 
 scenario(20, "refresh", "refresh on the Account page keeps it, and Close still asks before doing anything", async () => {
-  await withOrg({}, async (o) => { await o.signIn(); await o.go("account"); await o.page.waitForSelector("#acct-close"); await o.page.reload(); await o.page.click("#acct-close button:has-text('Close my account')"); await o.page.waitForSelector(".confirm"); });
+  await withOrg({}, async (o) => { await o.signIn(); await o.go("account"); await o.page.waitForSelector("#acct-close"); await o.page.reload(); await o.page.click("#acct-close button:has-text('Close your account')"); await o.page.waitForSelector(".confirm"); });
 });
 
 blocked(20, "returning+desktop", "participant names, e-mails, IDs and mobiles really gone from the game within 24 hours (20 h in code), seen from the organizer's side", "Done by each game's own clean-up job against its own database. The console holds no participant data; the due-time rule is checked above.");

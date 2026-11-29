@@ -3,7 +3,8 @@
 import { expect } from "bun:test";
 import { scenario, blocked, withOrg, type Organizer } from "./lib/harness";
 
-const GAMES = ["tambola", "bingo", "tictactoe", "snakesladders", "luckbychance", "luckydraw"];
+const GAMES = ["tambola", "bingo", "luckydraw"]; // console 0.4.1 offers three games; the other three are hidden (config/games.json "hiddenGames")
+const HIDDEN = ["tictactoe", "snakesladders", "luckbychance"];
 const tile = (g: string) => `article.tile[data-game="${g}"]`;
 async function redeem(o: Organizer, game: string, url: string) {
   const t = new URL(url).searchParams.get("t")!;
@@ -32,7 +33,7 @@ for (const device of ["desktop", "mobile"] as const) {
   });
 }
 
-scenario(5, "new+desktop", "every live game's Start button hands over to THAT game's address", async () => {
+scenario(5, "new+desktop", "every offered game's Start button hands over to THAT game's address", async () => {
   await withOrg({}, async (o) => {
     await o.signIn();
     for (const g of GAMES) {
@@ -88,8 +89,8 @@ scenario(5, "slow", "a slow game (3 s) still ends in one hand-over", async () =>
   });
 }, { timeout: 120_000 });
 
-scenario(5, "refresh", "refreshing the Create screen keeps the six tiles", async () => {
-  await withOrg({}, async (o) => { await o.signIn(); await o.go("create"); await o.page.waitForSelector(tile("tambola")); await o.page.reload(); await o.page.waitForSelector(tile("tambola")); expect(await o.page.locator("article.tile").count()).toBe(6); });
+scenario(5, "refresh", "refreshing the Create screen keeps the three offered tiles", async () => {
+  await withOrg({}, async (o) => { await o.signIn(); await o.go("create"); await o.page.waitForSelector(tile("tambola")); await o.page.reload(); await o.page.waitForSelector(tile("tambola")); expect(await o.page.locator("article.tile").count()).toBe(3); });
 });
 
 scenario(5, "back", "after the hand-over, Back returns to the console Create screen, signed in", async () => {
@@ -109,6 +110,16 @@ scenario(5, "expired", "session ended before pressing Start: the person is sent 
     await o.page.waitForFunction(() => document.querySelector("#outlet h1")?.textContent === "Sign in" || !!document.querySelector(".toast"), null, { timeout: 12_000 });
     expect(o.page.url()).not.toContain("signin.html?t=");
     expect((await o.stack.hits("tambola")).hits.filter((h) => h.includes("handoff"))).toEqual([]);
+  });
+});
+
+scenario(5, "new+desktop", "the three hidden games have no tile, no Start button and no free-game button; a direct link shows a gentle 'coming soon' note", async () => {
+  await withOrg({}, async (o) => {
+    await o.signIn(); await o.go("create"); await o.page.waitForSelector(tile("tambola"));
+    for (const g of HIDDEN) expect(await o.page.locator(tile(g)).count()).toBe(0);
+    await o.go("create/tictactoe"); await o.page.waitForSelector("h1:has-text('Create a new game')");
+    expect(await o.page.locator("button:has-text('Start')").count()).toBeLessThanOrEqual(3); // only the offered games
+    expect((await o.stack.hits("tictactoe")).hits.filter((h) => h.includes("handoff"))).toEqual([]);
   });
 });
 

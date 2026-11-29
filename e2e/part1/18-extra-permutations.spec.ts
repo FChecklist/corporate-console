@@ -40,8 +40,8 @@ scenario(19, "mobile", "Billing CSV download on a phone-size window", async () =
 
 scenario(20, "mobile", "Close my account on a phone-size window: asked first, then signed out", async () => {
   await withOrg({ device: "mobile" }, async (o) => {
-    await o.signIn(); await o.go("account"); await o.page.waitForSelector("#acct-close button:has-text('Close my account')");
-    await o.page.click("#acct-close button:has-text('Close my account')"); await o.page.waitForSelector(".confirm"); expect(await o.page.locator("body").evaluate((b) => b.scrollWidth <= window.innerWidth + 1)).toBe(true);
+    await o.signIn(); await o.go("account"); await o.page.waitForSelector("#acct-close button:has-text('Close your account')");
+    await o.page.click("#acct-close button:has-text('Close your account')"); await o.page.waitForSelector(".confirm"); expect(await o.page.locator("body").evaluate((b) => b.scrollWidth <= window.innerWidth + 1)).toBe(true);
     await o.page.click(".confirm button:has-text('Yes, close it')"); await o.page.waitForSelector("#outlet h1:has-text('Sign in')");
   });
 });

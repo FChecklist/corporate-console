@@ -13,7 +13,7 @@ Result of the last local run: [`part1/RESULTS.md`](part1/RESULTS.md) (step x per
 bun install
 bun run e2e:part1
 ```
-That starts a local stack by itself (`e2e/part1/lib/stack.ts`: the real console build with its real `_headers`, the real sign-in service on an in-memory database, six fake games that speak contract v1, a test mailbox, a clock the tests can move, and a payment stand-in) and writes `e2e/part1/RESULTS.md`. About 2 minutes. Nothing leaves the machine and no secret is used. One file or one scenario:
+That starts a local stack by itself (`e2e/part1/lib/stack.ts`: the real console build with its real `_headers`, the real sign-in service on an in-memory database, six fake games that speak contract v1 (the console offers three of them, the other three are hidden by `hiddenGames` in `config/games.json`), a test mailbox, a clock the tests can move, and a payment stand-in) and writes `e2e/part1/RESULTS.md`. About 2 minutes. Nothing leaves the machine and no secret is used. One file or one scenario:
 ```bash
 bun test e2e/part1/12-payment.spec.ts
 bun test e2e/part1 -t "double-clicking Pay"

@@ -50,7 +50,7 @@ scenario(15, "wrong", "the game was already started elsewhere: the game says 'st
     await o.go("control"); await o.page.waitForSelector(cr(eid));
     await o.stack.patchGame("tambola", eid, { status: "playing" });
     await o.page.click(`${cr(eid)} button:has-text("Start now")`);
-    await o.page.waitForSelector(".toast:has-text('not in a state for that')");
+    await o.page.waitForSelector(".toast:has-text('not ready for that just now')");
   });
 });
 

@@ -23,17 +23,27 @@ for (const device of ["desktop", "mobile"] as const) {
   });
 }
 
-scenario(2, "new+desktop", "one-tap link in the mail: opening does nothing, the button signs in, the token leaves the address bar", async () => {
+scenario(2, "new+desktop", "one-tap link in the mail: opening does nothing, the button signs in, the token stays until the sign-in is proven, then leaves", async () => {
   await withOrg({}, async (o) => {
     await o.page.goto(o.w.origin + "/"); await o.page.fill("#si-email", o.email); await o.page.check("#si-consent"); await o.page.click("button:has-text('Get your code')"); await o.page.waitForSelector("#si-code");
     const link = (await o.stack.mail()).recorded.find((m) => m.to === o.email)!.text.match(/https?:\/\/\S+signin\.html\?t=[0-9a-f]{48}/)![0];
     await o.page.goto(link);
     await o.page.waitForSelector("#go");
-    expect(o.page.url()).not.toContain("t="); // token gone from the address bar
+    expect(o.page.url()).toContain("t="); // since 0.3.2 the token stays in the address until the sign-in is proven (a refresh must still work)
     expect((await (await o.page.request.get(o.w.origin + "/auth/me")).json()).signedIn).toBe(false); // opening consumed nothing
     await o.page.click("#go");
     await o.page.waitForURL(o.w.origin + "/");
     await o.page.waitForSelector("h1:has-text('What would you like to do?')");
+    expect(o.page.url()).not.toContain("t="); // and it is gone once the person is in
+  });
+});
+
+scenario(2, "refresh", "refreshing the link page before pressing the button keeps the link usable (0.3.2)", async () => {
+  await withOrg({}, async (o) => {
+    await o.page.goto(o.w.origin + "/"); await o.page.fill("#si-email", o.email); await o.page.check("#si-consent"); await o.page.click("button:has-text('Get your code')"); await o.page.waitForSelector("#si-code");
+    const link = (await o.stack.mail()).recorded.find((m) => m.to === o.email)!.text.match(/https?:\/\/\S+signin\.html\?t=[0-9a-f]{48}/)![0];
+    await o.page.goto(link); await o.page.waitForSelector("#go"); await o.page.reload(); await o.page.waitForSelector("#go");
+    await o.page.click("#go"); await o.page.waitForURL(o.w.origin + "/"); await o.page.waitForSelector("h1:has-text('What would you like to do?')");
   });
 });
 
