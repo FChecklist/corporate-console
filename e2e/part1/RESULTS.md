@@ -1,6 +1,6 @@
 # Part 1 results: organizer journey, local build
 
-Run of 2026-11-20T17:52:14.308Z against the **local build of this repository** (console + real sign-in service + fake games + test mailbox + payment stand-in). Scenarios: **177** = 158 pass, 0 fail, 19 blocked (cannot be tested from this repository, reason given).
+Run of 2026-11-29T09:58:40.543Z against the **local build of this repository** (console + real sign-in service + fake games + test mailbox + payment stand-in). Scenarios: **179** = 160 pass, 0 fail, 19 blocked (cannot be tested from this repository, reason given).
 
 Legend: `pass N` = N scenarios passed; `FAIL a/b` = a of b failed; `(+k blocked)` = k scenarios in that cell cannot run here; `-` = no scenario for that combination.
 
@@ -9,10 +9,10 @@ Legend: `pass N` = N scenarios passed; `FAIL a/b` = a of b failed; `(+k blocked)
 | # | Step | new | returning | desktop | mobile | slow | refresh | back | expired | dblclick | wrong | badids | fmt |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 1 | First-time landing (home + console) | pass 3 (+1 blocked) | - | pass 2 (+1 blocked) | pass 1 | pass 1 | pass 1 | - | - | - | pass 1 | - | - |
-| 2 | Console login | pass 3 | - | pass 2 | pass 1 | pass 1 | - | - | pass 1 | pass 2 | pass 6 | - | - |
+| 2 | Console login | pass 3 | - | pass 2 | pass 1 | pass 1 | pass 1 | - | pass 1 | pass 2 | pass 6 | - | - |
 | 3 | Repeat visit | - | pass 4 | pass 3 | pass 1 | - | pass 1 | pass 1 | - | - | - | - | - |
 | 4 | Auto login / session | - | pass 5 | pass 4 | pass 1 | - | - | pass 1 | pass 6 | - | - | - | - |
-| 5 | Create game | pass 4 (+1 blocked) | - | pass 3 (+1 blocked) | pass 1 | pass 1 | pass 1 | pass 1 | pass 1 | pass 1 | pass 1 | - | - |
+| 5 | Create game | pass 5 (+1 blocked) | - | pass 4 (+1 blocked) | pass 1 | pass 1 | pass 1 | pass 1 | pass 1 | pass 1 | pass 1 | - | - |
 | 6 | Manage | pass 1 | pass 5 | pass 5 | pass 1 | pass 1 | pass 1 | pass 1 | - | - | pass 2 | - | - |
 | 7 | Edit | - | pass 3 (+1 blocked) | pass 3 (+1 blocked) | - | - | pass 1 | - | - | pass 1 | pass 2 | - | - |
 | 8 | Date | blocked | pass 6 | pass 5 (+1 blocked) | pass 1 | - | - | - | - | - | pass 2 | - | - |
@@ -69,7 +69,7 @@ Not run yet. See `e2e/README.md` for how (read-only steps only; anything that si
 
 | # | Step | What failed | Root cause (this repo) | Fix | Test (red before, green after) |
 |---|---|---|---|---|---|
-| F1 | 13 Payment (also Open, Publish, Control room Open: every hand-over button) | Double-clicking **Pay** (or Open / Publish) asked the game for **two** one-time links. | `openGame()` in `public/screens/ui.js` had no "already working" guard. Only the Create screen's Start button disabled itself. | One hand-over at a time per game + page (a second press of the same button is ignored until the first is done, and for 1.5 s after it moved). A different button is never blocked. | e2e step 13 `dblclick` "double-clicking Pay opens the game once" |
+| F1 | 13 Payment (also Open, Publish, Control room Open: every hand-over button) | Double-clicking **Pay** (or Open / Publish) asked the game for **two** one-time links. | `openGame()` in `public/screens/ui.js` had no "already working" guard. Only the Create screen's Start button disabled itself. | Fixed independently on the base branch (console 0.4.x: one hand-over per game row at a time); on the merge of 29 Nov the base's version was kept and this branch's own version dropped. The scenario passes on the base's fix. | e2e step 13 `dblclick` "double-clicking Pay opens the game once" |
 | F2 | 19 Data to organizer | The payments CSV wrote a game name such as `=HYPERLINK("http://evil.example","click")` **raw**. Finance opening the CSV in Excel/Sheets would run it as a formula. The organizer chooses the game name. | `billingCsv()` in `public/screens/billing.js` quoted commas and quotes but did not neutralise a leading `=`, `+`, `-`, `@`, tab or carriage return. | Text cells (game name, what) that start with one of those get a leading `'`. Amount, date, status are unchanged. | e2e step 19 "cannot become a spreadsheet formula" + unit test `tests/csv-formula.test.ts` |
 | F3 | 15 Start (same path as every call that needs a key) | When the game did not answer at the moment the console needed a fresh key, the person was told **"Please sign in again."** Signing in again could not help. | `headersFor()` in `public/core/api.js` threw away the reason the key could not be fetched, so every caller reported `no-key`. | The reason is kept: a game that did not answer gives `unreachable` ("The game is slow, try again."); only a real missing key gives `no-key`. | e2e step 15 "the game is down at the moment of Start" |
 
@@ -85,3 +85,6 @@ Unit tests of the repo after the fixes: 430 pass; the one failure (`tests/heavy-
 - `tools/browser-tests/console-shell.mjs` (the older Windows browser test) still expects the privacy phrase "100% data deletion of player data", but `public/copy/en.json` now says "Players' personal details are deleted after the game". One of the two is stale. Wording is the owner's, so neither was edited.
 - The home site (`home.corporatetambola.com`) and every game's own wizard, upload, payment page, play and e-mails live in other repositories; their steps are `blocked` in the table with the reason. Moneypenny does not exist in this repository: it is a stand-in with three modes (ok / busy / fail) in `e2e/part1/lib/stack.ts`. `PAY_VIA_MONEYPENNY` is not read anywhere in this repo.
 - The live sites could not be reached from this cloud session (the network proxy refuses `home.corporatetambola.com`), so the live run is written and its skip logic was checked against a local address, but it has not been run against the real sites.
+
+### Re-run on the 29 Nov base (console 0.4.1, merged into this branch)
+The base moved from 0.1.1 to the live 0.4.1 code while this PR was open. The suite was updated to it and re-run; no new code bug was found, only changes the tests had to follow: sign-in buttons now read "Get your code" / "Sign in" and errors sit under each field; the one-time link now stays in the address until the sign-in is proven (0.3.2); Account buttons read "Close your account" / "Download your payments first (CSV)"; Create offers three games (Tambola, Bingo, Lucky Draw) and hides the other three, which a new scenario checks (step 5). Fixes F2 and F3 merged cleanly. Unit tests of the repo after the merge: 1448 pass, 0 fail.
