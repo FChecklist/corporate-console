@@ -65,6 +65,7 @@ Files that matter: build.mjs; seo.mjs; chooser.mjs; releases.json; config/games.
 
 ## 5. How to run the tests
 `bun test --isolate tests`; `node tools/falsify-run.mjs` (breaks the code on purpose; every case must go red). Heavy runs: `node tools/heavy-run.mjs -- <command>` takes the heavy lock.
+Tests that build a page list compare paths with `/` (turn Windows `\` into `/` first); a dynamic `import()` with a literal `?query` does not type-check, so build the string (`"...js?page=" + name`).
 Typecheck: `npx tsc -p tsconfig.json` (strict, no emit) over `functions/`, `packages/` and the test files listed in `tsconfig.json` (the 0.2.2 and 0.3.0 ones); older test files are not in its scope yet. `tests/heavy-run.test.ts` is green on Linux since 0.3.0 (the job now runs in its own process group).
 RAM on the owner's laptop is tight: no full builds or browsers without the heavy lock (C:/ct/HEAVY_JOB_PROTOCOL.md).
 

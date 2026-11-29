@@ -14,7 +14,7 @@ build({ env: "live", out, version: "0.0.1", commit: "0123456789ab", releasedAt: 
 const pages: string[] = [];
 const walk = (d: string) => { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) { if (!/^(core|screens|icons|view-)/.test(f)) walk(p); } else if (f.endsWith(".html")) pages.push(p); } };
 walk(out);
-const rel = (p: string) => p.slice(out.length);
+const rel = (p: string) => p.slice(out.length).replaceAll("\\", "/"); // the plan names pages with "/", Windows paths use "\\"
 const docOf = (html: string) => { const w: any = new Window({ url: "https://console.corporatetambola.com/" }); w.document.write(html); return w.document; };
 const named = (n: any, d: any) => !!(n.getAttribute("aria-label") || n.getAttribute("aria-labelledby") || n.getAttribute("title") || (n.id && d.querySelector(`label[for="${n.id}"]`)) || n.closest("label"));
 
