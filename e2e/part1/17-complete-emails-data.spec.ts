@@ -185,7 +185,7 @@ scenario(20, "wrong", "a game that does not answer during Close: it is named, th
 scenario(20, "returning+desktop", "after Close my account the same e-mail can sign in again as a fresh person", async () => {
   await withOrg({}, async (o) => {
     await o.signIn(); await o.go("account"); await o.page.waitForSelector("#acct-close button:has-text('Close my account')"); await o.page.click("#acct-close button:has-text('Close my account')"); await o.page.click(".confirm button:has-text('Yes, close it')"); await o.page.waitForSelector("#outlet h1:has-text('Sign in')");
-    await o.page.fill("#si-email", o.email); await o.page.check("#si-consent"); await o.page.click("text=Send me a code"); await o.page.waitForSelector("#si-code"); await o.page.fill("#si-code", await o.codeFromMail()); await o.page.click("text=Sign me in"); await o.page.waitForSelector("#first-game");
+    await o.page.fill("#si-email", o.email); await o.page.check("#si-consent"); await o.page.click("button:has-text('Get your code')"); await o.page.waitForSelector("#si-code"); await o.page.fill("#si-code", await o.codeFromMail()); await o.page.click('button[type=submit]:has-text("Sign in")'); await o.page.waitForSelector("#first-game");
   });
 });
 

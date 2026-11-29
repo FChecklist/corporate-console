@@ -167,10 +167,10 @@ export async function organizer(o: { device?: Device; email?: string; storageSta
       await pg.goto(w.origin + "/");
       await pg.fill("#si-email", email);
       await pg.check("#si-consent");
-      await pg.click("text=Send me a code");
+      await pg.click("button:has-text('Get your code')");
       await pg.waitForSelector("#si-code");
       await pg.fill("#si-code", await self.codeFromMail());
-      await pg.click("text=Sign me in");
+      await pg.click('button[type=submit]:has-text("Sign in")');
       await pg.waitForSelector("h1:has-text('What would you like to do?')");
     },
     async open(hash = "") { await page.goto(w.origin + "/" + (hash ? "#/" + hash : "")); },
