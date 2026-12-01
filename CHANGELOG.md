@@ -7,6 +7,7 @@ Numbering: 0.4.0 = `GET /api/me` for Home and the games. 0.3.2 = the line before
 In plain words: the console now reads the address a person arrives with. This is step 1 of "every game is reached only through the console". It does not switch any game on.
 ### Changed
 - **`?demo=<game>`** (the "Try a free game" and "Try the demo" links on Home) opens Create with that game marked, its "Try a free game" button focused and one line saying what to press. It still works after signing in with the code on the same page. Home's `from=` and `visit=` words are still ignored.
+- **`GET /auth/pubkey`** answers one plain line, `<kid>:<public key>`, which is the value a game takes as `CONSOLE_PUBKEYS`. It is derived from `CONSOLE_SIGNING_KEY` when asked; only the public half is returned. No key has to be changed or typed anew. Not yet tried on Cloudflare (not deployed).
 - **`?game=<game>&eid=<id>`** (a game's redirect to the console) opens My games with that game marked, or says it is not in the list.
 - New file `public/core/intent.js`. The question part leaves the address bar once read; nothing is stored.
 ### Not changed and not covered

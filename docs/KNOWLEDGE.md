@@ -8,6 +8,7 @@ One sign-in, six games, billing. The organizer/host website: set up, invite, pay
 - Other repos and what they are for: `KNOWLEDGE-MAP.md` in the repo root.
 
 ## 2g. What 0.4.3 added (1 Dec 2026, not live yet; live stays 0.4.2)
+- `GET /auth/pubkey` (no sign-in): one plain line `<kid>:<public key>` for a game's `CONSOLE_PUBKEYS`, derived from `CONSOLE_SIGNING_KEY` by `publicKeyLine` in `functions/_lib/auth-core.ts`. Public information only. Not yet tried on Cloudflare.
 `public/core/intent.js` reads `?demo=<game>` and `?game=&eid=` once; `public/core/boot.js` keeps the screen through the code sign-in; `public/screens/create.js` (free button ready) and `public/screens/mygames.js` (game marked). It switches no game on: a game is reached only when it holds `CONSOLE_PUBKEYS` and mounts the bridge's session and hand-off routes.
 
 ## 2. How it connects
