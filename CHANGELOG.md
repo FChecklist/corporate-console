@@ -3,6 +3,18 @@
 Newest first. Rule: every deploy bumps the version and adds an entry here (standard of 20 Nov 2026).
 Numbering: 0.4.0 = `GET /api/me` for Home and the games. 0.3.2 = the line before it (audit fixes for 0.3.1: the one-time sign-in code survives a reload; the offline worker in browsers without `cookieStore`). 0.3.1 = audit fixes for 0.3.0: a decline ends the worker and cache on every page. 0.3.0 = consent order, step banner text, forms, 404 (the same branch; it was audited FAIL on its first head and is not deployed). 0.2.2 = banners, SEO, plain errors (live). 0.1.1 = PR #4 (bridge tests, no code change). 0.2.0 and 0.2.1 = PR #2 (these entries). They deploy together; the build carries 0.2.1.
 
+## 0.4.3 - 1 Dec 2026 (not deployed)
+In plain words: the console now reads the address a person arrives with. This is step 1 of "every game is reached only through the console". It does not switch any game on.
+### Changed
+- **`?demo=<game>`** (the "Try a free game" and "Try the demo" links on Home) opens Create with that game marked, its "Try a free game" button focused and one line saying what to press. It still works after signing in with the code on the same page. Home's `from=` and `visit=` words are still ignored.
+- **`?game=<game>&eid=<id>`** (a game's redirect to the console) opens My games with that game marked, or says it is not in the list.
+- New file `public/core/intent.js`. The question part leaves the address bar once read; nothing is stored.
+### Not changed and not covered
+- No money flag, pay contract, bridge, pack, secret, setting or migration touched. Following a link creates, opens and pays nothing.
+- The one-tap link in the sign-in e-mail opens the console's front page, so the arriving link is forgotten on that path (the 6-digit code keeps it).
+- While a game's bridge is off, its tile answers "not open yet" as before.
+- Tests: `tests/arriving-link.test.ts` (new), `tests/release-0-4-3.test.ts` (new); the older release tests now read their rows one place lower. Audit: not yet audited. Rollback: not needed before a deploy.
+
 ## 0.4.2 - 30 Nov 2026 (LIVE: production runs 0.4.2 built from commit 569537ef3fa5; Cloudflare Pages deploy id cf852866; rollback id 9398f062; released 30 Nov 2026, 04:08 IST = 2026-11-29T22:38:18.158Z, the stamp in releases.json)
 **Live status (reconcile of 30 Nov 2026).** Console 0.4.2 is live. Source: the person who deployed it. Facts as given: built from commit `569537ef3fa5` (the release-stamp commit, on top of the 0.4.2 release merge f0e2fce); release time as stamped in releases.json; Cloudflare Pages deployment id `cf852866`; rollback id `9398f062` (the previous live deployment, 0.4.1). Checked after the deploy: `/version.json` says 0.4.2; `/`, `/changes`, `/api/me`, `/sitemap.xml` and `/llms.txt` answer 200; the D1 binding and 11 settings are present; `OWNER_NOTICE_EMAIL` is NOT set, so the brand mailbox fallback applies, and its Cloudflare mail forward rule is enabled (no test mail was sent, so delivery to the forward target is not proven). Not re-checked from this clone (no access to Cloudflare). This reconcile changes records and tests only, no product code. Older lines in this entry that say "not live" or "before the deploy" were written before the deploy and are superseded by this note.
 Branch `release-0-4-2`, cut from the default branch at 2915e0a. Before this deploy live was 0.4.1 (built from commit 59df455, Cloudflare deploy id 9398f062, its own rollback id 5221e107: see the 0.4.1 entry). In plain words: nothing changes on screen; one runtime line changes where a failure notice goes.

@@ -52,7 +52,8 @@ export async function renderCreate(outlet, ctx, opts = {}) {
   const hiddenPick = opts.pick && ctx.games.find((g) => g.hidden && g.id === String(opts.pick)); // a direct link to a hidden game (#/create/<id>): a gentle note, no tile, no way to start it
   if (hiddenPick) outlet.querySelector(".page").insertBefore(el("p", { class: "banner", role: "status", dataset: { comingSoon: hiddenPick.id }, text: "That game is coming soon. Please choose one of the games below." }), tiles);
   const picked = opts.pick && tiles.querySelector(`[data-game="${String(opts.pick).replace(/[^a-z0-9_-]/gi, "")}"]`); // a link from the games chooser: that game is marked and its Start button is ready
-  if (picked) { picked.classList.add("picked"); const s = picked.querySelector("button"); if (s && s.focus) s.focus(); }
+  if (picked) { picked.classList.add("picked"); const s = picked.querySelectorAll("button")[opts.free ? 1 : 0]; if (s && s.focus) s.focus(); }
+  if (opts.free && picked && picked.querySelector("button")) outlet.querySelector(".page").insertBefore(el("p", { class: "banner", role: "status", dataset: { freeFor: picked.dataset.game }, text: `Press "Try a free game" under ${names[picked.dataset.game] || "that game"}. A free game is for up to 10 people.` }), tiles);
   const caps = await api.capabilities().catch(() => []);
   for (const c of caps) if (c.ok && prices[c.game]) prices[c.game].textContent = priceLine(c.caps);
 }
