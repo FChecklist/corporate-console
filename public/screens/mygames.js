@@ -13,9 +13,9 @@ const OVER = new Set(["finished", "cancelled", "not_started"]);
 /** the filter the person chose -> the games to show, in the order the console keeps (attention, playing, soonest first) */
 export const filterGames = (rows, filter) => rows.filter((g) => (filter === "coming" ? !OVER.has(g.status) : filter === "finished" ? OVER.has(g.status) : true));
 
-export async function renderMyGames(outlet, ctx) {
+export async function renderMyGames(outlet, ctx, opts = {}) { // opts.game + opts.eid: the game the arriving link named (core/intent.js); it is only marked, never opened or paid by itself
   const { api, names, colors } = ctx;
-  let filter = "all", data = null, caps = {};
+  let filter = "all", data = null, caps = {}, loaded = false;
   clear(outlet);
   const body = el("div", { id: "mg-body" }, el("p", { class: "hintline", text: "One moment." }));
   const seg = el("div", { class: "seg", role: "radiogroup", "aria-label": "Show" }, FILTERS.map(([v, t]) => el("label", {}, el("input", { type: "radio", name: "mf", value: v, checked: v === filter, onchange: () => { filter = v; draw(); } }), el("span", { text: t }))));
@@ -74,6 +74,7 @@ export async function renderMyGames(outlet, ctx) {
       g.role !== "organizer" && g.invitedBy ? el("p", { class: "by", text: `Invited by ${g.invitedBy}` }) : null,
       el("p", { class: "who", dataset: { who: g.role }, text: roleLine(g.role, (ctx.games || []).find((x) => x.id === g.game)) }),
       el("div", { class: "btns" }, btns)), colors[g.game] || "#0B3D91");
+    if (g.game === opts.game && g.eid === opts.eid) c.classList.add("picked");
     return c;
   }
   function draw() {
@@ -83,13 +84,16 @@ export async function renderMyGames(outlet, ctx) {
     if (!data.rows.length && data.failed.length) body.append(emptyNote("The system could not reach your games just now.", "Nothing is lost. Please try again."), button("Try again", { main: true, onclick: () => load() })); // never "No games yet" when the games simply did not answer
     else if (!rows.length) body.append(emptyNote(data.rows.length ? "Nothing here." : "No games yet.", data.rows.length ? "Try another choice above." : `Press Create to start your first game. Waiting for an invitation? You are signed in as ${ctx.email || "this e-mail"}. A game shows here once its organizer has added exactly this e-mail address.`));
     else body.append(el("div", { class: "gcards" }, rows.map(card)));
+    if (opts.eid && loaded && !data.rows.some((g) => g.game === opts.game && g.eid === opts.eid)) body.prepend(el("p", { class: "banner", role: "status", dataset: { notListed: opts.eid }, text: `The game you came from (Game ID ${opts.eid}) is not in this list. Please check that you are signed in with the e-mail that made it.` }));
   }
   async function load() {
+    loaded = false;
     const parts = [];
     clear(body); body.append(el("p", { class: "hintline", text: "One moment." }));
     api.capabilities().then((c) => { caps = Object.fromEntries(c.filter((x) => x.ok).map((x) => [x.game, x.caps])); if (data) draw(); }).catch(() => {});
     // each game is drawn the moment it answers: a slow one never holds the others back
     data = await api.listGames({ onGame: (r) => { parts.push(r); data = mergeGames(parts); draw(); } });
+    loaded = true; // only now can a game be said to be missing
     draw();
   }
   await load();

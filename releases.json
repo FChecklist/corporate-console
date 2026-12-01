@@ -1,5 +1,11 @@
 [
  {
+  "version": "0.4.3",
+  "releasedAt": "2026-12-01T00:00:00.000Z",
+  "note": "arriving links are honoured: ?demo=<game> (the free-game links on Home) opens Create with that game's free button ready, also after signing in; ?game=<game>&eid=<id> (a game's own redirect) opens My games with that game marked. New: public/core/intent.js. New: GET /auth/pubkey answers one line, <kid>:<public key>, derived from the signing key, for a game's CONSOLE_PUBKEYS; no private material is returned. Nothing is started, opened or paid by following a link. No money flag, pay contract, bridge, pack, secret, setting or migration touched. Dated 1 Dec 2026; not deployed; the release time is stamped again at a deploy.",
+  "userNote": "A link that asks for a free game now takes you to that game on the Create screen, and a link from a game takes you to that game in My games. You still press the button yourself."
+ },
+ {
   "version": "0.4.2",
   "releasedAt": "2026-11-29T22:38:18.158Z",
   "note": "failure-notice fallback address: when OWNER_NOTICE_EMAIL is not set, the no-names failure notice of the game report now goes to the brand mailbox grievance@ on corporatetambola.com instead of a personal address that was written in public code (functions/_lib/report-core.ts, one line; this is the only runtime change). Everything else since 0.4.1 is comment, documentation and test only: neutral example e-mails, two Windows/type-check test fixes, the re-vendor note in docs/GAME_PAY_CONTRACT.md, the 0.1.1 bridge tests (tests/bridge-stale-marking.test.ts), and the release tests moved from 0.4.1 to 0.4.2. No money flag, pay contract, bridge, pack, secret or migration touched. Release time is blank until the stamp step of the deploy.",

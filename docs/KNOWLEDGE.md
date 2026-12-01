@@ -1,11 +1,15 @@
 # Knowledge: Corporate Games master console (corporate-console)
 
-Written 20 Nov 2026, updated 29 Nov 2026 for version 0.4.2, for a future AI session that has never seen this repo (standard: marketing-ledger plans/VERSION-AND-KNOWLEDGE-STANDARD-2026-11-20.md). It describes the CURRENT state only, from the code and existing docs. Anything not found is marked "unknown". Do not publish this file on the website.
+Written 20 Nov 2026, updated 1 Dec 2026 for version 0.4.3, for a future AI session that has never seen this repo (standard: marketing-ledger plans/VERSION-AND-KNOWLEDGE-STANDARD-2026-11-20.md). It describes the CURRENT state only, from the code and existing docs. Anything not found is marked "unknown". Do not publish this file on the website.
 
 ## 1. What this is
 One sign-in, six games, billing. The organizer/host website: set up, invite, pay, approve, monitor. Plain static pages plus a small sign-in service on Cloudflare Pages. Also holds the test tools shared by every game repo.
 - Live site: https://console.corporatetambola.com (Cloudflare Pages project `corporate-console`). Live version per the CHANGELOG reconcile of 30 Nov 2026: the live console is **0.4.2** (LIVE: built from commit 569537ef3fa5, released 30 Nov 2026, 04:08 IST, Cloudflare Pages deployment cf852866, rollback id 9398f062; `OWNER_NOTICE_EMAIL` is not set, so the failure-notice fallback goes to the brand mailbox `grievance@` on corporatetambola.com, whose Cloudflare mail forward rule is enabled; no test mail was sent). Before it, live was **0.4.1** (commit 59df455; hides three games; previously 0.4.0 = `claude/quirky-tesla-44pwvj`; cut from the 0.3.2 line, `claude/console-0-3-0` at 9a70667). Read `/version.json` on the site for the truth; it now also carries `product` and `changes`.
 - Other repos and what they are for: `KNOWLEDGE-MAP.md` in the repo root.
+
+## 2g. What 0.4.3 added (1 Dec 2026, not live yet; live stays 0.4.2)
+- `GET /auth/pubkey` (no sign-in): one plain line `<kid>:<public key>` for a game's `CONSOLE_PUBKEYS`, derived from `CONSOLE_SIGNING_KEY` by `publicKeyLine` in `functions/_lib/auth-core.ts`. Public information only. Not yet tried on Cloudflare.
+`public/core/intent.js` reads `?demo=<game>` and `?game=&eid=` once; `public/core/boot.js` keeps the screen through the code sign-in; `public/screens/create.js` (free button ready) and `public/screens/mygames.js` (game marked). It switches no game on: a game is reached only when it holds `CONSOLE_PUBKEYS` and mounts the bridge's session and hand-off routes.
 
 ## 2. How it connects
 Players and organizers reach the suite like this: home.corporatetambola.com (login gate) -> console.corporatetambola.com (set up, invite, pay) -> moneypenny.corporatetambola.com (credits; the single payment gate) -> IT Services by Rajat Agarwal -> Razorpay. Each game is its own website and takes settings from the console by API; a game calls ONLY Moneypenny for payment, never IT Services or Razorpay. The console-to-game contract is `docs/CONTRACT_V1.md` and `contract/` in corporate-console; the pay contract is `GAME_PAY_CONTRACT.md` (in the console pay-step branch: unknown on the default branch). Moneypenny chat: moneypennychat.corporatetambola.com.
