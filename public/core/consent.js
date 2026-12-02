@@ -26,7 +26,7 @@ export const WORDS = {
   signalOk: "OK, close",
   current: (c) => (c === "prefs" ? "Your answer now: also remember your choices." : "Your answer now: only what is needed."),
   footer: "Cookie choices",
-  saved: (c) => (c === "prefs" ? "Saved. Your choices will be remembered on this device." : "Saved. Only what is needed is used. Anything else was erased from this device."),
+  saved: (c) => (c === "prefs" ? "Saved. Your choices will be remembered on this device." : "Saved. Only what is needed is used. Anything else was deleted from this device."),
 };
 
 /** Global Privacy Control and Do Not Track, read from the browser. Either one means "do not use anything optional". */

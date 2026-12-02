@@ -4,10 +4,10 @@ import { el, clear } from "../core/dom.js";
 import { withColor, button, whenText, openGame, emptyNote, copyText, toast } from "./ui.js";
 import { gamesFailedLine } from "../core/errors.js";
 
-export const NO_REFUND = "No refunds. A cancelled paid game becomes credit for 365 days.";
+export const NO_REFUND = "If a paid game is cancelled, the unused amount stays as credit for 365 days.";
 export const PAYEE = "Payment is taken by IT Services by Rajat Agarwal through Razorpay. Invoices and receipts name IT Services by Rajat Agarwal as the seller.";
 export const CREDIT_WORDS = "Credit is used automatically when you pay for a game: the payment step shows it and takes it off the price.";
-const SYMBOL = { INR: "Rs ", USD: "US$ " };
+const SYMBOL = { INR: "₹", USD: "US$ " };
 const PAYER = { organizer: "you", host: "a Host", cohost: "a Co-host", link: "a finance link" };
 export const money = (minor, currency) => (SYMBOL[currency] || currency + " ") + Math.round(minor / 100).toLocaleString("en-IN");
 const dayText = (ms) => new Date(ms).toLocaleDateString("en-GB", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric" });

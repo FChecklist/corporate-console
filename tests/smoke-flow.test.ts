@@ -249,7 +249,7 @@ test("S-signin-test-address the sign-in screen does not wait for a code that can
   const o = win.document.createElement("div"); win.document.body.replaceChildren(o);
   const api = { auth: { request: async () => ({ ok: true, status: 200, json: { ok: true, codeMinutes: 30, expiresMs: Date.now() + 1800_000, testAddress: true } }), verify: async () => ({ ok: false }) } };
   renderSignIn(o, { api, onSignedIn: async () => {} });
-  (o.querySelector("#si-email") as any).value = "test-org-1119\u0040demo-test.invalid"; (o.querySelector("#si-consent") as any).checked = true;
+  (o.querySelector("#si-email") as any).value = "test-org-1119\u0040demo-test.invalid";
   o.querySelectorAll("form")[0].dispatchEvent(new win.Event("submit", { cancelable: true, bubbles: true }));
   await new Promise((r) => setTimeout(r, 30));
   expect(o.querySelector(".signmsg")!.textContent).toMatch(/test address/);
@@ -265,7 +265,7 @@ test("S-signin-mail-slow after 'the e-mail is taking longer than usual' the code
   const o = win.document.createElement("div"); win.document.body.replaceChildren(o);
   const api = { auth: { request: async () => ({ ok: false, status: 502, json: { ok: false, error: "mail_slow", message: "The e-mail is taking longer than usual and may still arrive. Please wait a minute before asking for another one." } }), verify: async () => ({ ok: false }) } };
   renderSignIn(o, { api, onSignedIn: async () => {}, resendAfterMs: 60_000 } as any);
-  (o.querySelector("#si-email") as any).value = "demo7@demo-test.invalid"; (o.querySelector("#si-consent") as any).checked = true;
+  (o.querySelector("#si-email") as any).value = "demo7@demo-test.invalid";
   o.querySelectorAll("form")[0].dispatchEvent(new win.Event("submit", { cancelable: true, bubbles: true }));
   await new Promise((r) => setTimeout(r, 30));
   expect(o.querySelectorAll("form")[1].classList.contains("hide")).toBe(false); // the code box is open: a late code can be typed

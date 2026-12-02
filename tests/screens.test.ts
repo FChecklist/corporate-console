@@ -25,20 +25,18 @@ const until = async (f: () => boolean, ms = 60000) => { const t0 = Date.now(); w
 const click = (n: Element | null | undefined) => (n as any).click();
 const byText = (root: ParentNode, sel: string, text: string) => [...root.querySelectorAll(sel)].find((n: any) => n.textContent.trim() === text) as any;
 
-test("signed out: only the sign-in form; the consent box is required; the code form appears after the mail is sent; a right code signs in", async () => {
+test("signed out: only the sign-in form; there is no agree box; the code form appears after the mail is sent; a right code signs in", async () => {
   const w = await world({ slowMs: 0 }); spies();
   try {
     const o = fresh(); let signed = 0;
     renderSignIn(o, ctxOf(w, { onSignedIn: async () => { signed++; } }));
     expect(o.querySelector("nav,.top,.tabbar")).toBe(null);
-    const email = o.querySelector("#si-email") as any, consent = o.querySelector("#si-consent") as any;
+    const email = o.querySelector("#si-email") as any;
     const submit = (f: Element) => f.dispatchEvent(new win.Event("submit", { cancelable: true, bubbles: true }));
     const forms = o.querySelectorAll("form"); const form = forms[0]!, codeForm = forms[1]!;
     email.value = "demo5@demo-test.invalid";
+    expect(o.querySelector("#si-consent")).toBe(null); // 0.4.4: no agree box at all, only a link line to the terms
     submit(form);
-    expect(o.querySelector("#si-consent-err")!.textContent).toContain("tick the box"); // said right under the box, in the box's own error line
-    expect(w.mails.length).toBe(0);
-    consent.checked = true; submit(form);
     await until(() => !codeForm.classList.contains("hide"));
     expect(w.mails.length).toBe(1);
     expect(o.querySelector("#si-sent")!.textContent).toContain("demo5@demo-test.invalid");
@@ -182,7 +180,7 @@ test("Create: a Start button only on games that are live; 'Opening soon' (test m
     expect(soon.querySelector(".soonword")!.textContent).toBe("Coming soon");
     expect(soon.querySelector("a")).toBe(null);
     expect(soon.querySelector("button")).toBe(null);
-    for (const t of tiles.slice(0, 5)) expect([...t.querySelectorAll("button")].map((b: any) => b.textContent)).toEqual(["Start", "Try a free game"]);
+    for (const t of tiles.slice(0, 5)) expect([...t.querySelectorAll("button")].map((b: any) => b.textContent)).toEqual(["Start", "Free up to 10 people"]);
     // games still in test mode: "Opening soon", nothing to press
     const o2 = fresh();
     const games2 = w.games.map((g: any) => (["tictactoe", "snakesladders", "luckbychance"].includes(g.id) ? { ...g, ready: false, status: "opening" } : g));
@@ -192,7 +190,7 @@ test("Create: a Start button only on games that are live; 'Opening soon' (test m
     for (const t of t2.filter((t) => t.classList.contains("soon"))) { expect(t.querySelectorAll("button, a").length).toBe(0); expect(t.querySelector(".soonword")!.textContent).toMatch(/^(Opening|Coming) soon$/); }
     expect(t2.filter((t) => !t.classList.contains("soon")).map((t) => t.dataset.game)).toEqual(["tambola", "bingo"]);
     await until(() => !!(o.querySelector('[data-price="tambola"]') as any).textContent);
-    expect((o.querySelector('[data-price="tambola"]') as any).textContent).toBe("From Rs 2,399 for up to 100 people, one game. Free up to 10 people.");
+    expect((o.querySelector('[data-price="tambola"]') as any).textContent).toBe("From ₹2,399 for up to 100 people, one game. Free up to 10 people.");
   } finally { w.stop(); }
 });
 
@@ -229,9 +227,9 @@ test("Billing: To pay, Paid and Your credit; the no-refund sentence once; a slow
     expect(o.textContent!.split(NO_REFUND).length - 1).toBe(1);
     expect(o.querySelectorAll("#bill-topay li").length).toBeGreaterThan(0);
     expect(o.querySelectorAll("#bill-paid li").length).toBeGreaterThan(0);
-    expect(o.querySelector("#bill-paid")!.textContent).toContain("Rs 2,399");
+    expect(o.querySelector("#bill-paid")!.textContent).toContain("₹2,399");
     expect(o.querySelector("#bill-paid a")!.getAttribute("href")).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/api\/invoice\/inv_/);
-    expect(o.querySelector("#bill-credit")!.textContent).toMatch(/Rs [\d,]+/);
+    expect(o.querySelector("#bill-credit")!.textContent).toMatch(/₹[\d,]+/);
     expect(o.textContent).toContain("Tic-Tac-Toe is slow, try again.");
     click(byText(o.querySelector("#bill-topay li")!, "button", "Pay"));
     await until(() => went.length === 1);
@@ -339,7 +337,7 @@ test("sign-in: a wrong code is told on the code step itself (the message is outs
     renderSignIn(o, ctxOf(w, { onSignedIn: async () => {} }));
     const submit = (f: Element) => f.dispatchEvent(new win.Event("submit", { cancelable: true, bubbles: true }));
     const forms = o.querySelectorAll("form"); const form = forms[0]!, codeForm = forms[1]!;
-    (o.querySelector("#si-email") as any).value = "demo5@demo-test.invalid"; (o.querySelector("#si-consent") as any).checked = true; submit(form);
+    (o.querySelector("#si-email") as any).value = "demo5@demo-test.invalid"; submit(form);
     await until(() => !codeForm.classList.contains("hide"));
     (o.querySelector("#si-code") as any).value = "000000"; submit(codeForm);
     await until(() => /not right|run out/.test(o.querySelector("#si-code-err")!.textContent || ""));

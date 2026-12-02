@@ -7,7 +7,7 @@ import { execFileSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 import { versionRefs } from "./tools/cache-bust.mjs";
 import { chooserHtml, gamesCss, liveGames } from "./chooser.mjs";
-import { hiddenIds, hideInGamesBar } from "./visible-games.mjs";
+import { hiddenIds, hideInGamesBar, consoleGamesBar } from "./visible-games.mjs";
 import { robotsTxt, sitemapXml, llmsTxt, headBlock, applyHead, changesHtml, CHANGES_LD, pageList } from "./seo.mjs";
 
 const ROOT = new URL("./", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");
@@ -119,7 +119,7 @@ export function build({ env = "preview", out = join(ROOT, "dist"), version = "0.
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
   cpSync(join(ROOT, "public"), out, { recursive: true });
-  { const bar = join(out, "gamesbar.js"); if (existsSync(bar)) writeFileSync(bar, hideInGamesBar(readFileSync(bar, "utf8"), hiddenIds(cfg))); } // the shared bar keeps its canonical source; only the built copy leaves out the hidden games
+  { const bar = join(out, "gamesbar.js"); if (existsSync(bar)) writeFileSync(bar, consoleGamesBar(hideInGamesBar(readFileSync(bar, "utf8"), hiddenIds(cfg)), cfg, env)); } // the shared bar keeps its canonical source; only the built copy leaves out the hidden games
   const core = readCore();
   const off = conformance(cfg, core);
   if (off.length) throw new Error("config/games.json and the vendored game-core manifests disagree: " + off.join("; "));

@@ -1,0 +1,1 @@
+{"id":"wording-g-no-refunds-back","repo":".","file":"public/screens/billing.js","find":"\"If a paid game is cancelled, the unused amount stays as credit for 365 days.\"","replace":"\"No refunds. A cancelled paid game becomes credit for 365 days.\"","test":"tests/wording-g.test.ts","note":"the blunt No refunds line is back"}

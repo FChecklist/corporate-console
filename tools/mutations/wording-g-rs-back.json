@@ -1,0 +1,1 @@
+{"id":"wording-g-rs-back","repo":".","file":"public/core/prices.js","find":"\"₹\" + Math.round","replace":"\"Rs \" + Math.round","test":"tests/wording-g.test.ts","note":"prices show the older short form again"}

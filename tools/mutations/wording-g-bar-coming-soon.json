@@ -1,0 +1,1 @@
+{"id":"wording-g-bar-coming-soon","repo":".","file":"visible-games.mjs","find":"+ c + d);","replace":"+ c + (id === \"draw\" ? \", note: \\\"Coming soon, ask for it\\\"\" : \"\") + d);","test":"tests/wording-g.test.ts","note":"the Games bar says Lucky Draw is coming soon again"}

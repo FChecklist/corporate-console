@@ -1,0 +1,1 @@
+{"id":"mark139-index-missing","repo":".","file":"public/index.html","find":"<body>\n<div class=\"mark139\" lang=\"hi\" aria-hidden=\"true\"><span>१३९</span></div>\n","replace":"<body>\n","test":"tests/mark139.test.ts","note":"the console's main page has no mark"}

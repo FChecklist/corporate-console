@@ -94,7 +94,7 @@ test("who lets whom in: organizer and Host links everywhere; Co-host, family and
   expect(roleLine("cohost", TAMBOLA)).toContain("let in the people who came with your link");
   expect(roleLine("cohost", GAMES[1])).toBe(ROLE_LINE.cohost);
   expect(roleLine("cohost", GAMES[1])).not.toMatch(/you (let|approve)/i);
-  expect(approvalNote(GAMES).join(" ")).toContain("Corporate Tambola: A person who came with a Co-host");
+  expect(approvalNote(GAMES).join(" ")).toContain("Corporate Housie (Tambola): A person who came with a Co-host");
   expect(approvalNote(GAMES.filter((g: any) => g.id !== "tambola")).length).toBe(2);
 });
 
@@ -187,7 +187,7 @@ test("scenario matrix, streamed: 1,451,520 scenarios keep every rule", () => {
   expect(fails).toEqual([]);
   expect(scen).toBe(1451520);
   expect(gamesFailedLine(["Corporate Tambola"])).toContain("Corporate Tambola");
-});
+}, 60000); // 0.4.5: the walk takes about 7 s on a small laptop and bun's default is 5 s; an explicit limit keeps it from failing on a slow machine
 
 test("the words on the console screens follow the rules: 'the system' not 'we', never 'private', English only, one payee", () => {
   const files = ["public/core/status.js", "public/core/errors.js", "public/screens/account.js", "public/screens/billing.js", "public/screens/mygames.js", "public/screens/signin.js", "public/screens/create.js", "public/screens/home.js", "public/signin.js", "public/copy/en.json"];

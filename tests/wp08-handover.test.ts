@@ -1,6 +1,6 @@
 // FALSIFIED BY: bridge-handoff-pay-target-lost, screens-pay-opens-step-one, screens-draft-soon-hidden, screens-free-link-missing
 // Gap-plan package WP-08, console side: MC-11 (Pay opens the payment step, Publish opens Check-and-publish), MC-16 (a draft that starts soon is on the attention strip),
-// MC-22 (helper line on the Player's screen view), MC-29 (Try a free game). The game-side pages that read these words belong to each game's own package.
+// MC-22 (helper line on the Player's screen view), MC-29 (Free up to 10 people). The game-side pages that read these words belong to each game's own package.
 import { test, expect, setDefaultTimeout } from "bun:test";
 import { Window } from "happy-dom";
 import { makeHost, seed } from "./support/fake-host";
@@ -70,7 +70,7 @@ test("MC-29 Create: every open game also has 'Try a free game' (a new game with 
   const api: any = { ready: [{ id: "bingo" }], capabilities: async () => [], startNew: async (g: string, o: any) => { seen.push([g, o]); return { ok: true, url: "https://bingo.test/signin.html?t=" + "0".repeat(48) + "&go=console&e=_new_&free=1" }; } };
   const o = fresh();
   await renderCreate(o, { api, games: [{ id: "bingo", name: "Bingo", ready: true, status: "live" }, { id: "luckydraw", name: "Lucky Draw", ready: false, status: "planned" }], names: { bingo: "Bingo", luckydraw: "Lucky Draw" }, colors: {}, go: () => {} });
-  click(byText(o, "button", "Try a free game"));
+  click(byText(o, "button", "Free up to 10 people"));
   await until(() => seen.length === 1);
   expect(seen[0]).toEqual(["bingo", { free: true }]);
   expect(o.querySelector('[data-game="luckydraw"] button')).toBe(null); // and nothing on a game that is not open

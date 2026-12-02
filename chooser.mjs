@@ -5,7 +5,8 @@ import { hiddenIds } from "./visible-games.mjs";
 export const PRIVACY_LINE = SEO_PRIVACY;
 export const ID_LINE = "A game can be played with only an employee ID or an e-mail.";
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-const num = (n) => Number(n).toLocaleString("en-US");
+/** the one wording of the free offer, everywhere (owner, 2 Dec 2026): "Free up to 10 people" */
+export const FREE_LINE = (n) => `Free up to ${n} people`;
 
 /** the games people can use today, in the order of the file */
 export const liveGames = (cfg) => cfg.games.filter((g) => g.status === "live" && g.ready === true && !hiddenIds(cfg).includes(g.id));
@@ -13,8 +14,8 @@ export const liveGames = (cfg) => cfg.games.filter((g) => g.status === "live" &&
 /** the facts a card shows, only what the game declares */
 export function cardFacts(g) {
   const f = [];
-  if (g.caps && Number.isInteger(g.caps.auto)) f.push(`Up to ${num(g.caps.auto)} people` + (Number.isInteger(g.caps.manual) ? `, or ${num(g.caps.manual)} when a Host calls the numbers.` : "."));
-  if (Number.isInteger(g.rehearsalMax) && g.rehearsalMax > 0) f.push(`Try it first with up to ${g.rehearsalMax} people, no prizes, no payment.`);
+  // 0.4.4: no 'Up to N people' boast on a card. The only size line is the free one, in the one wording the owner fixed (2 Dec 2026).
+  if (Number.isInteger(g.freeCap) && g.freeCap > 0) f.push(FREE_LINE(g.freeCap));
   f.push(g.goldenButton === "claim" ? "Players press Claim when they have a winning line." : "The game claims for the players. The button says You won.");
   return f;
 }
@@ -44,6 +45,7 @@ ${headBlock(cfg, env, "games", [ld])}
 <script type="module" src="/core/page-consent.js"></script>
 </head>
 <body>
+<div class="mark139" lang="hi" aria-hidden="true"><span>१३९</span></div>
 <main class="chooser">
 <h1>Choose a game for your team</h1>
 <p class="lead">Pick a game, create it in a few minutes and share one link. ${esc(ID_LINE)}</p>

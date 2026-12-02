@@ -1,0 +1,1 @@
+{"id":"customer-text-penalty","repo":".","file":"public/404.html","find":"Pick where to go next:","replace":"Pick where to go next, or a penalty may apply:","test":"tests/customer-text-guard.test.ts","note":"a hard word, penalty, is on another page"}

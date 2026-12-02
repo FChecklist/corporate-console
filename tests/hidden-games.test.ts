@@ -7,7 +7,7 @@ import { readFileSync, readdirSync, statSync, mkdtempSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { build } from "../build.mjs";
-import { hiddenIds, shownGames, hideInGamesBar, searchNamesText } from "../visible-games.mjs";
+import { hiddenIds, shownGames, hideInGamesBar, searchNamesText, consoleGamesBar } from "../visible-games.mjs";
 import { createApi } from "../public/core/api.js";
 
 const root = join(import.meta.dir, "..");
@@ -39,15 +39,15 @@ test("switch ON: no built page, file or search text offers a hidden game (only t
     if (/\.(html|txt|xml)$/.test(f)) expect([f + " (ids)", /tictactoe|snakesladders|luckbychance/i.test(t)]).toEqual([f + " (ids)", false]); // the ids too, in every page a visitor or a crawler reads
   }
   const chooser = read(on, "games/index.html");
-  for (const name of ["Corporate Tambola", "Corporate Bingo", "Corporate Lucky Draw"]) expect(chooser).toContain(name);
+  for (const name of ["Corporate Housie (Tambola)", "Corporate Bingo", "Corporate Lucky Draw"]) expect(chooser).toContain(name);
   expect((chooser.match(/class="gcard/g) || []).length).toBe(3);
   expect(chooser).not.toMatch(/#\/create\/(tictactoe|snakesladders|luckbychance)/);
   const llms = read(on, "llms.txt");
   for (const u of ["housie.", "bingo.", "luckydraw."]) expect(llms).toContain(u + "corporatetambola.com");
   expect(llms).not.toMatch(NAMES);
-  expect(read(on, "index.html")).toContain("Tambola, Bingo and Lucky Draw");
-  expect(read(on, "games/index.html")).toContain("Games for your team: Tambola, Bingo and Lucky Draw");
-  expect(searchNamesText(cfg)).toBe("Tambola, Bingo and Lucky Draw");
+  expect(read(on, "index.html")).toContain("Housie (Tambola), Bingo and Lucky Draw");
+  expect(read(on, "games/index.html")).toContain("Games for your team: Housie (Tambola), Bingo and Lucky Draw");
+  expect(searchNamesText(cfg)).toBe("Housie (Tambola), Bingo and Lucky Draw");
 });
 
 test("switch ON: the hidden games stay in the CSP and in games.config.js (marked hidden), so an existing game is still reachable", () => {
@@ -76,7 +76,7 @@ test("switch OFF ([]): every hidden game is back in every place, and the pages r
   const llms = read(off, "llms.txt");
   for (const u of ["tictactoe.", "snakes.", "luck."]) expect(llms).toContain(u + "corporatetambola.com");
   expect(read(off, "index.html")).toContain("Tambola, Bingo, Tic Tac Toe and more");
-  expect(read(off, "gamesbar.js")).toBe(read(root, "public/gamesbar.js")); // byte for byte the canonical bar
+  expect(read(off, "gamesbar.js")).toBe(consoleGamesBar(read(root, "public/gamesbar.js"), { ...cfg, hiddenGames: [] }, "live")); // the canonical bar with only this site's names and addresses (0.4.4)
   const js = read(off, "core/games.config.js");
   expect(js).not.toContain('"hidden": true');
   expect(hideInGamesBar(read(root, "public/gamesbar.js"), [])).toBe(read(root, "public/gamesbar.js"));

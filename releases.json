@@ -1,5 +1,17 @@
 [
  {
+  "version": "0.4.5",
+  "releasedAt": "2026-12-02T00:00:00.000Z",
+  "note": "fixes after the independent audit of 0.4.4 failed (2 Dec 2026): the place-word test (tests/no-address.test.ts) now holds eleven words (adds the building, the sector and both city spellings) and its mutation files no longer carry any plain word (the planted text is written with unicode escapes that the JSON reader expands); a repository-wide case-blind search finds none. New tests/customer-text-guard.test.ts reads the whole built customer text and fails on erase words, first-person we/our/us (three exact owner sentences allowed), Rs before a number and fourteen hard words; four plant mutations prove it. The status-matrix test gets an explicit 60 s limit (it needs about 7 s here and bun's default is 5 s). Tests and mutation files only: no page, screen, build rule, pay contract, bridge, pack, secret, setting or migration touched. Dated 2 Dec 2026; not deployed; the release time is stamped again at a deploy.",
+  "userNote": "Nothing changes in what you do. Behind the scenes, stronger checks keep the wording kind and plain, and the address words stay off every page."
+ },
+ {
+  "version": "0.4.4",
+  "releasedAt": "2026-12-02T00:00:00.000Z",
+  "note": "wording and legal fixes (owner orders of 2 Dec 2026, items G-2 to G-10): the first game is named Corporate Housie (Tambola); the free offer has one wording; no size boasts on the cards; the sign-in screen has no agree box, only a line of links to the Terms page on Home; the billing cancelled-game sentence is kind; the Games bar of the built console opens this console and shows Lucky Draw as ready; the rupee sign replaces the older short form; no first-person words; the small mark १३९ at the top centre of every page; only India is named as a place (a test now guards this on every page and document). Runtime change: build.mjs (games bar copy), chooser, sign-in and billing screens, prices. No money flag, pay contract, bridge, pack, secret, setting or migration touched. Dated 2 Dec 2026; not deployed; the release time is stamped again at a deploy.",
+  "userNote": "The first game is now called Housie (Tambola). The free offer reads Free up to 10 people everywhere. Signing in no longer has a box to tick: you press Get your code, and links to the Terms are under the button. The Games bar opens your console and shows Lucky Draw as ready. Prices show the rupee sign, and a cancelled paid game keeps its unused amount as credit for 365 days. A very small mark now sits at the top centre of every page."
+ },
+ {
   "version": "0.4.3",
   "releasedAt": "2026-12-01T00:00:00.000Z",
   "note": "arriving links are honoured: ?demo=<game> (the free-game links on Home) opens Create with that game's free button ready, also after signing in; ?game=<game>&eid=<id> (a game's own redirect) opens My games with that game marked. New: public/core/intent.js. New: GET /auth/pubkey answers one line, <kid>:<public key>, derived from the signing key, for a game's CONSOLE_PUBKEYS; no private material is returned. Nothing is started, opened or paid by following a link. No money flag, pay contract, bridge, pack, secret, setting or migration touched. Dated 1 Dec 2026; not deployed; the release time is stamped again at a deploy.",

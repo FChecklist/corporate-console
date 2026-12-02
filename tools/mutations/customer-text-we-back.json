@@ -1,0 +1,1 @@
+{"id":"customer-text-we-back","repo":".","file":"public/404.html","find":"Pick where to go next:","replace":"We will help you pick where to go next:","test":"tests/customer-text-guard.test.ts","note":"a first-person we sentence is back on a page"}

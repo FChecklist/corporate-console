@@ -51,7 +51,7 @@ test("sign-in: pressing 'Get your code' twice sends ONE e-mail; a code that is n
   const o: any = document.createElement("div"); document.body.replaceChildren(o);
   renderSignIn(o, { api, onSignedIn: async () => {}, resendAfterMs: 0 });
   const [f1, f2] = o.querySelectorAll("form");
-  o.querySelector("#si-email").value = "demo1@demo-test.invalid"; o.querySelector("#si-consent").checked = true;
+  o.querySelector("#si-email").value = "demo1@demo-test.invalid";
   submit(f1); submit(f1); submit(f1); await wait(5);
   expect(sent).toBe(1);
   release(); await wait(20);
