@@ -107,7 +107,7 @@ test("the sign-in screen: each field has its label, an example, an error line th
   const { renderSignIn } = await import("../public/screens/signin.js");
   const o: any = document.createElement("div"); document.body.replaceChildren(o);
   renderSignIn(o, { api: { auth: { request: async () => ({ ok: true, json: {} }), verify: async () => ({ ok: false, json: {} }) } }, onSignedIn: async () => {}, resendAfterMs: 0 });
-  for (const id of ["si-email", "si-consent", "si-code"]) {
+  for (const id of ["si-email", "si-code"]) {
     const n = o.querySelector("#" + id);
     expect([id, named(n, o.ownerDocument)]).toEqual([id, true]);
     expect([id, !!o.querySelector("#" + id + "-hint")?.textContent.trim()]).toEqual([id, true]);

@@ -1,0 +1,1 @@
+{"id":"wording-g-bar-old-sites","repo":".","file":"visible-games.mjs","find":"JSON.stringify(origin + \"/#/create/\" + g.id)","replace":"JSON.stringify(\"https://housie.corporatetambola.com/\")","test":"tests/wording-g.test.ts","note":"the Games bar sends people to the old game site"}

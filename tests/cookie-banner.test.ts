@@ -169,7 +169,7 @@ test("the sign-in screen fills in your e-mail ONLY after you allowed it, and rem
   const none = page({ cookie: "cg_consent=v1.needed" });
   Object.assign(globalThis, { localStorage: none.store, navigator: none.nav });
   let signed = 0; const o3 = await make(none, () => signed++);
-  (o3.querySelector("#si-email") as any).value = "demo4@demo-test.invalid"; (o3.querySelector("#si-consent") as any).checked = true;
+  (o3.querySelector("#si-email") as any).value = "demo4@demo-test.invalid";
   (o3.querySelectorAll("form")[0] as any).dispatchEvent(new none.win.Event("submit", { cancelable: true }));
   await new Promise((r) => setTimeout(r, 30));
   (o3.querySelector("#si-code") as any).value = "123456"; (o3.querySelectorAll("form")[1] as any).dispatchEvent(new none.win.Event("submit", { cancelable: true }));

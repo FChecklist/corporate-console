@@ -1,0 +1,1 @@
+{"id":"wording-g-we-our-back","repo":".","file":"public/pay-link.html","find":"These games are designed to follow","replace":"Our games are designed to follow","test":"tests/wording-g.test.ts","note":"a first-person sentence is back on the pay link page"}

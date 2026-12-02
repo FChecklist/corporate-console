@@ -1,0 +1,1 @@
+{"id":"mark139-link-page-missing","repo":".","file":"functions/_lib/auth-core.ts","find":"<body><div class=\"mark139\" lang=\"hi\" aria-hidden=\"true\"><span>१३९</span></div><p>To finish signing in","replace":"<p>To finish signing in","test":"tests/mark139.test.ts","note":"the sign-in link page has no mark"}

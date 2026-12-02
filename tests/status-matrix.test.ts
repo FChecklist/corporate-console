@@ -94,7 +94,7 @@ test("who lets whom in: organizer and Host links everywhere; Co-host, family and
   expect(roleLine("cohost", TAMBOLA)).toContain("let in the people who came with your link");
   expect(roleLine("cohost", GAMES[1])).toBe(ROLE_LINE.cohost);
   expect(roleLine("cohost", GAMES[1])).not.toMatch(/you (let|approve)/i);
-  expect(approvalNote(GAMES).join(" ")).toContain("Corporate Tambola: A person who came with a Co-host");
+  expect(approvalNote(GAMES).join(" ")).toContain("Corporate Housie (Tambola): A person who came with a Co-host");
   expect(approvalNote(GAMES.filter((g: any) => g.id !== "tambola")).length).toBe(2);
 });
 

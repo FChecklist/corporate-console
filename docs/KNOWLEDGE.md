@@ -1,6 +1,6 @@
 # Knowledge: Corporate Games master console (corporate-console)
 
-Written 20 Nov 2026, updated 1 Dec 2026 for version 0.4.3, for a future AI session that has never seen this repo (standard: marketing-ledger plans/VERSION-AND-KNOWLEDGE-STANDARD-2026-11-20.md). It describes the CURRENT state only, from the code and existing docs. Anything not found is marked "unknown". Do not publish this file on the website.
+Written 20 Nov 2026, updated 2 Dec 2026 for version 0.4.4, for a future AI session that has never seen this repo (standard: marketing-ledger plans/VERSION-AND-KNOWLEDGE-STANDARD-2026-11-20.md). It describes the CURRENT state only, from the code and existing docs. Anything not found is marked "unknown". Do not publish this file on the website.
 
 ## 1. What this is
 One sign-in, six games, billing. The organizer/host website: set up, invite, pay, approve, monitor. Plain static pages plus a small sign-in service on Cloudflare Pages. Also holds the test tools shared by every game repo.
@@ -53,6 +53,14 @@ Players and organizers reach the suite like this: home.corporatetambola.com (log
 - **Three games shown, three hidden (boss decision 27 Nov 2026).** The one switch is `"hiddenGames"` in `config/games.json` (tictactoe, snakesladders, luckbychance). `visible-games.mjs` reads it for everything that shows games as a choice: Create screen, "Start from an earlier game" target list, `api.startNew`, public chooser `/games/`, `llms.txt`, JSON-LD, search title and description, and the built games bar (`dist/gamesbar.js`; the canonical `public/gamesbar.js` is never edited).
 - **Nothing deleted.** The hidden games stay in the config, the CSP, the API fan-out, My games, Billing, Control and the player view, so existing games stay reachable. `hiddenGames: []` restores the six-game build exactly (`tests/hidden-games.test.ts`).
 - To show a game again: remove its id from `hiddenGames`, build, deploy. Tests: `tests/hidden-games.test.ts`, `tests/release-0-4-1.test.ts`.
+
+## 2h. What 0.4.4 added (2 Dec 2026, not live yet) and where it lives
+- **Wording only, owner orders of 2 Dec 2026 (G-2 to G-10).** One name for the first game (`config/games.json`), one free wording ("Free up to 10 people": `FREE_LINE` in `public/screens/create.js` and `chooser.mjs`), no size boast on cards or tiles, rupee sign, no first-person words.
+- **Sign-in has no agree box.** `public/screens/signin.js` shows a plain button and a line of three links to Home's Terms page (`TERMS_URL`, `public/core/boot.js`; anchors #privacy and #game-rules). The request still sends `consent: true`; the server is unchanged.
+- **The Games bar copy is made at build time.** `consoleGamesBar` (`visible-games.mjs`) rewrites each shown game's name and address in the built copy only: the address is this console's Create screen for that game; no "Coming soon" note. `public/gamesbar.js` stays byte for byte the canonical source.
+- **Do not edit `caps` or `rehearsalMax` in `config/games.json` alone.** The vendored core manifests own them and the build refuses to finish if they differ; screens simply no longer show them.
+- **Mark 139 on every page.** `.mark139` (CSS in `public/core/tokens.css` and `packages/game-pack/pack.css`) is the first element of every page's body, also on the pages made by code (`chooser.mjs`, `seo.mjs`, the sign-in link page in `auth-core.ts`). A new page must carry it: `tests/mark139.test.ts` walks every page of a real build and fails otherwise.
+- Tests: `tests/wording-g.test.ts`, `tests/mark139.test.ts`, `tests/release-0-4-4.test.ts`; mutations `wording-g-*`, `mark139-*`.
 
 ## 3. Map of folders and the files that matter
 public/ (the pages: index.html, signin.html and the screens), functions/ (auth, api/me, report, stats, _lib: Cloudflare Pages Functions), migrations/ (0001_console, 0002_report_hold, 0003_funnel_hit), packages/bridge (the one bridge module copied byte for byte into every game), packages/game-pack (shared game setup pack), packages/report (end-of-game PDF report), contract/ and docs/CONTRACT_V1.md (frozen console-game contract), config/games.json, tools/ (falsify-run, heavy-run, baseline, deploy, game-port, fake-game, prices), tests/, vendor/ (vendored corporate-game-core, pinned 0.1.0), build.mjs, releases.json.

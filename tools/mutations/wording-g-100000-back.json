@@ -1,0 +1,1 @@
+{"id":"wording-g-100000-back","repo":".","file":"public/core/features.js","find":"  // 0.4.4: no 'Up to N people' boast.","replace":"  if (c && Number.isInteger(c.auto)) out.push(`Up to ${Number(c.auto).toLocaleString('en-US')} people.`);\n  // 0.4.4: no 'Up to N people' boast.","test":"tests/wording-g.test.ts","note":"the 100,000 people boast is back on the Create tile"}

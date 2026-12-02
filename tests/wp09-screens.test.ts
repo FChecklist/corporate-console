@@ -23,8 +23,8 @@ const INV = "/api/invoice/inv_" + "a".repeat(24) + "12345678";
 const paidRow = (o: any = {}) => ({ tsMs: Date.UTC(2026, 9, 20), game: "bingo", eid: "PAID0001", gameName: 'Diwali "party", 2026', what: "pack", amountMinor: 239900, currency: "INR", status: "paid", paidBy: "link", invoice: INV, ...o });
 const gameRow = (eid: string, o: any = {}) => ({ game: "bingo", eid, name: eid + " party", role: "organizer", status: "ready", startMs: Date.now() + 5 * 86400_000, cap: 100, nextAction: "none", payment: { state: "paid" }, ...o });
 
-test("MC-13 the price line says what the price is for: 'From Rs 2,399 for up to 100 people, one game.'", () => {
-  expect(priceLine({ sizes: [{ pack: 10, inrMinor: 0, usdMinor: 0, free: true }, { pack: 100, inrMinor: 239900, usdMinor: 3400, free: false }, { pack: 250, inrMinor: 349900, usdMinor: 5100, free: false }], freeDemoCap: 10 })).toBe("From Rs 2,399 for up to 100 people, one game. Free up to 10 people.");
+test("MC-13 the price line says what the price is for: 'From ₹2,399 for up to 100 people, one game.'", () => {
+  expect(priceLine({ sizes: [{ pack: 10, inrMinor: 0, usdMinor: 0, free: true }, { pack: 100, inrMinor: 239900, usdMinor: 3400, free: false }, { pack: 250, inrMinor: 349900, usdMinor: 5100, free: false }], freeDemoCap: 10 })).toBe("From ₹2,399 for up to 100 people, one game. Free up to 10 people.");
 });
 
 test("MC-12/14/15 Billing: a finance link for a game to pay, 'paid by' and the invoice number on paid rows, one credit sentence with a Use it button, and a CSV that escapes quotes and commas", async () => {
@@ -56,7 +56,7 @@ test("MC-10/23/24 Account: says what closing leaves behind and warns about paid 
   expect(CLOSE_WORDS).toContain("does not cancel or delete the games you made");
   expect(KEPT.map((r: string[]) => r[0])).toEqual(["Your sign-in e-mail (console)", "Players' personal data in a game", "Winners and the game log (seat numbers only)", "Invoices and legal records"]);
   const w = warningsFor([gameRow("A0000001"), gameRow("A0000002"), gameRow("DRAFT001", { status: "draft", payment: { state: "none" } })], { credits: [{ game: "bingo", balanceMinor: 100000, currency: "INR" }] }, { bingo: "Bingo" });
-  expect(w).toEqual(["You have 2 paid games still to come. Closing the account does not cancel them.", "You have credit: Rs 1,000 in Bingo. It stays with the game's own account; this screen cannot use it afterwards."]);
+  expect(w).toEqual(["You have 2 paid games still to come. Closing the account does not cancel them.", "You have credit: ₹1,000 in Bingo. It stays with the game's own account; this screen cannot use it afterwards."]);
   const api: any = { listGames: async () => ({ rows: [gameRow("A0000001")], failed: [], off: [] }), billing: async () => ({ rows: [paidRow()], credits: [], failed: [], off: [] }), signOut: async () => ({ ok: true }), closeAccount: async () => ({ ok: true }) };
   const o = fresh();
   await renderAccount(o, { api, names: { bingo: "Bingo" }, email: "demo6@demo-test.invalid", games: [{ origin: "https://housie.test" }] });

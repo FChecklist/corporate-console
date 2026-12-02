@@ -131,6 +131,7 @@ export function changesHtml(cfg, env, releases, istText) {
 <script type="module" src="/core/page-consent.js"></script>
 </head>
 <body>
+<div class="mark139" lang="hi" aria-hidden="true"><span>१३९</span></div>
 <main class="wrap"><div class="page changes">
   <h1>What's new</h1>
   <p class="lead">The latest changes to the console, in plain words. Newest first.</p>

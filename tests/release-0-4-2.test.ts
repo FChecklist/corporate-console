@@ -11,8 +11,8 @@ const root = join(import.meta.dir, "..");
 const read = (p: string) => readFileSync(join(root, p), "utf8");
 const releases = JSON.parse(read("releases.json"));
 
-test("0.4.2 is in the release list (0.4.3 sits above it), with a technical note and a plain sentence that holds no internal word; its release time is the one stamped at the deploy (a blank date fails)", () => {
-  const r = releases[1];
+test("0.4.2 is in the release list (0.4.3 and 0.4.4 sit above it), with a technical note and a plain sentence that holds no internal word; its release time is the one stamped at the deploy (a blank date fails)", () => {
+  const r = releases[2];
   expect(r.version).toBe("0.4.2");
   expect(r.releasedAt).toBe("2026-11-29T22:38:18.158Z"); // stamped by tools/deploy/stamp-release.mjs at the deploy (commit 569537e); 30 Nov 2026, 04:08 IST
   expect(r.note.length).toBeGreaterThan(40);
@@ -20,7 +20,7 @@ test("0.4.2 is in the release list (0.4.3 sits above it), with a technical note 
   expect(/audit|commit|rollback|bridge|re-vendor|token|secret|worker|cache|cookie|CORS|api/i.test(r.userNote)).toBe(false);
   expect(/\b(we|our|us)\b/i.test(r.userNote)).toBe(false);
   expect(r.userNote).toMatch(/\byou\b/i);
-  expect(releases[2].version).toBe("0.4.1");
+  expect(releases[3].version).toBe("0.4.1");
 });
 
 test("package.json carries the same version as the newest release", () => {
@@ -39,7 +39,7 @@ test("CHANGELOG.md has the 0.4.2 entry above 0.4.1: LIVE with the deploy facts, 
 
 test("docs/KNOWLEDGE.md says 0.4.2 is live (cf852866, rollback 9398f062)", () => {
   const k = read("docs/KNOWLEDGE.md");
-  expect(k).toContain("for version 0.4.3,");
+  expect(k).toContain("for version 0.4.4,");
   expect(k).toContain("is **0.4.2** (LIVE");
   expect(k).toContain("cf852866");
   expect(k).toContain("9398f062");
@@ -55,10 +55,10 @@ test("the failure-notice fallback is the brand mailbox, not a personal address",
 
 test("a build carries 0.4.2 in version.json with the stamped release time, and every page's footer shows the version with the what's-new link", async () => {
   const out = mkdtempSync(join(tmpdir(), "rel42-"));
-  build({ env: "live", out, version: releases[1].version, commit: "0123456789ab", releasedAt: releases[1].releasedAt });
+  build({ env: "live", out, version: releases[2].version, commit: "0123456789ab", releasedAt: releases[2].releasedAt });
   const v = JSON.parse(readFileSync(join(out, "version.json"), "utf8"));
   expect([v.version, v.consoleVersion, v.product, v.releasedAt, v.releasedAtIST]).toEqual(["0.4.2", "0.4.2", "corporate-console", "2026-11-29T22:38:18.158Z", "30 Nov 2026, 04:08 IST"]);
-  expect(v.changes[1]).toMatchObject({ version: "0.4.2" });
+  expect(v.changes[2]).toMatchObject({ version: "0.4.2" });
   const { showVersion } = await import("../public/core/version.js");
   const doc: any = new Window({ url: "https://console.corporatetambola.com/" }).document;
   await showVersion(doc, async () => ({ json: async () => v }));

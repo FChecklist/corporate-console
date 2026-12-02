@@ -7,6 +7,8 @@ import { openError } from "../core/errors.js";
 import { factLines } from "../core/features.js";
 import { stepBanner } from "../core/steps.js";
 
+/** the one wording of the free offer (owner, 2 Dec 2026) */
+export const FREE_LINE = "Free up to 10 people";
 const WORDS = {
   tambola: "Numbers are called, players mark their tickets.",
   bingo: "Numbers are called, players mark their cards.",
@@ -45,7 +47,7 @@ export async function renderCreate(outlet, ctx, opts = {}) {
     const price = el("p", { class: "hintline", dataset: { price: g.id } });
     const b = button("Start", { main: true, sm: true, label: `Start a new ${title} game` });
     b.addEventListener("click", () => start(g.id, b));
-    const free = button("Try a free game", { sm: true, label: `Try a free ${title} game for up to 10 people`, onclick: () => start(g.id, free, { free: true }) });
+    const free = button(FREE_LINE, { sm: true, label: `${FREE_LINE}: start a free ${title} game`, onclick: () => start(g.id, free, { free: true }) });
     prices[g.id] = price;
     tiles.append(withColor(el("article", { class: "tile", dataset: { game: g.id } }, el("h3", { text: title }), el("p", { text: WORDS[g.id] || "" }), el("ul", { class: "facts", dataset: { facts: g.id } }, factLines(g).map((l) => el("li", { text: l }))), price, el("div", { class: "btns" }, b, free)), colors[g.id] || "#0B3D91"));
   }
@@ -53,7 +55,7 @@ export async function renderCreate(outlet, ctx, opts = {}) {
   if (hiddenPick) outlet.querySelector(".page").insertBefore(el("p", { class: "banner", role: "status", dataset: { comingSoon: hiddenPick.id }, text: "That game is coming soon. Please choose one of the games below." }), tiles);
   const picked = opts.pick && tiles.querySelector(`[data-game="${String(opts.pick).replace(/[^a-z0-9_-]/gi, "")}"]`); // a link from the games chooser: that game is marked and its Start button is ready
   if (picked) { picked.classList.add("picked"); const s = picked.querySelectorAll("button")[opts.free ? 1 : 0]; if (s && s.focus) s.focus(); }
-  if (opts.free && picked && picked.querySelector("button")) outlet.querySelector(".page").insertBefore(el("p", { class: "banner", role: "status", dataset: { freeFor: picked.dataset.game }, text: `Press "Try a free game" under ${names[picked.dataset.game] || "that game"}. A free game is for up to 10 people.` }), tiles);
+  if (opts.free && picked && picked.querySelector("button")) outlet.querySelector(".page").insertBefore(el("p", { class: "banner", role: "status", dataset: { freeFor: picked.dataset.game }, text: `Press "${FREE_LINE}" under ${names[picked.dataset.game] || "that game"}.` }), tiles);
   const caps = await api.capabilities().catch(() => []);
   for (const c of caps) if (c.ok && prices[c.game]) prices[c.game].textContent = priceLine(c.caps);
 }

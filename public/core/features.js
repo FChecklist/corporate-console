@@ -24,12 +24,10 @@ export const canPause = (game, role) => pauseRoles(game).includes(role);
 /** may this person press Start (a game that starts by hand)? Organizer or Host only. */
 export const canStart = (game, role) => has(game, "manualStart") && (role === "organizer" || role === "host");
 
-const n = (x) => Number(x).toLocaleString("en-US");
 /** plain one-line facts of a game, only for what it declares */
 export function factLines(game) {
   const out = [], c = game && game.caps;
-  if (c && Number.isInteger(c.auto)) out.push(`Up to ${n(c.auto)} people` + (Number.isInteger(c.manual) ? `, or ${n(c.manual)} when a Host calls the numbers.` : "."));
-  if (has(game, "rehearsal")) out.push(`Try it first: up to ${game.rehearsalMax} people, no prizes, no payment.`);
+  // 0.4.4: no 'Up to N people' boast. The free offer has one wording ("Free up to 10 people"): it is on the free button and in the price line, not repeated here.
   if (has(game, "claim")) out.push("Players press Claim when they have a winning line.");
   else if (game && game.goldenButton === "announce") out.push("The system claims for the players. The button says You won.");
   if (has(game, "finalSay")) out.push("The organizer has the final say on prizes after the game.");

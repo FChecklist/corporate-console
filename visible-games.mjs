@@ -21,6 +21,20 @@ export const searchNamesText = (cfg) => (hiddenIds(cfg).length ? shownNamesText(
 /** the id the shared games bar uses for a game of the config */
 const BAR_ID = { snakesladders: "snakes", luckbychance: "luck", luckydraw: "draw" };
 export const barId = (id) => BAR_ID[id] || id;
+/** the shared games bar for THIS site (0.4.4, owner 2 Dec 2026): every game the bar still shows is named as the config names it ("Corporate Housie (Tambola)"),
+ *  opens in this console (the Create screen of that game, not the old game site), and carries no "Coming soon" note (Lucky Draw is live). The canonical bar
+ *  source stays byte for byte as it is; only the built copy changes. A bar entry that is missing, or does not look as expected, stops the build. */
+export function consoleGamesBar(src, cfg, env) {
+  const origin = cfg.consoleOrigin[env];
+  let s = src;
+  for (const g of shownGames(cfg)) {
+    const id = barId(g.id);
+    const re = new RegExp('^([ \t]*\\{ id: "' + id + '", name: )"[^"]*"(, url: )"[^"]*"(, badge: "[^"]*")(?:, note: "[^"]*")?( \\},?\\r?)$', "m");
+    if (!re.test(s)) throw new Error('games bar: no entry in the expected shape for game "' + id + '"');
+    s = s.replace(re, (_m, a, b, c, d) => a + JSON.stringify(g.name) + b + JSON.stringify(origin + "/#/create/" + g.id) + c + d);
+  }
+  return s;
+}
 /** the shared games bar (canonical source, never edited) without the hidden games; the built copy only. No hidden game = the same text back. */
 export function hideInGamesBar(src, hidden) {
   let s = src;

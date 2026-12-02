@@ -3,6 +3,24 @@
 Newest first. Rule: every deploy bumps the version and adds an entry here (standard of 20 Nov 2026).
 Numbering: 0.4.0 = `GET /api/me` for Home and the games. 0.3.2 = the line before it (audit fixes for 0.3.1: the one-time sign-in code survives a reload; the offline worker in browsers without `cookieStore`). 0.3.1 = audit fixes for 0.3.0: a decline ends the worker and cache on every page. 0.3.0 = consent order, step banner text, forms, 404 (the same branch; it was audited FAIL on its first head and is not deployed). 0.2.2 = banners, SEO, plain errors (live). 0.1.1 = PR #4 (bridge tests, no code change). 0.2.0 and 0.2.1 = PR #2 (these entries). They deploy together; the build carries 0.2.1.
 
+## 0.4.4 - 2 Dec 2026 (not deployed)
+In plain words: wording and legal fixes only. Nothing about how a game is made, paid or played changes.
+### Changed (owner orders of 2 Dec 2026)
+- **G-2 one name.** The first game is called "Corporate Housie (Tambola)" in `config/games.json`, the chooser, the Games bar, the payment names (`functions/_lib/pay-core.ts`) and every card.
+- **G-3 one free wording.** "Free up to 10 people" on the chooser cards and on the Create buttons (`FREE_LINE` in `public/screens/create.js`, `chooser.mjs`). The older "Try it first ... no prizes, no payment" line and the "Try a free game" button text are gone.
+- **G-4 no size boast.** No "Up to 100,000 people" and no "or 1,000 when a Host calls the numbers" on the chooser cards or on the Create tiles. The numbers stay in `config/games.json` because the vendored core 0.1.0 manifests own them (`build.mjs` conformance stops the build if they differ); a core release is needed to change the data itself.
+- **G-5 sign-in.** The "Tick this box to agree" box is gone. A plain "Get your code" button, then one line of links: Terms and Conditions, Privacy and Data, Game rules (all on Home's `/terms` page, `TERMS_URL` in `public/core/boot.js`). The sign-in request still sends `consent: true`; the server is unchanged. Billing: "No refunds..." is now "If a paid game is cancelled, the unused amount stays as credit for 365 days." Cookie-banner text: "erased" is now "deleted".
+- **G-6 Games bar.** The shared bar source is untouched (its checksum test still pins it). The built copy now (`consoleGamesBar` in `visible-games.mjs`, called by `build.mjs`) names each game as the config does, opens that game's Create screen in this console, and drops the Lucky Draw "Coming soon, ask for it" note. Hidden games are still left out of the built bar.
+- **G-8 words.** Rupee sign instead of the older short form in prices and billing; "Our games are..." on the pay link page is now "These games are..."; one internal constant no longer says "by us".
+- **G-10 prices.** The console never held a price list; it shows what each game answers. Only the rupee sign changed. No festive banner or eight-pack price text exists in the console (a test guards it).
+- **Mark 139 (owner order 25 Nov, repeated 2 Dec 2026).** The small mark १३९ (6px, bold, dark blue, thin dark red line) at the very top centre of every page, once per page, never blocking a click, hidden from screen readers. Markup and CSS are copied from the open Mark 139 pull request (corporate-console #10): `public/core/tokens.css`, `packages/game-pack/pack.css`, the six HTML pages, the games page (`chooser.mjs`), the what's-new page (`seo.mjs`) and the sign-in link page (`functions/_lib/auth-core.ts`). Guard: `tests/mark139.test.ts` (source pages, pages made by code and every page of a real build); mutations `mark139-*`. If #10 merges first, take its markup unchanged: the lines are identical.
+### Not changed, on purpose
+- `rehearsalMax` 20 and `caps.auto` 100000 in `config/games.json` (core 0.1.0 owns them). Nothing displays them now.
+- `public/gamesbar.js` canonical source: the same one-word name change must be made in the `corporate-games-bar` source before the next re-copy.
+- No money flag, pay contract, bridge, pack, secret, setting or migration touched. Server message "Please tick the box to continue." in `functions/_lib/auth-core.ts` stays; the screen can no longer reach it.
+### Tests
+`tests/wording-g.test.ts` (7 tests, one per item group; fails on 0.4.3, passes now); nine mutations `wording-g-*` in `tools/mutations`; `tests/release-0-4-4.test.ts`. Older release tests moved down by one release.
+
 ## 0.4.3 - 1 Dec 2026 (not deployed)
 In plain words: the console now reads the address a person arrives with. This is step 1 of "every game is reached only through the console". It does not switch any game on.
 ### Changed

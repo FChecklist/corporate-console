@@ -28,7 +28,7 @@ test("a demo link: that game's free button has the focus and a line says what to
   await renderCreate(o, { api, names, colors: {}, games }, { pick: "luckydraw", free: true });
   const tile = o.querySelector('.tile[data-game="luckydraw"]')!;
   expect(tile.className).toContain("picked");
-  expect((document.activeElement as any).textContent).toBe("Try a free game");
+  expect((document.activeElement as any).textContent).toBe("Free up to 10 people");
   expect(tile.contains(document.activeElement as any)).toBe(true);
   expect(o.querySelector('[data-free-for="luckydraw"]')!.textContent).toContain("up to 10 people");
   expect(started).toBe(0);
