@@ -1,0 +1,1 @@
+{"id":"no-address-in-page","repo":".","file":"public/pay-link.html","find":"No personal details needed.","replace":"No personal details needed. Indirapuram, Ghaziabad, India.","test":"tests/no-address.test.ts","note":"the city and area are back on a page"}
