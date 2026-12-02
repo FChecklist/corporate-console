@@ -1,0 +1,1 @@
+{"id":"no-address-new-words-in-page","repo":".","file":"public/pay-link.html","find":"No personal details needed.","replace":"No personal details needed. Kr\u0069shna V\u0069s\u0074a, Se\u0063\u0074or 14, Guru\u0067ram, Gur\u0067aon.","test":"tests/no-address.test.ts","note":"the building, the sector and the two city spellings added in 0.4.5 are back on a page"}

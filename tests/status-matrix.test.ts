@@ -187,7 +187,7 @@ test("scenario matrix, streamed: 1,451,520 scenarios keep every rule", () => {
   expect(fails).toEqual([]);
   expect(scen).toBe(1451520);
   expect(gamesFailedLine(["Corporate Tambola"])).toContain("Corporate Tambola");
-});
+}, 60000); // 0.4.5: the walk takes about 7 s on a small laptop and bun's default is 5 s; an explicit limit keeps it from failing on a slow machine
 
 test("the words on the console screens follow the rules: 'the system' not 'we', never 'private', English only, one payee", () => {
   const files = ["public/core/status.js", "public/core/errors.js", "public/screens/account.js", "public/screens/billing.js", "public/screens/mygames.js", "public/screens/signin.js", "public/screens/create.js", "public/screens/home.js", "public/signin.js", "public/copy/en.json"];

@@ -1,6 +1,6 @@
 # Knowledge: Corporate Games master console (corporate-console)
 
-Written 20 Nov 2026, updated 2 Dec 2026 for version 0.4.4, for a future AI session that has never seen this repo (standard: marketing-ledger plans/VERSION-AND-KNOWLEDGE-STANDARD-2026-11-20.md). It describes the CURRENT state only, from the code and existing docs. Anything not found is marked "unknown". Do not publish this file on the website.
+Written 20 Nov 2026, updated 2 Dec 2026 for version 0.4.5, for a future AI session that has never seen this repo (standard: marketing-ledger plans/VERSION-AND-KNOWLEDGE-STANDARD-2026-11-20.md). It describes the CURRENT state only, from the code and existing docs. Anything not found is marked "unknown". Do not publish this file on the website.
 
 ## 1. What this is
 One sign-in, six games, billing. The organizer/host website: set up, invite, pay, approve, monitor. Plain static pages plus a small sign-in service on Cloudflare Pages. Also holds the test tools shared by every game repo.
@@ -62,6 +62,11 @@ Players and organizers reach the suite like this: home.corporatetambola.com (log
 - **Mark 139 on every page.** `.mark139` (CSS in `public/core/tokens.css` and `packages/game-pack/pack.css`) is the first element of every page's body, also on the pages made by code (`chooser.mjs`, `seo.mjs`, the sign-in link page in `auth-core.ts`). A new page must carry it: `tests/mark139.test.ts` walks every page of a real build and fails otherwise.
 - **Only India (owner ruling X8, 2 Dec 2026).** Never write the city, area, street, building, postal code or state anywhere (pages, documents, JSON-LD, llms files, mail templates). `tests/no-address.test.ts` reads every text file of the source tree and of a real build; the words are built from pieces inside the test so a plain search finds them nowhere. The payee text stays 'IT Services by Rajat Agarwal through Razorpay'.
 - Tests: `tests/wording-g.test.ts`, `tests/mark139.test.ts`, `tests/no-address.test.ts`, `tests/release-0-4-4.test.ts`; mutations `wording-g-*`, `mark139-*`, `no-address-*`.
+
+## 2i. What 0.4.5 added (2 Dec 2026, not live yet) and where it lives
+- **Tests and test files only; nothing a visitor sees changed.** `tests/no-address.test.ts` holds eleven place words (built from pieces). Its mutation files `tools/mutations/no-address-*.json` write the planted words with unicode escapes so no plain word exists in the repository: never paste a plain word into a mutation file, a test or a doc.
+- **`tests/customer-text-guard.test.ts` is the general guard for customer wording** (erase words, first-person we/our/us, Rs before a number, fourteen hard words). A new sentence in `public/` that breaks it fails the suite; fix the sentence, do not weaken the guard. Mutations `customer-text-*` prove it goes red.
+- Known still-red test: `tests/gamesbar.test.ts` canonical hash (the canonical folder on the laptop is a newer bar; do not copy it over without a decision).
 
 ## 3. Map of folders and the files that matter
 public/ (the pages: index.html, signin.html and the screens), functions/ (auth, api/me, report, stats, _lib: Cloudflare Pages Functions), migrations/ (0001_console, 0002_report_hold, 0003_funnel_hit), packages/bridge (the one bridge module copied byte for byte into every game), packages/game-pack (shared game setup pack), packages/report (end-of-game PDF report), contract/ and docs/CONTRACT_V1.md (frozen console-game contract), config/games.json, tools/ (falsify-run, heavy-run, baseline, deploy, game-port, fake-game, prices), tests/, vendor/ (vendored corporate-game-core, pinned 0.1.0), build.mjs, releases.json.

@@ -44,7 +44,7 @@ test("lastmod is given only where it is true: What's new carries the date of the
   expect(newest).toBe("2026-12-02"); // 0.4.4 carries its date; a blank release date must fail here
   expect(r.find((x) => x.loc.endsWith("/changes"))!.lastmod).toBe(newest);
   expect(r.filter((x) => !x.loc.endsWith("/changes")).every((x) => x.lastmod === undefined)).toBe(true);
-  expect(releases[0].version).toBe("0.4.4");
+  expect(releases[0].version).toBe("0.4.5");
 });
 
 test("robots.txt: public pages open, private paths closed, training crawlers told no, and the sitemap named with its full live address", () => {

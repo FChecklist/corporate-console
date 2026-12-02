@@ -1,0 +1,1 @@
+{"id":"release45-version-not-bumped","repo":".","file":"releases.json","find":"\"version\": \"0.4.5\",","replace":"\"version\": \"0.4.4-x\",","test":"tests/release-0-4-5.test.ts","note":"the newest release is not 0.4.5"}

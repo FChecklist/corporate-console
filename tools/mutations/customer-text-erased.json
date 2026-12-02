@@ -1,0 +1,1 @@
+{"id":"customer-text-erased","repo":".","file":"public/pay-link.html","find":"No personal details needed.","replace":"No personal details needed. Your details are erased after the game.","test":"tests/customer-text-guard.test.ts","note":"the word erased is back on the pay-link page"}
