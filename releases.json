@@ -1,7 +1,7 @@
 [
  {
   "version": "0.4.5",
-  "releasedAt": "2026-12-02T00:00:00.000Z",
+  "releasedAt": "2026-12-02T10:47:17.151Z",
   "note": "fixes after the independent audit of 0.4.4 failed (2 Dec 2026): the place-word test (tests/no-address.test.ts) now holds eleven words (adds the building, the sector and both city spellings) and its mutation files no longer carry any plain word (the planted text is written with unicode escapes that the JSON reader expands); a repository-wide case-blind search finds none. New tests/customer-text-guard.test.ts reads the whole built customer text and fails on erase words, first-person we/our/us (three exact owner sentences allowed), Rs before a number and fourteen hard words; four plant mutations prove it. The status-matrix test gets an explicit 60 s limit (it needs about 7 s here and bun's default is 5 s). Tests and mutation files only: no page, screen, build rule, pay contract, bridge, pack, secret, setting or migration touched. Dated 2 Dec 2026; not deployed; the release time is stamped again at a deploy.",
   "userNote": "Nothing changes in what you do. Behind the scenes, stronger checks keep the wording kind and plain, and the address words stay off every page."
  },
