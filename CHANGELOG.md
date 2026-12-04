@@ -3,6 +3,10 @@
 Newest first. Rule: every deploy bumps the version and adds an entry here (standard of 20 Nov 2026).
 Numbering: 0.4.0 = `GET /api/me` for Home and the games. 0.3.2 = the line before it (audit fixes for 0.3.1: the one-time sign-in code survives a reload; the offline worker in browsers without `cookieStore`). 0.3.1 = audit fixes for 0.3.0: a decline ends the worker and cache on every page. 0.3.0 = consent order, step banner text, forms, 404 (the same branch; it was audited FAIL on its first head and is not deployed). 0.2.2 = banners, SEO, plain errors (live). 0.1.1 = PR #4 (bridge tests, no code change). 0.2.0 and 0.2.1 = PR #2 (these entries). They deploy together; the build carries 0.2.1.
 
+## 0.4.6 - 4 Dec 2026
+
+The pay step opens (owner go, 4 Dec 2026). `wrangler.toml` gains `MNP_URL` (Moneypenny) and `PAY_VIA_MONEYPENNY = "1"`. The spend key and the paid-notice secret are set as Pages secrets (`MNP_KEY`, `MNP_SECRET`, `MNP_WEBHOOK_SECRET`). No code changes. Games whose own `PAY_VIA_CONSOLE` is not `1` still take no payment here.
+
 ## 0.4.5 - 2 Dec 2026 (not deployed)
 In plain words: tests and test files only. No page, screen or setting changes. Fixes after the independent audit of 0.4.4 failed.
 ### Fixed
