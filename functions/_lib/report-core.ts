@@ -48,7 +48,7 @@ const ownerAddr = (env: Env) => env.OWNER_NOTICE_EMAIL || "grievance@" + "corpor
 const bounceAddr = (env: Env) => env.BOUNCE_ADDRESS || BOUNCE_DEFAULT;
 const reportMail = (r: GameReport) => ({
   subject: `Your game report: ${r.game.name}, Game ID ${r.gameId}`,
-  text: `Your game is over. The report is attached as a PDF.\n\nGame: ${r.game.name}\nGame ID: ${r.gameId}\nEnded: ${istStamp(r.endMs)}\n\nThe report has the winners, the statistics, how the game was played and the game log. It has no list of participants.\nThe system does not keep this PDF. Please save it now.\nAll participant information is deleted within 24 hours of the game.\n\nIf you did not expect this e-mail, you can ignore it.`,
+  text: `Your game is over. The report is attached as a PDF.\n\nGame: ${r.game.name}\nGame ID: ${r.gameId}\nEnded: ${istStamp(r.endMs)}\n\nThe report has the winners, the statistics, how the game was played and the game log. It has no list of participants.\nThe system does not keep this PDF. Please save it now.\nParticipant details are deleted within 24 hours of the game. Winners and the result record are kept 365 days. Billing records are kept as the law requires.\n\nIf you did not expect this e-mail, you can ignore it.`,
 });
 const failNotice = (env: Env, r: { game_name: string; game_id: string }, reason: string, attempt: number) => sendMailEx(env, {
   to: [ownerAddr(env)], subject: `Report e-mail failed: ${r.game_name}, Game ID ${r.game_id}`,

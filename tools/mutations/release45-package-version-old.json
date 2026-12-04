@@ -1,1 +1,0 @@
-{"id":"release45-package-version-old","repo":".","file":"package.json","find":"\"version\": \"0.4.5\"","replace":"\"version\": \"0.4.4\"","test":"tests/release-0-4-5.test.ts","note":"package.json still says 0.4.4"}

@@ -4,7 +4,7 @@
 export const HOUR_MS = 3600_000, DAY_MS = 86400_000;
 
 /** shown on screens, word for word */
-export const COPY_LINE = "No personal details needed. All participant information is deleted within 24 hours of the game.";
+export const COPY_LINE = "No personal details needed. Participant details are deleted within 24 hours of the game. Winners and the result record are kept 365 days. Billing records are kept as the law requires.";
 
 export const RETENTION = Object.freeze({
   /** all participant data (names, e-mails, IDs, mobiles, seats, tickets, moves, claims): gone within 24 hours of game over. Tambola's code does it at 20 hours, every game matches that. */

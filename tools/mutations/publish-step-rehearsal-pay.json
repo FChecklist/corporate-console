@@ -1,0 +1,1 @@
+{"id":"publish-step-rehearsal-pay","repo":".","file":"packages/game-pack/zc-flow.js","find":"text: \"Opens after you publish\" })","replace":"text: \"Opens after you publish and pay\" })","test":"tests/publish-step-no-payment.test.ts","note":"the step 5 rehearsal cards mention paying"}

@@ -1,0 +1,1 @@
+{"id":"release46-pay-flag-off","repo":".","file":"wrangler.toml","find":"PAY_VIA_MONEYPENNY = \"1\"","replace":"PAY_VIA_MONEYPENNY = \"0\"","test":"tests/release-0-4-6.test.ts","note":"the pay step is shut again"}

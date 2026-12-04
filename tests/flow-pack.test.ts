@@ -186,9 +186,9 @@ test("owner rule 29 Oct (UI only): the pack never says 'coming soon', has no dem
   expect(/DEMO ONLY|passcode|zf-demostatus|zf-signin/i.test(src)).toBe(false);
   const win = page('window.ZFLOW_GAME = { tickets: [1], rehearsal: true };');
   const d = win.document, F = win.ZFLOW;
-  expect(d.querySelector(".zf-top").textContent).toBe("No personal details needed. All participant information is deleted within 24 hours of the game.");
+  expect(d.querySelector(".zf-top").textContent).toBe("No personal details needed. Participant details are deleted within 24 hours of the game. Winners and the result record are kept 365 days. Billing records are kept as the law requires.");
   for (const n of [1, 2, 3, 4]) F.state.done[n] = true; F.state.open = 5; F.state.eid = "E1"; F.draw();
-  expect([...d.querySelectorAll("#zf-rehpreview .zf-rehcard")].map((n: any) => n.textContent)).toEqual(["REHEARSAL GAME 1Opens after you publish and pay", "REHEARSAL GAME 2Opens after you publish and pay", "REHEARSAL GAME 3Opens after you publish and pay"]);
+  expect([...d.querySelectorAll("#zf-rehpreview .zf-rehcard")].map((n: any) => n.textContent)).toEqual(["REHEARSAL GAME 1Opens after you publish", "REHEARSAL GAME 2Opens after you publish", "REHEARSAL GAME 3Opens after you publish"]);
   expect(d.getElementById("zf-sec5").textContent).not.toContain("Co-host");
   F.state.raw = { unpaid: true, startMs: Date.now() + 3600000, rewards: [] }; F.state.info = { published: true, paid: false, startMs: Date.now() + 3600000 }; F.state.view = "dash"; F.draw();
   d.querySelector("[data-reh-pending]").click();

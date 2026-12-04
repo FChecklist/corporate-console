@@ -5,7 +5,7 @@ export const STATUSES = {
   draft: { label: "Draft", cls: "s-draft" },
   pending: { label: "Published, payment pending", cls: "s-pending" },
   paid: { label: "Published and paid", cls: "s-paid" },
-  free: { label: "Published, free game", cls: "s-free" },
+  free: { label: "Published, nothing to pay", cls: "s-free" },
   overdue: { label: "Payment pending, start time passed", cls: "s-overdue" },
   live: { label: "Live now", cls: "s-live" },
   completed: { label: "Completed", cls: "s-done" },
@@ -37,12 +37,12 @@ export function bannerFor(status, g, when) {
     case "draft": return helper ? "This game is a draft. Nobody can join yet." : "Saved as a draft. Nobody can join yet. Finish the steps and press Publish.";
     case "pending": return helper ? "Published, payment is pending. The organizer pays. The game will not start until the payment is done." : "Published, payment is pending. Don’t worry. The game will not start until the payment is done, and you can cancel it at any time.";
     case "paid": return helper ? "The game is on. It will begin at " + when + "." : "Congratulations, your game is on! It will begin at " + when + ". Don’t worry if you want to postpone or change anything: you can do it up to 5 minutes before the game begins.";
-    case "free": return helper ? "The game is on. It is a free game. It will begin at " + when + "." : "Congratulations, your game is on! It is a free game. It will begin at " + when + ". Don’t worry if you want to postpone or change anything: you can do it up to 5 minutes before the game begins.";
+    case "free": return helper ? "The game is on. It will begin at " + when + "." : "Congratulations, your game is on! It will begin at " + when + ". Don’t worry if you want to postpone or change anything: you can do it up to 5 minutes before the game begins.";
     case "overdue": return helper ? "Payment is pending and the start time has passed, so the game has not started. The organizer decides what to do." : "Payment is pending and the start time has passed, so the game has not started. Pay now, change the date, or cancel it.";
     case "live": return "The game is live now. The participants are playing.";
     case "completed": return "Thank you for playing! The report was also sent to the organizer’s email. It can be downloaded within 24 hours.";
     case "cancelled": return "This game was cancelled. Nothing is charged.";
-    case "deleted": return "The information of this game has been deleted. Only the Game ID and the payment record remain.";
+    case "deleted": return "The details of this game's participants have been deleted. The Game ID, the winners and the result record stay for 365 days, and billing records stay as the law requires.";
     default: return "";
   }
 }

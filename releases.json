@@ -2,7 +2,8 @@
  {
   "version": "0.4.6",
   "releasedAt": "2026-12-04T00:00:00.000Z",
-  "note": "The pay step opens (owner go, 4 Dec 2026): the organizer pays for a game with Moneypenny credits on this console; a short buy opens the secure payment window of IT Services by Rajat Agarwal. Only the two settings change (MNP_URL and PAY_VIA_MONEYPENNY = 1); no code changes."
+  "note": "console 0.4.6 (ops-register CONSOLE-0.4.6 / CL-CONSOLE-07, owner orders of 4 Dec 2026): the pay step opens behind PAY_VIA_MONEYPENNY = 1 with MNP_URL (the console calls only Moneypenny; Moneypenny opens the credit order at IT Services, which opens the Razorpay order; the console never calls IT Services or Razorpay); tested end to end against fakes, with IT Services' own credit-order.js run as it is. The customer-text guard now also reads one-word labels, server replies, mail text and the shared game screens; the only free wording is Free up to 10 people; the Publish step no longer mentions payment; one legal line for participant details, winners and billing records; the payment-not-available message says what is happening and what to do; the Games bar test compares with a copy kept in this repo. Runtime: the setup screens shared by the games (packages/game-pack) and the pay messages changed. No price number, refund wording or seller identity touched. Dated 4 Dec 2026; not deployed; the release time is stamped again at a deploy.",
+  "userNote": "The pay step now opens here: you choose your credits, pay in a secure window, and your game opens when the credits arrive. A game for up to 10 people never asks you to pay. What is kept, and for how long, is now said the same way on every page: participant details are deleted within 24 hours of the game, winners and the result record are kept 365 days, and billing records are kept as the law requires. If payment is not available, the message tells you what is happening and what to do."
  },
  {
   "version": "0.4.5",
@@ -14,13 +15,13 @@
   "version": "0.4.4",
   "releasedAt": "2026-12-02T00:00:00.000Z",
   "note": "wording and legal fixes (owner orders of 2 Dec 2026, items G-2 to G-10): the first game is named Corporate Housie (Tambola); the free offer has one wording; no size boasts on the cards; the sign-in screen has no agree box, only a line of links to the Terms page on Home; the billing cancelled-game sentence is kind; the Games bar of the built console opens this console and shows Lucky Draw as ready; the rupee sign replaces the older short form; no first-person words; the small mark १३९ at the top centre of every page; only India is named as a place (a test now guards this on every page and document). Runtime change: build.mjs (games bar copy), chooser, sign-in and billing screens, prices. No money flag, pay contract, bridge, pack, secret, setting or migration touched. Dated 2 Dec 2026; not deployed; the release time is stamped again at a deploy.",
-  "userNote": "The first game is now called Housie (Tambola). The free offer reads Free up to 10 people everywhere. Signing in no longer has a box to tick: you press Get your code, and links to the Terms are under the button. The Games bar opens your console and shows Lucky Draw as ready. Prices show the rupee sign, and a cancelled paid game keeps its unused amount as credit for 365 days. A very small mark now sits at the top centre of every page."
+  "userNote": "The first game is now called Housie (Tambola). The offer for small games reads Free up to 10 people everywhere. Signing in no longer has a box to tick: you press Get your code, and links to the Terms are under the button. The Games bar opens your console and shows Lucky Draw as ready. Prices show the rupee sign, and a cancelled paid game keeps its unused amount as credit for 365 days. A very small mark now sits at the top centre of every page."
  },
  {
   "version": "0.4.3",
   "releasedAt": "2026-12-01T00:00:00.000Z",
   "note": "arriving links are honoured: ?demo=<game> (the free-game links on Home) opens Create with that game's free button ready, also after signing in; ?game=<game>&eid=<id> (a game's own redirect) opens My games with that game marked. New: public/core/intent.js. New: GET /auth/pubkey answers one line, <kid>:<public key>, derived from the signing key, for a game's CONSOLE_PUBKEYS; no private material is returned. Nothing is started, opened or paid by following a link. No money flag, pay contract, bridge, pack, secret, setting or migration touched. Dated 1 Dec 2026; not deployed; the release time is stamped again at a deploy.",
-  "userNote": "A link that asks for a free game now takes you to that game on the Create screen, and a link from a game takes you to that game in My games. You still press the button yourself."
+  "userNote": "A link that asks to try a game now takes you to that game on the Create screen, and a link from a game takes you to that game in My games. You still press the button yourself."
  },
  {
   "version": "0.4.2",

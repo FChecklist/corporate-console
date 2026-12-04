@@ -1,0 +1,1 @@
+{"id":"release46-mnp-url-changed","repo":".","file":"wrangler.toml","find":"MNP_URL = \"https://moneypenny.corporatetambola.com\"","replace":"MNP_URL = \"https://moneypenny.example.invalid\"","test":"tests/release-0-4-6.test.ts","note":"the console points at another Moneypenny"}

@@ -7,7 +7,7 @@ import { searchNamesText } from "./visible-games.mjs";
 export const SITE_NAME = "Corporate Games console";
 export const HOME_ORIGIN = "https://home.corporatetambola.com";
 export const HELP_EMAIL = "hello@corporatetambola.com";
-export const PRIVACY_LINE = "No personal details needed. All participant information is deleted within 24 hours of the game.";
+export const PRIVACY_LINE = "No personal details needed. Participant details are deleted within 24 hours of the game. Winners and the result record are kept 365 days. Billing records are kept as the law requires.";
 export const LOGO_PATH = "/icons/icon-512.png";
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const ldText = (o) => JSON.stringify(o).replace(/</g, "\\u003c").replace(/>/g, "\\u003e").replace(/&/g, "\\u0026");

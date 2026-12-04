@@ -1,0 +1,1 @@
+{"id":"publish-step-line-pay","repo":".","file":"public/core/steps.js","find":"is ${STEPS[now - 1].name}.`","replace":"is ${STEPS[now - 1].name}, and then step ${now + 1}, ${STEPS[now].name}.`","test":"tests/publish-step-no-payment.test.ts","note":"the game row line mentions the Pay step"}

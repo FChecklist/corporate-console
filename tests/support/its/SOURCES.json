@@ -1,0 +1,9 @@
+{
+ "_about": "Test fixtures only. These three files are copied byte for byte from the repositories named below so that tests/pay-chain-its.test.ts runs the REAL code of IT Services' credit-order route and Moneypenny's IT Services rail, not a re-write of their rules. Never edit them here; to refresh, copy the file again from the commit you want, record the new SHA-256, and read what changed. The console itself never calls IT Services: only Moneypenny does.",
+ "files": {
+  "functions/api/pay/credit-order.js": { "repo": "itservices-site", "branch": "its-0.2.2-credit-orders (PR 8)", "commit": "ca4fbac7d0919d683f87bb5d7714200fdc9de7cb", "sha256": "a2502d6c2f743253d3e6db53cee465fb4dad4b5891b41f7d15a1768baf301702" },
+  "functions/_lib.js": { "repo": "itservices-site", "branch": "its-0.2.2-credit-orders (PR 8)", "commit": "ca4fbac7d0919d683f87bb5d7714200fdc9de7cb", "sha256": "5df460411418c5fbad9df94afe91ce906187fdb503a1f5db01e564faa419387c" },
+  "moneypenny/itservices-rail.js": { "repo": "moneypenny", "branch": "claude/game-pay-chain-085185 (src/itservices-rail.js; never merged to master)", "commit": "df5d6f20226d832c6de913d1138415253dbdcbf0", "sha256": "72866529a097f03af1c5b39b5e624f0fae05373d8a0e350dca1ee552747fe098" }
+ },
+ "note": "The IT Services live head (4 Dec 2026) is said to add only test fixes over ca4fbac; this was not re-read from the live head here."
+}

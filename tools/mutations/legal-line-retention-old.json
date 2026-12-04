@@ -1,0 +1,1 @@
+{"id":"legal-line-retention-old","repo":".","file":"functions/_lib/retention.ts","find":"COPY_LINE = \"No personal details needed. Participant details are deleted","replace":"COPY_LINE = \"No personal details needed. All participant information is deleted","test":"tests/legal-line.test.ts","note":"the retention module carries the older sentence"}

@@ -1,0 +1,1 @@
+{"id":"customer-text-free-label","repo":".","file":"public/screens/ui.js","find":"g.payment.state === \"free\" ? \"Nothing to pay\"","replace":"g.payment.state === \"free\" ? \"Free\"","test":"tests/customer-text-guard.test.ts","note":"a one-word label says Free"}

@@ -1,0 +1,1 @@
+{"id":"legal-line-account-old","repo":".","file":"public/screens/account.js","find":"[\"Billing records\", \"Kept as the law requires.","replace":"[\"Invoices and legal records\", \"Kept as the law requires.","test":"tests/legal-line.test.ts","note":"the Account table carries the older row"}

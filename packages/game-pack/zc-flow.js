@@ -7,7 +7,7 @@
   /** What this game says about itself (zc-flow-game.js). Nothing here is a game rule: the prize list comes from the game's own table (ZG.PRIZE_HOUSES). */
   const G = Object.assign({ brand: "Corporate Games", tickets: [1, 2], bumper: false, boardMax: 90, boardCols: 10, boardTitle: "GAME", sample: true, board: true, claims: true, handover: true, presence: false, feed: false, rehearsal: false, control: false, lucky: false, idKind: false, callSeconds: 12, popular: [], recommended: [], payGame: "", consoleOrigin: "" }, (typeof window !== "undefined" && window.ZFLOW_GAME) || {});
   const COPY = {
-    top: "No personal details needed. All participant information is deleted within 24 hours of the game.",
+    top: "No personal details needed. Participant details are deleted within 24 hours of the game. Winners and the result record are kept 365 days. Billing records are kept as the law requires.",
     dash: "Game dashboard",
     dashLocked: "Opens after you publish",
     next: "Next",
@@ -212,19 +212,19 @@
     : { kind: "unpaid", text: BANNER_UNPAID });
   const gameLink = (origin, eid) => origin + "/z.html?e=" + eid;
   const boardLink = (origin, eid) => origin + "/board.html?e=" + eid;
-  const shareMessage = (name, link, eid) => "You are welcome to join our " + name + " game." + (eid ? " Game ID: " + eid + "." : "") + " Open this game link on your phone: " + link;
+  const shareMessage = (name, link, eid) => "You are welcome to join the " + name + " game." + (eid ? " Game ID: " + eid + "." : "") + " Open this game link on your phone: " + link;
   const PAY_PRINT = "The payment is small, so many organizers pay it themselves and claim it back (recommended). You can also copy the payment link and share it with the person who will pay. The money goes into your own credits for this game.";
   /* ---- Step 6: Pay (pure). Every number is given by the console from Moneypenny; nothing here knows a price. ---- */
   const PAY = {
     title: "Game only starts when you pay",
     notes: "You don't have to buy software or a subscription or download anything. You only pay per game. Simple and easy.",
-    privacy: "No personal details needed. All participant information is deleted within 24 hours of the game. Our games are designed to follow US privacy laws, the EU GDPR and India's DPDP.",
+    privacy: "No personal details needed. Participant details are deleted within 24 hours of the game. Winners and the result record are kept 365 days. Billing records are kept as the law requires. These games are designed to follow US privacy laws, the EU GDPR and India's DPDP.",
     close: "Close",
     frame: "Secure payment",
     again: "Open the payment window again",
     checking: "Checking your payment. This page updates by itself.",
     notDone: "The payment did not go through. Nothing has been taken. You can try again.",
-    busy: "Credits are refreshing. Nothing has been taken from you. Please try again in a few minutes.",
+    busy: "Payment is not available just now, so it has not started and nothing has been taken from you. Please wait a few minutes, then press the button again. The game stays as it is.",
     link: "Payment link copied. The person who pays adds credits to your account for this game, and your game is marked paid by itself.",
     waiting: "Waiting for your payment. This page updates by itself when it arrives. You do not need to do anything else.",
     paid: "Thank you. Your game is paid and ready.",
@@ -265,13 +265,13 @@
   const waitLabel = (w) => [w.ticket != null ? "Ticket " + w.ticket : "", w.name || w.firstName || "", cleanEmployeeId(w.empId || w.employeeId), w.email || "", w.last4 ? "ends " + w.last4 : ""].filter(Boolean).join(" \u00b7 ") || "A participant";
   /** Tickets claimed: real claims only (practice rows are left out). */
   const claimedCount = (claims) => (Array.isArray(claims) ? claims.filter((c) => !c.bogey).length : 0);
-  const REPORT_NOTE = "After the game, download your game report within 24 hours. All personal information of participants is deleted within 24 hours of the game. The game log (by ticket number only) and the records of the organizer, winners, Host and Co-host are kept 365 days.";
+  const REPORT_NOTE = "After the game, download your game report within 24 hours. Participant details are deleted within 24 hours of the game. Winners and the result record are kept 365 days. Billing records are kept as the law requires.";
   /* ---- Game ID and the eleven statuses (pure) ---- */
   const STATUSES = {
     draft: { label: "Draft", tone: "grey" },
     pending: { label: "Published, payment pending", tone: "amber" },
     paid: { label: "Published and paid", tone: "green" },
-    free: { label: "Published, free game", tone: "green" },
+    free: { label: "Published, nothing to pay", tone: "green" },
     overdue: { label: "Payment pending, start time passed", tone: "red" },
     live: { label: "Live now", tone: "red" },
     paused: { label: "Paused", tone: "amber" },
@@ -301,7 +301,7 @@
     completed: "Thank you for playing! The report was also sent to your email. Download it within 24 hours.",
     cancelled: "This game was cancelled. Nothing is charged. You can make a copy of it any time.",
     refund: "This game was cancelled and a refund was requested. Please keep the Game ID for any question.",
-    deleted: "The information of this game has been deleted. Only the Game ID and the payment record remain.",
+    deleted: "The details of this game's participants have been deleted. The Game ID, the winners and the result record stay for 365 days, and billing records stay as the law requires.",
   };
   const BANNER_KIND = { draft: "off", pending: "unpaid", paid: "paid", free: "paid", overdue: "overdue", live: "live", paused: "paused", completed: "done", cancelled: "off", refund: "paused", deleted: "off" };
   /** The one banner of a status. Pending and paid keep the owner's exact words (bannerOf); a free game reads like a paid one. */
@@ -309,7 +309,7 @@
     const kind = BANNER_KIND[status] || "off";
     if (status === "pending") return { kind, text: BANNER_UNPAID };
     if (status === "paid") return { kind, text: bannerOf({ published: true, paid: true }, startText).text };
-    if (status === "free") return { kind, text: "Congratulations, your game is on! It is a free game. It will begin at " + startText + ". You can postpone or change it up to 5 minutes before the game begins." };
+    if (status === "free") return { kind, text: "Congratulations, your game is on! It will begin at " + startText + ". You can postpone or change it up to 5 minutes before the game begins." };
     return { kind, text: STATUS_WORDS[status] || "" };
   }
 
@@ -378,7 +378,7 @@
     const cards = api && Array.isArray(api.cards) ? api.cards : [1, 2, 3].map((n) => ({ n, state: "locked", reason: REHEARSAL_LOCKED }));
     return cards.map((c) => ({ n: c.n, state: c.state, id: c.id || "", reason: c.state === "locked" ? c.reason || REHEARSAL_LOCKED : "", dateMs: c.dateMs || 0 }));
   }
-  const COMPLETED_NOTE = "All personal information of participants is deleted within 24 hours of the game. The game log (by ticket number only) and the records of the organizer, winners, Host and Co-host are kept 365 days.";
+  const COMPLETED_NOTE = "Participant details are deleted within 24 hours of the game. Winners and the result record are kept 365 days. Billing records are kept as the law requires.";
   /** The Lucky draw as the game stores it: one break of kind "lucky" (it takes a break place and never picks the organizer, Hosts or Co-hosts). */
   const luckyBreaks = () => (G.lucky && prizes.lucky.on ? [{ kind: "lucky", title: prizeLine(prizes.lucky.gift, prizes.lucky.other, prizes.lucky.worth, prizes.cur) || "Lucky draw", winners: Number(prizes.lucky.n) || 1 }] : []);
   const registry = {}; // step number -> function(el, ctx) that draws the step body (each step adds its own)
@@ -601,7 +601,7 @@
     }
     throw new Error("big");
   }
-  const LOGO_WORDS = { small: "That picture is too small. Please use one at least 64 x 64 pixels.", thin: "That picture is too wide or too tall. Please use a square or slightly wide one.", big: "We could not make that picture small enough. Please try another one.", bad: "We could not read that picture. Please use a PNG, JPEG or WebP." };
+  const LOGO_WORDS = { small: "That picture is too small. Please use one at least 64 x 64 pixels.", thin: "That picture is too wide or too tall. Please use a square or slightly wide one.", big: "That picture could not be made small enough. Please try another one.", bad: "That picture could not be read. Please use a PNG, JPEG or WebP." };
   registry[4] = (box) => {
     const tix = prizes.tix, luckyOn = G.lucky && prizes.lucky.on, max = breakMax(tix, luckyOn), b = brandForm.brand;
     const msg = el("p", { class: "zf-msg", role: "status", id: "zf-msg4" });
@@ -950,7 +950,7 @@ el("span", { class: "zf-pillstatus " + S.tone, id: "zf-status", "data-status": s
   /** Step 5: the three rehearsal cards, shut until the game is published and paid. */
   function rehearsalPreview() {
     const sec = el("section", { class: "zf-reh", id: "zf-rehpreview", "aria-labelledby": "zf-rehph" }, el("h3", { id: "zf-rehph", text: "Practice before the real game" }));
-    for (const n of [1, 2, 3]) sec.append(el("div", { class: "zf-rehcard grey", "data-reh": String(n) }, el("b", { text: "REHEARSAL GAME " + n }), el("p", { class: "zf-small", text: "Opens after you publish and pay" })));
+    for (const n of [1, 2, 3]) sec.append(el("div", { class: "zf-rehcard grey", "data-reh": String(n) }, el("b", { text: "REHEARSAL GAME " + n }), el("p", { class: "zf-small", text: "Opens after you publish" })));
     return sec;
   }
   function rehearsalBlock(st) {
@@ -1013,7 +1013,7 @@ el("span", { class: "zf-pillstatus " + S.tone, id: "zf-status", "data-status": s
   function openPay() { pay.loaded = false; pay.q = null; state.view = "steps"; state.open = 6; draw(); scrollTo("zf-sec6"); }
   /** Payment: a pill (Pending amber, Done green, Free game green), the buttons while it is pending, and the small print. */
   function paymentBlock(st, o, eid) {
-    const pill = st === "free" ? ["Free game", "green"] : st === "pending" || st === "overdue" ? ["Pending", "amber"] : ["Done", "green"];
+    const pill = st === "free" ? ["Nothing to pay", "green"] : st === "pending" || st === "overdue" ? ["Pending", "amber"] : ["Done", "green"];
     const sec = el("section", { class: "zf-pay", id: "zf-pay" }, el("h3", {}, "Payment ", el("span", { class: "zf-pillstatus " + pill[1], id: "zf-paypill", text: pill[0] })));
     if (st === "pending" || st === "overdue") {
       sec.append(el("button", { type: "button", class: "zf-go", id: "zf-paynow", onclick: () => openPay() }, "Pay now"), el("p", { class: "zf-small", id: "zf-payprint", text: PAY_PRINT }));

@@ -3,10 +3,14 @@
 // The game id is the order reference (order_ref). A shortfall buys the smallest listed pack that covers it.
 export type Fake = ReturnType<typeof makeFakeMoneypenny>;
 type Game = { ref: string; email: string; product: string; item: string; credits: number; status: "open" | "paid" | "review"; orderId: string | null; payer: string | null; paidSource: string | null };
-export function makeFakeMoneypenny(o: { packs?: number[]; catalogue?: Array<{ product: string; item: string; credits: number }>; resize?: boolean; omitItem?: boolean } = {}) {
+// 0.4.6: `rail` (optional) is the payment side behind Moneypenny: when it is given, a credit order is first "pending_rail" and gets its payment window details only from the rail's answer (as Moneypenny's processRail does); when the rail refuses or does not answer, the order stays pending_rail with NO window details and the console must say so kindly.
+//        `inrPacks` (optional) is the INR price of each pack in paise (Moneypenny's inr_packs setting); without it a pack costs 70 paise a credit.
+type RailAsk = { order_id: string; order_ref: string; amount_minor: number; currency: string; credits: number; payer_email: string; game_ref: string };
+export function makeFakeMoneypenny(o: { packs?: number[]; catalogue?: Array<{ product: string; item: string; credits: number }>; resize?: boolean; omitItem?: boolean; rail?: (a: RailAsk) => Promise<{ rail_order_id: string; payframe: any }>; inrPacks?: Record<number, number> } = {}) {
   const accounts = new Map<string, number>();
   const games = new Map<string, Game>();
-  const orders = new Map<string, { id: string; ref: string; credits: number; amountMinor: number; status: "awaiting_payment" | "paid" }>();
+  const orders = new Map<string, { id: string; ref: string; credits: number; amountMinor: number; status: "pending_rail" | "awaiting_payment" | "paid"; railOrderId?: string; payframe?: any }>();
+  const inr = (pack: number) => o.inrPacks?.[pack] ?? pack * 70;
   const links = new Map<string, string>(); // token -> game ref
   const packs = o.packs ?? [1000, 2000, 3000, 5000, 10000];
   const catalogue = o.catalogue ?? [{ product: "tambola", item: "100", credits: 3400 }, { product: "tambola", item: "250", credits: 5000 }, { product: "bingo", item: "100", credits: 3400 }, { product: "bingo", item: "250", credits: 5000 }, { product: "luckydraw", item: "100", credits: 2000 }];
@@ -22,8 +26,8 @@ export function makeFakeMoneypenny(o: { packs?: number[]; catalogue?: Array<{ pr
   const view = (g: Game | undefined) => {
     if (!g) return { status: "unknown", paid: false };
     const ord = g.orderId ? orders.get(g.orderId) : null;
-    const waiting = ord && ord.status === "awaiting_payment";
-    return { order_ref: g.ref, status: g.status === "open" && waiting ? "awaiting_payment" : g.status, paid: g.status === "paid", product: g.product, item: g.item, credits: g.credits, order: ord ? { order_id: ord.id, status: ord.status, credits: ord.credits, currency: "INR", amount_minor: ord.amountMinor, ...(waiting ? { payframe: { key: "rzp_test_stub", order_id: "order_" + ord.id, amount: ord.amountMinor, currency: "INR" } } : {}) } : null };
+    const waiting = ord && (ord.status === "awaiting_payment" || ord.status === "pending_rail");
+    return { order_ref: g.ref, status: g.status === "open" && waiting ? "awaiting_payment" : g.status, paid: g.status === "paid", product: g.product, item: g.item, credits: g.credits, order: ord ? { order_id: ord.id, status: ord.status, credits: ord.credits, currency: "INR", amount_minor: ord.amountMinor, ...(waiting && ord.payframe ? { payframe: ord.payframe } : waiting && !o.rail ? { payframe: { key: "rzp_test_stub", order_id: "order_" + ord.id, amount: ord.amountMinor, currency: "INR" } } : {}) } : null };
   };
   const trySettle = (g: Game, source: string) => {
     if (g.status === "paid") return;
@@ -37,9 +41,15 @@ export function makeFakeMoneypenny(o: { packs?: number[]; catalogue?: Array<{ pr
     const pack = packFor(short);
     if (!pack) return bad(422, "no_pack_covers", { short_by: short });
     const prior = g.orderId ? orders.get(g.orderId) : null;
-    if (!(prior && prior.status === "awaiting_payment" && prior.credits === pack)) { const id = "ord" + ++n; orders.set(id, { id, ref: g.ref, credits: pack, amountMinor: pack * 70, status: "awaiting_payment" }); g.orderId = id; }
+    if (!(prior && (prior.status === "awaiting_payment" || prior.status === "pending_rail") && prior.credits === pack)) { const id = "ord" + ++n; orders.set(id, { id, ref: g.ref, credits: pack, amountMinor: inr(pack), status: o.rail ? "pending_rail" : "awaiting_payment" }); g.orderId = id; }
     g.payer = payer;
     return null;
+  };
+  /** Moneypenny's processRail: a pending order is sent to the rail; a failure leaves it pending (it is tried again later), an answer opens the window details */
+  const railOpen = async (g: Game, payerEmail: string) => {
+    const ord = g.orderId ? orders.get(g.orderId) : null;
+    if (!o.rail || !ord || ord.status !== "pending_rail") return;
+    try { const out = await o.rail({ order_id: ord.id, order_ref: "gp:" + g.ref + ":" + ord.id, amount_minor: ord.amountMinor, currency: "INR", credits: ord.credits, payer_email: payerEmail, game_ref: g.ref }); ord.railOrderId = out.rail_order_id; ord.payframe = out.payframe; ord.status = "awaiting_payment"; } catch { /* stays pending_rail */ }
   };
   const mnp = {
     get: async (p: string) => {
@@ -52,7 +62,7 @@ export function makeFakeMoneypenny(o: { packs?: number[]; catalogue?: Array<{ pr
           const product = g?.product ?? String(s.get("product")), item = g?.item ?? String(s.get("item")), email = g?.email ?? em(s.get("email"));
           const cost = price(product, item); if (cost === undefined) return bad(404, "no_item");
           const have = accounts.get(email) ?? 0, short = g?.status === "paid" ? 0 : Math.max(0, cost - have), pack = short > 0 ? packFor(short) : null;
-          return ok({ ...view(g), order_ref: ref, product, item, cost_credits: cost, cost_text: "x", cost_usd: (cost / 100).toFixed(2), cost_inr_minor: cost * 70, balance: have, balance_text: "x", short_by: short, to_buy: pack ? { credits: pack, currency: "INR", amount_minor: pack * 70, text: "x", in: ["INR", "USD"] } : null, can_pay_now: short <= 0 && g?.status !== "paid" });
+          return ok({ ...view(g), order_ref: ref, product, item, cost_credits: cost, cost_text: "x", cost_usd: (cost / 100).toFixed(2), cost_inr_minor: cost * 70, balance: have, balance_text: "x", short_by: short, to_buy: pack ? { credits: pack, currency: "INR", amount_minor: inr(pack), text: "x", in: ["INR", "USD"] } : null, can_pay_now: short <= 0 && g?.status !== "paid" });
         }
         case "/v1/game_pay/status": return ok(view(games.get(String(s.get("order_ref")))));
         case "/v1/game_pay/link": {
@@ -62,7 +72,7 @@ export function makeFakeMoneypenny(o: { packs?: number[]; catalogue?: Array<{ pr
           const short = g.credits - (accounts.get(g.email) ?? 0);
           if (short <= 0) return ok({ status: "nothing_due", order_ref: g.ref, product: g.product, item: g.item });
           const pack = packFor(short); if (!pack) return bad(422, "no_pack_covers");
-          return ok({ status: "open", order_ref: g.ref, product: g.product, item: g.item, amount_minor: pack * 70, currency: "INR", amount_text: "Rs x", expires_at: Date.now() + 72 * 3600_000 });
+          return ok({ status: "open", order_ref: g.ref, product: g.product, item: g.item, amount_minor: inr(pack), currency: "INR", amount_text: "Rs x", expires_at: Date.now() + 72 * 3600_000 });
         }
       }
       return bad(404, "no_route");
@@ -78,14 +88,14 @@ export function makeFakeMoneypenny(o: { packs?: number[]; catalogue?: Array<{ pr
         if (!g) { g = { ref: b.order_ref, email: em(b.email), product: b.product, item: b.item, credits: cost, status: "open", orderId: null, payer: null, paidSource: null }; games.set(g.ref, g); }
         if (g.status === "paid") return ok(view(g));
         g.credits = cost; trySettle(g, "console");
-        if (g.status !== "paid") { const e = openOrder(g, null); if (e) return e; }
+        if (g.status !== "paid") { const e = openOrder(g, null); if (e) return e; await railOpen(g, g.email); }
         return ok(view(g));
       }
       if (p === "/v1/game_pay/confirm") {
         const g = games.get(b.order_ref); if (!g) return bad(404, "no_game");
         const ord = orders.get(b.order_id); if (!ord || ord.ref !== g.ref) return bad(404, "no_order");
         if (ord.status === "paid") return ok({ ...view(g), payment: { already: true } });
-        if (state.badSignature || b.razorpay_signature !== "sig_ok") return ok({ ...view(g), paid: false, payment: { verified: false } });
+        if (state.badSignature || b.razorpay_signature !== "sig_ok" || (ord.railOrderId && b.razorpay_order_id !== ord.railOrderId)) return ok({ ...view(g), paid: false, payment: { verified: false } });
         ord.status = "paid"; accounts.set(g.email, (accounts.get(g.email) ?? 0) + ord.credits); trySettle(g, g.payer ? "paylink" : "console");
         return ok({ ...view(g), credited: ord.credits, payment: { already: false } });
       }
@@ -102,7 +112,7 @@ export function makeFakeMoneypenny(o: { packs?: number[]; catalogue?: Array<{ pr
       if (p === "/v1/game_pay/link/start") {
         const ref = links.get(String(b.token)); const g = ref ? games.get(ref) : undefined; if (!g) return bad(404, "no_link");
         if (g.status === "paid") return bad(409, "already_paid");
-        const e = openOrder(g, em(b.payer_email)); if (e) return e;
+        const e = openOrder(g, em(b.payer_email)); if (e) return e; await railOpen(g, em(b.payer_email));
         const v: any = view(g); return ok({ order_ref: g.ref, status: v.status, order: v.order && { order_id: v.order.order_id, status: v.order.status, currency: v.order.currency, amount_minor: v.order.amount_minor, payframe: v.order.payframe ?? null } });
       }
       return bad(404, "no_route");

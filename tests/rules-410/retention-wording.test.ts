@@ -7,7 +7,8 @@ import { tmpdir } from "node:os";
 import { RETENTION, COPY_LINE, HOUR_MS, DAY_MS, participantDataDueMs, winnersRecordDueMs } from "../../functions/_lib/retention";
 import { build } from "../../build.mjs";
 
-const LINE = "No personal details needed. All participant information is deleted within 24 hours of the game.";
+// 4 Dec 2026 (suite rules v1.2, console 0.4.6): the owner's words now say details, 365 days for winners and the result record, and billing records as the law requires
+const LINE = "No personal details needed. Participant details are deleted within 24 hours of the game. Winners and the result record are kept 365 days. Billing records are kept as the law requires.";
 const root = fileURLToPath(new URL("../../", import.meta.url));
 
 test("R10 all participant data is deleted within 24 hours of game over (promise 24, code 20)", () => {

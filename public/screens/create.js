@@ -47,7 +47,7 @@ export async function renderCreate(outlet, ctx, opts = {}) {
     const price = el("p", { class: "hintline", dataset: { price: g.id } });
     const b = button("Start", { main: true, sm: true, label: `Start a new ${title} game` });
     b.addEventListener("click", () => start(g.id, b));
-    const free = button(FREE_LINE, { sm: true, label: `${FREE_LINE}: start a free ${title} game`, onclick: () => start(g.id, free, { free: true }) });
+    const free = button(FREE_LINE, { sm: true, label: `${FREE_LINE}: start ${title}`, onclick: () => start(g.id, free, { free: true }) });
     prices[g.id] = price;
     tiles.append(withColor(el("article", { class: "tile", dataset: { game: g.id } }, el("h3", { text: title }), el("p", { text: WORDS[g.id] || "" }), el("ul", { class: "facts", dataset: { facts: g.id } }, factLines(g).map((l) => el("li", { text: l }))), price, el("div", { class: "btns" }, b, free)), colors[g.id] || "#0B3D91"));
   }
