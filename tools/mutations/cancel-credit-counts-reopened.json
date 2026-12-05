@@ -1,0 +1,1 @@
+{"id": "cancel-credit-counts-reopened", "repo": ".", "file": "functions/_lib/cancel-credit.ts", "find": "state='returned' ORDER BY returned_ms", "replace": "state IN ('returned','reopened_after_return') ORDER BY returned_ms", "test": "tests/cancel-credit-limits.test.ts", "note": "Billing counts a game back on as a returned game"}

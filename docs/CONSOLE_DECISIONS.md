@@ -45,6 +45,8 @@ Decided by the owner (5 Dec 2026, recorded in release 0.4.7). Not a numbered D-r
 - **Sealed e-mail in kept notes:** a payment note keeps the organizer's e-mail sealed (encrypted), for ever with the note (owner chose for ever, 5 Dec 2026); the console's 365-day e-mail rule does not apply to payment notes.
 - **How it works (0.4.7):** the console asks the game's own card (the signed `games` channel) whether a game it took payment for is cancelled; if it is, before its start, and Moneypenny says the game is paid, the console asks Moneypenny once to return that game's credits (`POST /v1/refund`, type `order`, the game's hold). Moneypenny keeps the expiry the credits were bought with. `functions/_lib/cancel-credit.ts`, migration `0005_pay_refund.sql`, `tests/cancel-credit.test.ts`.
 
+- **When a cancellation comes back (audit 047-B, 0.4.7):** on the next cron run that has room (every 30 minutes; one run keeps to the Workers Free plan's limits), or sooner when the console's pages or Billing run. Billing shows each returned credit's own valid-until date from Moneypenny, or "valid for 365 days from the cancellation date" when Moneypenny gave none.
+
 ## Open for the owner (these block the first deploy, not the build)
 
 1. **Cloudflare plan.** The account holds 10 of 10 databases that the free plan allows. The console needs 1 more and Lucky Draw needs 1 more. Please confirm in the Cloudflare dashboard (Workers and Pages, Plans) whether the account is on the paid Workers plan; a Bingo release note says it is. If it is paid, nothing more is needed. If it is free, two existing small databases must be freed (candidates: `proof-forge`, `shobha-telemetry`) or sharing agreed. Nothing is deleted or created until then.

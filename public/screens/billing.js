@@ -69,7 +69,8 @@ export async function renderBilling(outlet, ctx) {
   if (!bill.credits.length && !mc) body.append(emptyNote("No credit.", "Credit appears here when a paid game is cancelled."));
   else body.append(el("p", { class: "hintline", id: "bill-credit-words", text: CREDIT_WORDS }), el("ul", { class: "list", id: "bill-credit" }, [
     ...(mc ? [el("li", { id: "bill-mnp-credit", dataset: { game: "moneypenny" } },
-      el("div", { class: "what" }, el("b", { text: "Your Moneypenny Credits" }), el("span", { text: [mc.expiresMs ? `Valid until ${dayText(mc.expiresMs)}` : "", back.length ? `Came back from ${back.length} cancelled game${back.length === 1 ? "" : "s"}` : ""].filter(Boolean).join(" · ") })),
+      el("div", { class: "what" }, el("b", { text: "Your Moneypenny Credits" }), el("span", { text: back.length ? `Came back from ${back.length} cancelled game${back.length === 1 ? "" : "s"}` : "" }),
+        ...back.map((r) => el("span", { class: "backline", text: `${names[r.game] || r.game}: ${r.validUntilMs ? `valid until ${dayText(r.validUntilMs)}` : "valid for 365 days from the cancellation date"}` }))), // the returned credit's own date from Moneypenny, never the account's soonest date (audit 047-B M2)
       el("span", { class: "amt", text: money(mc.inrMinor, "INR") }),
       el("a", { class: "btn sm", href: "#/create", text: "Use it for a new game" }))] : []),
     ...bill.credits.map((c) => el("li", { dataset: { game: c.game } },

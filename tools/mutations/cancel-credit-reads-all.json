@@ -1,0 +1,1 @@
+{"id": "cancel-credit-reads-all", "repo": ".", "file": "functions/_lib/cancel-credit.ts", "find": "const UNLISTED_MS = 7 * DAY;", "replace": "const UNLISTED_MS = 0;", "test": "tests/cancel-credit-limits.test.ts", "note": "kept notes the games no longer list are read again on every run"}

@@ -18,12 +18,22 @@ CREATE TABLE IF NOT EXISTS pay_refund (
 );
 CREATE INDEX IF NOT EXISTS pay_refund_due ON pay_refund(state, next_ms);
 CREATE INDEX IF NOT EXISTS pay_refund_who ON pay_refund(email_hash, state);
--- pay_check: when each payment note was last looked at, so every note gets its turn (oldest-looked first). done = 1: the game is over (finished, not started) and has
--- nothing to return, so it is never looked at again. Payment notes and these rows are kept for ever (owner decision, 5 Dec 2026).
+-- pay_check: one turn mark per payment note: WHEN it is next looked at (next_ms). Only notes whose time has come are ever read, by index (audit 047-B H1, M4):
+-- a game that is over, cancelled after its start, or past a day after its start is set far ahead and never read again. next_ms is set back to now whenever a pay step
+-- touches the note or Moneypenny says the game is paid. Payment notes and these rows are kept for ever (owner decision, 5 Dec 2026).
 CREATE TABLE IF NOT EXISTS pay_check (
   order_ref TEXT PRIMARY KEY,
-  checked_ms INTEGER NOT NULL,
-  done INTEGER NOT NULL DEFAULT 0
+  email_hash TEXT NOT NULL,
+  game TEXT NOT NULL,
+  eid TEXT NOT NULL,
+  next_ms INTEGER NOT NULL,     -- the earliest time the note is looked at again
+  checked_ms INTEGER            -- when it was last really looked at (NULL: not yet)
 );
-CREATE INDEX IF NOT EXISTS pay_check_turn ON pay_check(done, checked_ms);
-CREATE INDEX IF NOT EXISTS pay_order_who ON pay_order(email_hash, game);
+CREATE INDEX IF NOT EXISTS pay_check_due ON pay_check(next_ms);
+CREATE INDEX IF NOT EXISTS pay_check_pair ON pay_check(email_hash, game, next_ms);
+-- pay_mark: small kept values of the sweep (k='seed': the created_ms up to which every pay_order note has a turn mark). Not the rate table: that one is cleared every day.
+CREATE TABLE IF NOT EXISTS pay_mark (
+  k TEXT PRIMARY KEY,
+  v INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS pay_order_made ON pay_order(created_ms);

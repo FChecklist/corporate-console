@@ -35,7 +35,7 @@ test("R10 payment notes: a PAID note and every credits-back row are kept for eve
   const migs = readdirSync(join(root, "migrations")).filter((f) => f.endsWith(".sql")).sort().map((f) => "migrations/" + f);
   for (const prefix of ["", "con_"]) {
     const { db, raw } = makeD1(migs);
-    if (prefix) for (const t of ["pay_order", "pay_refund", "pay_check"]) raw.exec(`ALTER TABLE ${t} RENAME TO ${prefix}${t}`);
+    if (prefix) for (const t of ["pay_order", "pay_refund", "pay_check", "pay_mark"]) raw.exec(`ALTER TABLE ${t} RENAME TO ${prefix}${t}`);
     const now = Date.UTC(2036, 11, 5);
     const note = (ref: string, state: string, ageDays: number) => raw.query(`INSERT INTO ${prefix}pay_order(order_ref,email_hash,email_sealed,game,eid,item,state,created_ms) VALUES(?,?,?,?,?,?,?,?)`).run(ref, "h", "s", "bingo", ref.slice(-7), "250", state, now - ageDays * DAY_MS);
     note("GAME-bingo-PAIDOLD", "told", 3650);       // paid ten years ago
@@ -43,10 +43,15 @@ test("R10 payment notes: a PAID note and every credits-back row are kept for eve
     note("GAME-bingo-OPENBCK", "open", 3650);       // never told, but its credits came back
     note("GAME-bingo-OPENOLD", "open", 91);         // a pay step started and left
     note("GAME-bingo-OPENNEW", "open", 89);
+    note("GAME-bingo-OPENPAY", "open", 91);         // looks unpaid (never told), but Moneypenny says it IS paid (audit 047-B L3): kept
     raw.query(`INSERT INTO ${prefix}pay_refund(order_ref,email_hash,game,eid,hold_id,state,tries,next_ms,created_ms,returned_ms,credits) VALUES(?,?,?,?,?,?,?,?,?,?,?)`).run("GAME-bingo-OPENBCK", "h", "bingo", "OPENBCK", "h1", "returned", 1, 0, now - 3000 * DAY_MS, now - 3000 * DAY_MS, 5000);
-    await purgeOld({ DB: db, TABLE_PREFIX: prefix } as any, now);
+    const asked: string[] = [];
+    const mnp = { get: async (p: string) => { const eid = new URL("http://x" + p).searchParams.get("order_ref")!; asked.push(eid); return { status: 200, body: eid === "OPENPAY" ? { ok: true, paid: true, status: "paid", hold_id: "h1" } : { ok: true, paid: false, status: "awaiting_payment", hold_id: null } }; }, post: async () => ({ status: 404, body: {} }) };
+    expect(await purgeOld({ DB: db, TABLE_PREFIX: prefix } as any, now)).toBe(0); // no Moneypenny to ask: nothing goes
+    expect(await purgeOld({ DB: db, TABLE_PREFIX: prefix } as any, now, { mnp } as any, 10)).toBe(1);
+    expect([prefix, asked.sort()]).toEqual([prefix, ["OPENOLD", "OPENPAY"]]); // only never-paid-looking notes past 90 days are asked about
     const left = (raw.query(`SELECT order_ref FROM ${prefix}pay_order ORDER BY order_ref`).all() as any[]).map((r) => r.order_ref);
-    expect([prefix, left]).toEqual([prefix, ["GAME-bingo-OPENBCK", "GAME-bingo-OPENNEW", "GAME-bingo-PAIDNEW", "GAME-bingo-PAIDOLD"]]);
+    expect([prefix, left]).toEqual([prefix, ["GAME-bingo-OPENBCK", "GAME-bingo-OPENNEW", "GAME-bingo-OPENPAY", "GAME-bingo-PAIDNEW", "GAME-bingo-PAIDOLD"]]);
     expect([prefix, (raw.query(`SELECT COUNT(*) n FROM ${prefix}pay_refund`).get() as any).n]).toEqual([prefix, 1]);
   }
   for (const f of ["functions/_lib/purge.ts", "apps/cron/src/index.ts", "functions/_lib/cancel-credit.ts"]) expect([f, /DELETE FROM pay_(order|refund)/.test(readFileSync(join(root, f), "utf8"))]).toEqual([f, false]); // no other purge touches the payment notes

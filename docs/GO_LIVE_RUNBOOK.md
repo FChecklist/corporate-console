@@ -117,7 +117,7 @@ $W secret put MNP_SECRET   # its signing secret, same source; never written in t
 cd ../..
 ```
 
-0.4.7: before the console deploy run `migrations/0005_pay_refund.sql` (adds `pay_refund`, `pay_check`, two indexes on `pay_order`; nothing existing changes). The cron Worker runs the credits-back check every 30 minutes (`*/30 * * * *`).
+0.4.7: before the console deploy run `migrations/0005_pay_refund.sql` (adds `pay_refund`, `pay_check`, `pay_mark` and one index on `pay_order`; nothing existing changes). The cron Worker runs the credits-back check every 30 minutes (`*/30 * * * *`); each run keeps to 45 outside calls and 400 database calls (Workers Free plan: 50 and 1,000), so what does not fit is returned on the next run, or sooner when the console's pages (every 10 minutes) or Billing run.
 
 **2.9 First sign-in on a COPY with `TEST_MODE=1`**: in the Pages project settings add the plain variable `TEST_MODE` = `1`, sign in with `demo1@demo-test.invalid`, code `123456` (no e-mail is sent), then delete `TEST_MODE` again and sign in with a real address.
 

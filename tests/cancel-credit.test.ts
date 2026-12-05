@@ -38,7 +38,7 @@ async function world() {
     handlePay(new Request(CONSOLE + path, { method, headers: { "content-type": "application/json", "x-console": "1", origin: h.origin, cookie: "cbsess=" + SID }, body: body === undefined ? undefined : JSON.stringify(body) }), env, h.clock.ms, { mnp: fake.mnp, fetch }).then(async (r) => ({ status: r.status, json: await r.json().catch(() => null) as any }));
   const sweep = () => returnCancelled(env, h.clock.ms, { mnp: fake.mnp, fetch });
   const refundCalls = () => fake.state.calls.filter((c) => c === "POST /v1/refund").length;
-  const cancel = (eid: string) => h.raw.run("UPDATE engagement SET status='cancelled', next_action='none' WHERE id=?", [eid]);
+  const cancel = (eid: string) => { h.raw.run("UPDATE engagement SET status='cancelled', next_action='none' WHERE id=?", [eid]); h.clock.ms += 30 * 60_000; }; // a game still on is looked at again on the next cron run (30 minutes)
   const payWait = async () => { fake.give(alice.email, 5000); const r = await call("POST", "/pay/pay", ASK); expect(r.json).toMatchObject({ ok: true, paid: true }); expect(fake.accounts.get(alice.email.toLowerCase())).toBe(0); };
   return { h, env, raw, fake, alice, call, sweep, refundCalls, cancel, payWait, stop: () => server.stop(true) };
 }
@@ -59,7 +59,7 @@ test("a paid game cancelled before its start: exactly one refund (type order, th
     const c = await w.call("POST", "/pay/credits", {});
     expect(c.status).toBe(200);
     expect(c.json.returned).toEqual([expect.objectContaining({ game: "bingo", eid: "WAIT001", credits: 5000 })]);
-    expect(c.json.credit).toMatchObject({ credits: 5000, inrMinor: 350000, expiresMs: w.fake.state.nextExpiry });
+    expect(c.json.credit).toEqual({ credits: 5000, usd: "50.00", inrMinor: 350000 }); // no account-wide date (audit 047-B M2)
     expect(c.json.words).toBe(OWNER);
     expect(JSON.stringify(c.json)).not.toContain(w.alice.email);
     expect(w.refundCalls()).toBe(1); // the Billing look did not ask again
@@ -76,6 +76,7 @@ test("asked again and again (cron, pages, Billing): never a second refund", asyn
     expect(w.fake.accounts.get(w.alice.email.toLowerCase())).toBe(5000);
     // the console's note lost (another database) but Moneypenny already returned it: the same request gets its first answer again (or nothing_to_return), nothing more comes back
     w.raw.run("DELETE FROM pay_refund");
+    w.h.clock.ms += 6 * 3600_000; // returned credits are looked at again every 6 hours
     await w.sweep();
     expect(w.fake.state.refunds.length).toBe(1);
     expect(w.fake.accounts.get(w.alice.email.toLowerCase())).toBe(5000);
@@ -151,7 +152,7 @@ test("the game's card decides 'before start'; the pay step dark means nothing ru
   try {
     await w.payWait(); w.cancel("WAIT001");
     (w.env as any).PAY_VIA_MONEYPENNY = "0";
-    expect(await w.sweep()).toEqual({ looked: 0, returned: 0, due: 0, skipped: 0, voided: 0, faults: 0 });
+    expect(await w.sweep()).toEqual({ looked: 0, returned: 0, due: 0, skipped: 0, voided: 0, faults: 0, held: 0 });
     expect(w.refundCalls()).toBe(0);
   } finally { w.stop(); }
 });
@@ -167,12 +168,12 @@ test("one sentence everywhere on this path: the owner's words, in Billing, the c
   expect(readFileSync(new URL("../packages/game-pack/zc-flow.js", import.meta.url), "utf8")).toContain(OWNER);
   // Billing "Your credit" shows the Moneypenny Credits (rupee sign, its expiry)
   const o = win.document.createElement("div"); win.document.body.replaceChildren(o);
-  const api = { listGames: async () => ({ rows: [], failed: [] }), billing: async () => ({ rows: [], credits: [], failed: [] }), payCredits: async () => ({ ok: true, returned: [{ game: "bingo", eid: "WAIT001", credits: 5000, returnedMs: 1 }], credit: { credits: 5000, usd: "50.00", inrMinor: 350000, expiresMs: Date.UTC(2027, 11, 5, 18, 29, 59) } }), byId: {} };
+  const api = { listGames: async () => ({ rows: [], failed: [] }), billing: async () => ({ rows: [], credits: [], failed: [] }), payCredits: async () => ({ ok: true, returned: [{ game: "bingo", eid: "WAIT001", credits: 5000, returnedMs: 1, validUntilMs: Date.UTC(2027, 11, 5, 18, 29, 59) }], credit: { credits: 5000, usd: "50.00", inrMinor: 350000 } }), byId: {} };
   await renderBilling(o as any, { api, names: { bingo: "Bingo" }, colors: {} });
   const li = o.querySelector("#bill-mnp-credit")!;
   expect(li.textContent).toContain("Your Moneypenny Credits"); // the whole Moneypenny Credits, labelled as such (audit 047-A L5)
   expect(li.textContent).toContain("₹3,500");
-  expect(li.textContent).toContain("Valid until 5 Dec 2027");
+  expect(li.textContent).toContain("Bingo: valid until 5 Dec 2027"); // the returned credit's own date from Moneypenny
   expect(li.textContent).toContain("Came back from 1 cancelled game");
   expect(o.textContent!.split(OWNER).length - 1).toBe(1);
   expect(o.textContent).not.toMatch(/\bRs\b|\bfree\b/i);
@@ -193,14 +194,14 @@ test("H1: 120 older paid notes (same organizer) do not hide a newer cancellation
   } finally { w.stop(); }
 });
 
-test("H1: 150 other organizers' notes looked at in turn: the newer cancellation is returned within two cron runs, and every note gets its turn", async () => {
+test("H1: 150 other organizers' notes looked at in turn: within the Free plan's 50 outside calls a run, the newer cancellation is returned and every note gets its turn in 4 cron runs", async () => {
   const w = await world();
   try {
     older(w, 150, (i) => "f".repeat(60) + String(i).padStart(4, "0"));
     await w.payWait(); w.cancel("WAIT001");
-    for (let k = 0; k < 2; k++) { await returnCancelled(w.env, w.h.clock.ms, { mnp: w.fake.mnp, fetch }, { max: 100 }); w.h.clock.ms += 30 * 60_000; }
+    for (let k = 0; k < 4; k++) { await returnCancelled(w.env, w.h.clock.ms, { mnp: w.fake.mnp, fetch }, { max: 100 }); w.h.clock.ms += 30 * 60_000; } // 151 card lists at 45 a run: 4 runs
     expect(w.fake.state.refunds.length).toBe(1);
-    expect((w.raw.query("SELECT COUNT(*) n FROM pay_check").get() as any).n).toBe(151); // every note was looked at
+    expect((w.raw.query("SELECT COUNT(*) n FROM pay_check WHERE checked_ms IS NOT NULL").get() as any).n).toBe(151); // every note was really looked at
   } finally { w.stop(); }
 });
 
@@ -223,9 +224,9 @@ test("H2/M1: a game moved to a new date before the refund call gets nothing (car
     await w.sweep();
     expect(w.fake.state.refunds.length).toBe(0);
     expect((w.raw.query("SELECT state FROM pay_refund").get() as any).state).toBe("void");
-    // cancelled again for real: now it comes back, once
+    // cancelled again for real: now it comes back, once (on the next cron run)
     w.h.adapter.listGames = list;
-    w.h.clock.ms += 5 * 60_000;
+    w.h.clock.ms += 30 * 60_000;
     await w.sweep();
     expect(w.fake.state.refunds.length).toBe(1);
   } finally { w.stop(); }
@@ -237,7 +238,7 @@ test("H2: a game back on AFTER its credits came back is a fault row the owner se
     await w.payWait(); w.cancel("WAIT001");
     await w.sweep();
     w.h.raw.run("UPDATE engagement SET status='ready' WHERE id='WAIT001'");
-    w.h.clock.ms += 60 * 60_000;
+    w.h.clock.ms += 6 * 3600_000; // returned credits are looked at every 6 hours until a day after the start
     const r = await w.sweep();
     expect(r.faults).toBe(1);
     expect((w.raw.query("SELECT state, fault_ms FROM pay_refund").get() as any)).toEqual({ state: "reopened_after_return", fault_ms: w.h.clock.ms });
@@ -289,13 +290,13 @@ test("part paid or not paid: nothing comes back (a credit order still open, or M
     expect(w.refundCalls()).toBe(0);
     // a Moneypenny answer that says paid while a credit order of the game is still open: not a complete payment, nothing
     const g = w.fake.games.get("WAIT001")!; g.status = "paid";
-    w.h.clock.ms += 60 * 60_000;
+    w.h.clock.ms += 86400_000; // a cancelled game not paid in full is asked about again once a day until its start
     await w.sweep();
     expect(w.refundCalls()).toBe(0);
     expect(w.fake.state.refunds).toEqual([]);
     // the open order is paid: now the payment is complete, and it comes back once
     w.fake.orders.get(g.orderId!)!.status = "paid";
-    w.h.clock.ms += 60 * 60_000;
+    w.h.clock.ms += 86400_000;
     await w.sweep();
     expect(w.fake.state.refunds.length).toBe(1);
   } finally { w.stop(); }
@@ -311,7 +312,7 @@ test("the valid-until date is Moneypenny's own: kept from its refund answer and 
     expect((w.raw.query("SELECT expires_ms FROM pay_refund").get() as any).expires_ms).toBe(until);
     const c = await w.call("POST", "/pay/credits", {});
     expect(c.json.returned[0].validUntilMs).toBe(until);
-    expect(c.json.credit.expiresMs).toBe(w.fake.state.nextExpiry); // the account's date as Moneypenny's balance says it
+    expect(c.json.credit.expiresMs).toBe(undefined); // never the account's soonest date
     expect(readFileSync(new URL("../functions/_lib/cancel-credit.ts", import.meta.url), "utf8")).not.toMatch(/365\s*\*\s*(DAY|86400)/); // no date is computed here
   } finally { w.stop(); }
 });

@@ -1,0 +1,1 @@
+{"id": "cancel-credit-no-budget", "repo": ".", "file": "functions/_lib/cancel-credit.ts", "find": "const b: Budget = { fetch: Math.min(FETCH_BUDGET, o.fetchBudget ?? FETCH_BUDGET), d1: D1_BUDGET };", "replace": "const b: Budget = { fetch: 1e9, d1: 1e9 };", "test": "tests/cancel-credit-limits.test.ts", "note": "no per-run limit: a run goes past the Free plan's 50 outside calls"}
