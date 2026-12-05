@@ -217,3 +217,30 @@ test("CUR-UI-2: the host switches to INR: remembered for the session, asked agai
     expect(t.log.filter((l) => l.url.endsWith("/pay/buy")).at(-1)!.body.currency).toBe("INR");
   } finally { t.stop(); }
 });
+
+// M1 (audit console-049-A, owner rule): a customer reads "US$", never "USD". Internal codes and API fields stay "USD".
+// FALSIFIED BY: put "US$ USD" back on the switch (zc-flow.js), or "$ USD" back on the prize-currency list: this test fails.
+test("CUR-UI-3: no visible console text says USD as a word, in either currency, on any step", async () => {
+  for (const q of [USD_Q, INR_Q]) {
+    const t = boot(quoteOk(q));
+    try {
+      await tick();
+      const seen: string[] = [];
+      for (let n = 1; n <= 6; n++) { t.F.state.open = n; t.F.draw(); await tick(); seen.push(t.d.body.textContent as string); for (const o of t.d.querySelectorAll("option, button, [aria-label], [title], [placeholder]") as any) seen.push(o.textContent, o.getAttribute("aria-label") || "", o.getAttribute("title") || "", o.getAttribute("placeholder") || ""); }
+      const all = seen.join("\n");
+      expect(all).toMatch(/US\$/);
+      expect(all).not.toMatch(/\bUSD\b/);
+    } finally { t.stop(); }
+  }
+  const t = boot(quoteOk(USD_Q));
+  try { await tick(); expect(t.d.getElementById("zf-cur-usd").textContent).toBe("US$"); expect(t.d.getElementById("zf-cur-inr").textContent).toBe("₹ INR"); } finally { t.stop(); }
+  // the served pages and scripts: no text literal that shows USD beside other words (a bare "USD" code is allowed)
+  const { readdirSync, statSync } = await import("node:fs");
+  const files: string[] = [];
+  const walk = (d: string) => { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) walk(p); else if (/\.(js|mjs|html)$/.test(f)) files.push(p); } };
+  walk(join(import.meta.dir, "../public")); files.push(join(import.meta.dir, "../packages/game-pack/zc-flow.js"));
+  const bad: string[] = [];
+  for (const f of files) for (const m of readFileSync(f, "utf8").matchAll(/(["'`])([^"'`\n]*)\1/g)) if (/\bUSD\b/.test(m[2]) && /\s/.test(m[2].trim()) ) bad.push(f + ": " + m[0]);
+  for (const f of files.filter((x) => x.endsWith(".html"))) { const txt = readFileSync(f, "utf8").replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<[^>]+>/g, " "); if (/\bUSD\b/.test(txt)) bad.push(f + ": page text"); }
+  expect(bad).toEqual([]);
+});

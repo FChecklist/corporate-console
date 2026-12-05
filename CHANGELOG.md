@@ -13,6 +13,7 @@ In plain words: prices in Indian rupees in India and in US dollars elsewhere, wi
 - `/pay/pay` and `/pay/buy`: send the chosen currency to Moneypenny `/v1/game_pay/start` (was the fixed `"INR"`); Moneypenny's order keeps it. 400 `currency` for anything else.
 - Pay step (`packages/game-pack/zc-flow.js`): an INR / US$ switch, remembered in sessionStorage (`zf-paycur`) and sent with each order; figures and the eight sizes in the chosen currency only; no GST line.
 - Tests: CUR-1..4 in `tests/pay-core.test.ts`, CUR-UI-1..2 in `tests/pay-step.test.ts`.
+- Fix round 1 (audit console-049-A): the currency switch and the prize-currency list read "US$" (was "US$ USD" / "$ USD"; internal codes stay USD); tests CUR-UI-3 (no visible "USD") and PRICE-GUARD (a lower price or a request amount never sets the charge). Left as is, noted: the INR worth line shows only ₹ (L1); the host's choice lasts per browser session (L3).
 ### Needs
 - Moneypenny 0.5.0 (USD from the table, currency on quote) and IT Services 0.3.0 (USD credit orders) before a US$ payment can reach Razorpay.
 

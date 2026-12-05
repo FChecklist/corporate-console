@@ -491,3 +491,30 @@ test("CUR-5: the shared pay link carries the host's currency to Moneypenny; anyt
     expect(w.fake.state.bodies.length).toBe(n);
   } finally { w.stop(); }
 });
+
+// L2 (audit console-049-A): the console never sets the charged amount. The browser's `price` travels only as the
+// `credits` guard; any amount field in the request is dropped; a lower price is refused by Moneypenny and nothing is opened.
+// FALSIFIED BY: forward `amount_minor`/`amount` from the request in gp(), or send a fixed lower credits: this test fails.
+test("PRICE-GUARD: a lower price or an amount in the request never changes the charge; only Moneypenny's answer is used", async () => {
+  const w = await world();
+  try {
+    const starts = () => w.fake.state.bodies.filter((x: any) => x.p === "/v1/game_pay/start");
+    const keys = ["credits", "currency", "email", "item", "order_ref", "product"];
+    const low = await w.call("POST", "/pay/buy", { ...ASK, price: 1, amount: 1, amount_minor: 1, amountMinor: 1, credits: 1 });
+    let sent = starts().at(-1).b;
+    expect(Object.keys(sent).sort()).toEqual(keys);
+    expect(sent.credits).toBe(1); // only the guard
+    expect(JSON.stringify(sent)).not.toMatch(/amount/i);
+    expect(low.json.ok).not.toBe(true); expect(low.json.frame).toBeUndefined(); expect(low.json.paid).not.toBe(true);
+    const good = await w.call("POST", "/pay/buy", { ...ASK, amount: 1, amount_minor: 1, amountMinor: 1 });
+    sent = starts().at(-1).b;
+    expect(Object.keys(sent).sort()).toEqual(keys);
+    expect(sent.credits).toBe(5000);
+    expect(JSON.stringify(sent)).not.toMatch(/amount/i);
+    expect(good.json.ok).toBe(true);
+    const link = await w.call("POST", "/pay/link", { ...ASK, price: 1, amount_minor: 1 });
+    const lb = w.fake.state.bodies.filter((x: any) => x.p === "/v1/game_pay/link").at(-1).b;
+    expect(Object.keys(lb).sort()).toEqual(keys); expect(lb.credits).toBe(1); expect(JSON.stringify(lb)).not.toMatch(/amount/i);
+    expect(link.status).toBeGreaterThan(0);
+  } finally { w.stop(); }
+});

@@ -559,7 +559,7 @@
     if (G.tickets.length > 1) box.append(tx);
     box.append(el("label", { for: "zf-cur", text: "Currency for “Worth up to” (it stays for every prize)" }));
     const cs = el("select", { id: "zf-cur", onchange: (e) => { prizes.cur = e.target.value; draw(); } });
-    for (const c of CURRENCIES) cs.append(el("option", { value: c[0], ...(prizes.cur === c[0] ? { selected: "" } : {}) }, c[1].trim() + " " + c[0]));
+    for (const c of CURRENCIES) cs.append(el("option", { value: c[0], ...(prizes.cur === c[0] ? { selected: "" } : {}) }, (c[0] === "USD" ? "US$" : c[1].trim() + " " + c[0])));
     box.append(cs);
     const rowFor = (key, title, how, h, extra, maxN) => {
       const row = el("div", { class: "zf-prize" + (h.on ? " on" : ""), "data-house": key });
@@ -863,7 +863,7 @@
     if (pay.q.currency) {
       const cur = pay.q.currency;
       const sw = el("p", { class: "zf-btnrow", id: "zf-paycur", role: "group", "aria-label": "Currency" }, el("span", { class: "zf-small", text: "Prices in: " }));
-      for (const [c, label] of [["INR", "₹ INR"], ["USD", "US$ USD"]]) sw.append(el("button", { type: "button", class: c === cur ? "zf-go" : "zf-add", id: "zf-cur-" + c.toLowerCase(), "aria-pressed": c === cur ? "true" : "false", onclick: () => paySetCur(c) }, label), " ");
+      for (const [c, label] of [["INR", "₹ INR"], ["USD", "US$"]]) sw.append(el("button", { type: "button", class: c === cur ? "zf-go" : "zf-add", id: "zf-cur-" + c.toLowerCase(), "aria-pressed": c === cur ? "true" : "false", onclick: () => paySetCur(c) }, label), " ");
       box.append(sw);
       if (Array.isArray(pay.q.sizes)) {
         const ul = el("ul", { class: "zf-small", id: "zf-paysizes" });
