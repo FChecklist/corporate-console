@@ -27,6 +27,22 @@ export const GAME_NAMES: Record<string, string> = { tambola: "Corporate Housie (
 export const PAYEE_INFO_PER_HOUR = 400, PAYEE_ACTIONS_PER_HOUR = 60, PAYEE_STARTS_PER_HOUR = 12;
 /** Billing's credit look (POST /pay/credits) per signed-in person per hour: each one may read the games and ask Moneypenny */
 export const CREDITS_PER_HOUR = 30;
+/** Owner decisions 6 Dec 2026: the ONE price list (housie common.js TB.PACKS) - [games, INR rupees, US$]. Never invented or changed here. */
+export const PRICE_TABLE: ReadonlyArray<readonly [number, number, number]> = [[100, 2399, 34], [250, 3499, 51], [500, 4699, 67], [750, 5899, 84], [1000, 7099, 101], [2500, 11799, 169], [5000, 17699, 253], [10000, 29499, 421]];
+export type Cur = "INR" | "USD";
+/** The default currency from the visitor's country (Cloudflare's request.cf.country, else the CF-IPCountry header): India -> INR, any other country -> USD, unknown -> INR. */
+export function currencyByCountry(req: Request): Cur {
+  const c = String((req as any).cf?.country ?? req.headers.get("cf-ipcountry") ?? "").trim().toUpperCase();
+  if (!/^[A-Z]{2}$/.test(c) || c === "XX" || c === "T1") return "INR";
+  return c === "IN" ? "INR" : "USD";
+}
+/** The host's own choice wins; none = the country default; anything other than INR or USD = null (refused). */
+export function currencyOf(req: Request, chosen: unknown): Cur | null {
+  if (chosen === undefined || chosen === null || chosen === "") return currencyByCountry(req);
+  return chosen === "INR" || chosen === "USD" ? chosen : null;
+}
+/** The eight sizes in one currency, exact table figures (minor units: paise or cents). */
+export const sizesIn = (cur: Cur) => PRICE_TABLE.map(([games, inr, usd]) => ({ games, currency: cur, amountMinor: (cur === "INR" ? inr : usd) * 100 }));
 const EID = /^[A-Za-z0-9_-]{4,40}$/, ITEM = /^[A-Za-z0-9_.-]{1,40}$/, TOKEN = /^[A-Za-z0-9_-]{20,80}$/;
 
 const json = (status: number, body: unknown, extra: Record<string, string> = {}) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...extra } });
@@ -43,6 +59,7 @@ const MSG = {
   review: "Your payment is being checked. Your credits are safe.",
   link: "This payment link is not valid any more. Please ask the organizer for a new one.",
   bad: "The request is not complete.",
+  currency: "Payment is in Indian rupees or US dollars. Please pick one of the two.",
   price: "The price of this game has just changed. Please check the new amount and try again.",
   payer: "This payment was made with a different e-mail address. Please pay with the e-mail address of the account that owns the game.",
   alreadyPaid: "This game is already paid. Thank you.",
@@ -265,23 +282,27 @@ export async function handlePay(req: Request, env: Env, now: number, deps: PayDe
     if (req.method === "GET" && path === "/pay/quote") {
       const a = asks({ game: url.searchParams.get("game"), eid: url.searchParams.get("eid"), item: url.searchParams.get("item") });
       if (!a || !origins(env)[a.game]) return reply(fail(400, "invalid", MSG.bad));
+      const cur = currencyOf(req, url.searchParams.get("currency"));
+      if (!cur) return reply(fail(400, "currency", MSG.currency));
       { const no = await mine(a); if (no) return reply(no); }
-      const q = await mnp.get(`/v1/game_pay/quote?order_ref=${encodeURIComponent(a.eid)}&product=${encodeURIComponent(a.game)}&item=${encodeURIComponent(a.item)}&email=${encodeURIComponent(me.email)}`);
+      const q = await mnp.get(`/v1/game_pay/quote?order_ref=${encodeURIComponent(a.eid)}&product=${encodeURIComponent(a.game)}&item=${encodeURIComponent(a.item)}&email=${encodeURIComponent(me.email)}&currency=${cur}`);
       if (q.status !== 200 || !q.body?.ok) return reply(softError(codeOf(q)));
       const Q = q.body;
       if (Q.paid === true || Q.status === "paid") { await noteGame(env, db, now, { ...me, ...a }, false); const left = await settle(env, doFetch, now, db, a.game, a.eid, Q.item); return reply(left ?? json(200, { ok: true, paid: true, game: a.game, eid: a.eid })); }
       const enough = Q.can_pay_now === true || Number(Q.short_by) <= 0;
       if (!enough && !(Q.to_buy && Number.isSafeInteger(Q.to_buy.credits))) return reply(fail(404, "no_item", MSG.noItem));
-      return reply(json(200, { ok: true, paid: false, waiting: Q.status === "awaiting_payment", game: a.game, gameName: GAME_NAMES[a.game], eid: a.eid, item: a.item, label: "Moneypenny", price: { credits: Number(Q.cost_credits), usd: String(Q.cost_usd), inrMinor: Number(Q.cost_inr_minor) }, balance: await worth(mnp, Math.max(0, Number(Q.balance) || 0)), short: enough ? await worth(mnp, 0) : await worth(mnp, Q.to_buy.credits), enough }));
+      return reply(json(200, { ok: true, paid: false, waiting: Q.status === "awaiting_payment", game: a.game, gameName: GAME_NAMES[a.game], eid: a.eid, item: a.item, label: "Moneypenny", price: { credits: Number(Q.cost_credits), usd: String(Q.cost_usd), inrMinor: Number(Q.cost_inr_minor) }, balance: await worth(mnp, Math.max(0, Number(Q.balance) || 0)), short: enough ? await worth(mnp, 0) : await worth(mnp, Q.to_buy.credits), enough, currency: cur, currencyDefault: currencyByCountry(req), sizes: sizesIn(cur) }));
     }
 
     if (req.method === "POST" && (path === "/pay/pay" || path === "/pay/buy")) {
       const a = asks(body);
       if (!a || !origins(env)[a.game]) return reply(fail(400, "invalid", MSG.bad));
       if (!a.price) return reply(fail(400, "invalid", MSG.bad));
+      const cur = currencyOf(req, body?.currency); // the host's choice on the pay screen, else the country default; stored on Moneypenny's order
+      if (!cur) return reply(fail(400, "currency", MSG.currency));
       { const no = await mine(a); if (no) return reply(no); }
       await noteGame(env, db, now, { ...me, ...a });
-      const s = await mnp.post("/v1/game_pay/start", { ...gp(a), currency: "INR" }, { fresh: true });
+      const s = await mnp.post("/v1/game_pay/start", { ...gp(a), currency: cur }, { fresh: true });
       if (s.status !== 200 || !s.body?.ok) return reply(softError(codeOf(s)));
       if (s.body.paid === true || s.body.status === "paid") { const left = await settle(env, doFetch, now, db, a.game, a.eid, s.body.item); return reply(left ?? json(200, { ok: true, paid: true })); }
       if (path === "/pay/pay") return reply(fail(402, "short", MSG.short));
@@ -305,8 +326,10 @@ export async function handlePay(req: Request, env: Env, now: number, deps: PayDe
       const a = asks(body);
       if (!a || !origins(env)[a.game]) return reply(fail(400, "invalid", MSG.bad));
       { const no = await mine(a); if (no) return reply(no); }
+      const lcur = currencyOf(req, body?.currency); // the host's INR / US$ choice travels with the link (BOSS ruling 6 Dec 2026)
+      if (!lcur) return reply(fail(400, "currency", MSG.currency));
       await noteGame(env, db, now, { ...me, ...a }); // so the game is told even if the payee pays after this tab is closed
-      const l = await mnp.post("/v1/game_pay/link", gp(a), { fresh: true }); // a new link each time (the old one stops); never an old answer without its token
+      const l = await mnp.post("/v1/game_pay/link", { ...gp(a), currency: lcur }, { fresh: true }); // a new link each time (the old one stops); never an old answer without its token
       if (l.status !== 200 || !l.body?.ok || typeof l.body.token !== "string") return reply(softError(codeOf(l)));
       return reply(json(200, { ok: true, url: `${env.CONSOLE_ORIGIN}/pay/${l.body.token}`, expiresMs: Number(l.body.expires_at) || null }));
     }
