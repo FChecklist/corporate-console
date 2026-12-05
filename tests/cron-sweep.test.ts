@@ -159,7 +159,8 @@ test("CC-8 a game already 'returned' is skipped by the sweep itself: no second M
     const b = await (await w.hit()).json() as any;
     expect([b.cancelCredit.returned, b.cancelCredit.due, b.cancelCredit.faults]).toEqual([0, 0, 0]); // the 'returned' branch, not the claim, decided it
     expect(w.fake.state.calls.length).toBe(calls); // no Moneypenny call of any kind
-    expect(w.raw.query("SELECT state, next_ms > ? AS later FROM pay_refund").all(w.h.clock.ms + 60 * 60_000)).toEqual([{ state: "returned", later: 1 }]);
+    expect(w.raw.query("SELECT state FROM pay_refund").all()).toEqual([{ state: "returned" }]);
+    expect((w.raw.query("SELECT MIN(next_ms) m FROM pay_check").get() as any).m).toBeGreaterThan(w.h.clock.ms + 60 * 60_000); // looked at again only after the 6-hour watch, not the 1-minute lease;
     // the game is on again after its credits came back: recorded as a fault, still no call
     w.h.raw.run("UPDATE engagement SET status='scheduled' WHERE id='WAIT001'");
     w.h.clock.ms += 60 * 60_000; w.raw.run("UPDATE pay_check SET next_ms=?", [w.h.clock.ms]);
