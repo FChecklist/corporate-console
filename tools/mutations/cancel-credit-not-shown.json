@@ -1,0 +1,1 @@
+{"id": "cancel-credit-not-shown", "repo": ".", "file": "public/screens/billing.js", "find": "...(mc ? [el(\"li\", { id: \"bill-mnp-credit\"", "replace": "...(false ? [el(\"li\", { id: \"bill-mnp-credit\"", "test": "tests/cancel-credit.test.ts", "note": "Billing does not show the Moneypenny games credit"}

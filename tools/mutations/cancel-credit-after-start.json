@@ -1,0 +1,1 @@
+{"id": "cancel-credit-after-start", "repo": ".", "file": "functions/_lib/cancel-credit.ts", "find": "if (card.cancelledMs != null) return Number.isFinite(card.cancelledMs)", "replace": "if (card.cancelledMs != null) return true || Number.isFinite(card.cancelledMs)", "test": "tests/cancel-credit.test.ts", "note": "a game cancelled after its start gets its credits back"}

@@ -4,7 +4,7 @@ main = "src/index.ts"
 compatibility_date = "2026-10-01"
 
 [triggers]
-crons = ["30 18 * * *"]   # 00:00 IST
+crons = ["30 18 * * *", "*/30 * * * *"]   # 00:00 IST clean-up; every 30 minutes: credits back for a paid game cancelled before its start
 
 [[d1_databases]]
 binding = "DB"
@@ -15,4 +15,6 @@ database_id = "d5f65919-d99f-4813-8420-aa976b08e36f"
 CONSOLE_ORIGIN = "https://console.corporatetambola.com"
 CONSOLE_ALT_ORIGINS = "https://corporate-console.pages.dev"   # the trial address keeps working; links and mails use CONSOLE_ORIGIN
 GAME_ORIGINS = '{"tambola":"https://housie.corporatetambola.com","bingo":"https://bingo.corporatetambola.com","tictactoe":"https://tictactoe.corporatetambola.com","snakesladders":"https://snakes.corporatetambola.com","luckbychance":"https://luck.corporatetambola.com","luckydraw":"https://luckydraw.corporatetambola.com"}'
+PAY_VIA_MONEYPENNY = "1"   # the credits-back check runs only with the pay step open; MNP_URL below is Moneypenny (MNP_KEY and MNP_SECRET are secrets, set with wrangler secret put)
+MNP_URL = "https://moneypenny.raajat-agarwal.workers.dev"
 TABLE_PREFIX = ""   # must equal TABLE_PREFIX in the console's own wrangler.toml

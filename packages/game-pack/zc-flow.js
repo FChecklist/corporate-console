@@ -299,7 +299,7 @@
     live: "Your game is live now. Your participants are playing.",
     paused: "Your game is paused. It continues when it is resumed.",
     completed: "Thank you for playing! The report was also sent to your email. Download it within 24 hours.",
-    cancelled: "This game was cancelled. Nothing is charged. You can make a copy of it any time.",
+    cancelled: "This game was cancelled. If you cancel a paid game before it starts, your payment comes back as Moneypenny games credit, valid for 365 days. Unused credit ends at the end of the 365th day. You can make a copy of it any time.",
     refund: "This game was cancelled and a refund was requested. Please keep the Game ID for any question.",
     deleted: "The details of this game's participants have been deleted. The Game ID, the winners and the result record stay for 365 days, and billing records stay as the law requires.",
   };

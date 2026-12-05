@@ -3,6 +3,24 @@
 Newest first. Rule: every deploy bumps the version and adds an entry here (standard of 20 Nov 2026).
 Numbering: 0.4.0 = `GET /api/me` for Home and the games. 0.3.2 = the line before it (audit fixes for 0.3.1: the one-time sign-in code survives a reload; the offline worker in browsers without `cookieStore`). 0.3.1 = audit fixes for 0.3.0: a decline ends the worker and cache on every page. 0.3.0 = consent order, step banner text, forms, 404 (the same branch; it was audited FAIL on its first head and is not deployed). 0.2.2 = banners, SEO, plain errors (live). 0.1.1 = PR #4 (bridge tests, no code change). 0.2.0 and 0.2.1 = PR #2 (these entries). They deploy together; the build carries 0.2.1.
 
+## 0.4.7 - 5 Dec 2026 (not deployed)
+In plain words: a paid game cancelled before it starts gets its payment back as Moneypenny games credit (owner ruling of 5 Dec 2026, priority 1). Branch `console-cancel-credit`, from the live 0.4.6 stamp cdb136b. Not deployed.
+### Owner ruling (recorded in `docs/CONSOLE_DECISIONS.md` and `docs/SUITE_RULES.md`)
+- The only chain for every game: any website or product -> console -> Moneypenny -> IT Services by Rajat Agarwal -> Razorpay.
+- Refund = Moneypenny games credit, valid for 365 days, ending at the end of the 365th day; for the Organizer and Host a credit to use again within 365 days. Never money back down the chain.
+- The one sentence on this path: "If you cancel a paid game before it starts, your payment comes back as Moneypenny games credit, valid for 365 days. Unused credit ends at the end of the 365th day."
+### Added
+- **(1) credits back for a cancelled paid game.** `functions/_lib/cancel-credit.ts` (`returnCancelled`). For each game the console took payment for (`pay_order`), it reads the game's OWN card through the signed `games` channel every game already has (`/api/console/games`, no new channel, no bridge change). Only when the card says `cancelled` (role organizer; a card that gives `cancelledMs` must give it before `startMs`) AND Moneypenny's `/v1/game_pay/status` says paid with a `hold_id` does it call `POST /v1/refund` `{type:"order", hold_id}` (Moneypenny's existing route, `src/spend.js` refundOrder). Moneypenny puts the credits back with the expiry they were bought with.
+- **(2) never twice, never lost.** One `pay_refund` row per game (migration `0005_pay_refund.sql`): `due` -> `returned` (final). The same request body gives the same idempotency key, so Moneypenny repeats its first answer; its `nothing_to_return` counts as done. A failed or unclear call keeps the row `due` with a growing wait (2 minutes up to once a day), never dropped. A one-minute lease stops two runs working on one game.
+- **(3) runs without the console open.** The cron Worker (`apps/cron`) has a second trigger every 30 minutes (the daily clean-up still runs only at 00:00 IST); the console's own pages do the same check at most every 10 minutes (`lazyReturnCancelled`, like `lazyPurge`); Billing asks for the signed-in person first.
+- **(4) Billing "Your credit"** asks the new `POST /pay/credits`: it lists the games whose payment came back and the Moneypenny games credit (rupee sign, valid-until date, every figure from Moneypenny's `/v1/balance` and `/v1/quote`).
+- **(5) wording.** The owner's sentence replaces "If a paid game is cancelled, the unused amount stays as credit for 365 days." (Billing) and "Nothing is charged." (the cancelled banner in My games and in the shared game screens `packages/game-pack/zc-flow.js`).
+- **(6) a paid note is kept longer.** A `pay_order` note of a game that was paid (`told`) is kept 400 days (an unpaid note 90 days, as before), so a game booked months ahead and cancelled before its start still gets its credits back.
+### Tests
+`tests/cancel-credit.test.ts` (new; mutations `cancel-credit-*`), `tests/release-0-4-7.test.ts` (new). `wording-g` holds the new sentence; the older release tests moved down one row; `sitemap-content`/`seo` read the 0.4.7 date; the fake Moneypenny gained `/v1/refund`, `/v1/balance` and `hold_id`.
+### Not changed, on purpose
+No price, seller identity or `MNP_MASTER_SECRET`. No bridge or contract change. Before a deploy: run `migrations/0005_pay_refund.sql` on the console database; give the cron Worker `MNP_KEY` and `MNP_SECRET` (`wrangler secret put`, names only here). Housie must stop a console-paid cancelled game from being moved to a new date once its credits came back (described in the pull request; not done here).
+
 ## 0.4.6 - 4 Dec 2026 (not deployed)
 In plain words: the pay step opens (owner go of 4 Dec 2026, kept from the first commit of this branch), and the seven open follow-ups CONSOLE-0.4.6 / CL-CONSOLE-07 are done. Branch `console-0.4.6`, from the live 0.4.5 stamp 0328e97. Not pushed, not deployed.
 ### Settings (the WIP commit f5c9854, kept)

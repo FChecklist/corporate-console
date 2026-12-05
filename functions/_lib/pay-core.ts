@@ -9,11 +9,13 @@
 //   GET  /pay/link/info, POST /pay/link/start, /pay/link/confirm   the payee's page (no sign-in; sees only an amount due)
 //   POST /pay/check                    asks Moneypenny whether this game is paid (a closed tab, a missed notice)
 //   POST /pay/event                    Moneypenny's signed "game.paid" notice; the console then tells the game (act 'paid', once per order id)
+//   POST /pay/credits                  Billing "Your credit": first returns the credits of this person's paid games cancelled before their start (cancel-credit.ts), then lists them and the Moneypenny games credit
 // Dark by default: PAY_VIA_MONEYPENNY must be "1". Voice: 'you', polite, simple English, no threats.
 import type { D1 } from "../../packages/bridge/src/d1";
 import { sessionOf, unsealText, sealText, sha256hex, bump, type Env } from "./auth-core";
 import { tables } from "./tables";
 import { signAssertion, b64uEncode, type Payload } from "../../packages/bridge/src/assertion";
+import { returnCancelled, creditView } from "./cancel-credit";
 
 export type Mnp = { get(path: string): Promise<{ status: number; body: any }>; post(path: string, body: unknown, o?: { fresh?: boolean }): Promise<{ status: number; body: any }> };
 export interface PayDeps { mnp?: Mnp; fetch?: typeof fetch; assets?: (path: string) => Promise<Response> }
@@ -125,7 +127,8 @@ export async function tellGamePaid(env: Env, doFetch: typeof fetch, now: number,
 }
 
 async function purgeOld(env: Env, now: number) {
-  await tables(env).prepare("DELETE FROM pay_order WHERE created_ms<?").bind(now - 90 * 86400_000).run();
+  // an unpaid note goes after 90 days; a note of a game that WAS paid ('told') stays 400 days, so a paid game booked months ahead and cancelled before its start still gets its credits back (cancel-credit.ts)
+  await tables(env).prepare("DELETE FROM pay_order WHERE created_ms<? AND (state<>'told' OR created_ms<?)").bind(now - 90 * 86400_000, now - 400 * 86400_000).run();
 }
 
 /** The console's own note of a game being paid for: who (sealed e-mail), which game, and whether the game has been told. */
@@ -287,6 +290,11 @@ export async function handlePay(req: Request, env: Env, now: number, deps: PayDe
       const l = await mnp.post("/v1/game_pay/link", gp(a), { fresh: true }); // a new link each time (the old one stops); never an old answer without its token
       if (l.status !== 200 || !l.body?.ok || typeof l.body.token !== "string") return reply(softError(codeOf(l)));
       return reply(json(200, { ok: true, url: `${env.CONSOLE_ORIGIN}/pay/${l.body.token}`, expiresMs: Number(l.body.expires_at) || null }));
+    }
+
+    if (req.method === "POST" && path === "/pay/credits") { // a paid game cancelled before its start: its payment comes back as Moneypenny games credit (owner ruling, 5 Dec 2026)
+      await returnCancelled(env, now, { mnp, fetch: doFetch }, { emailHash: me.emailHash, max: 20 });
+      return reply(json(200, { ok: true, ...(await creditView(env, mnp, me.emailHash, me.email)) }));
     }
 
     if (req.method === "POST" && path === "/pay/check") { // a closed tab, a missed notice: ask Moneypenny whether this game is paid

@@ -31,6 +31,7 @@ This repo: **console** (console (set up, invite, pay, approve, monitor)). This i
 - Payee pay link: console page, no login, shows only the amount due; money goes to the ORGANIZER's Moneypenny account and is auto-applied to that game.
 - Pay step is step 6, last, one shared flow for all six games: "Game only starts when you pay"; cost in credits, existing credits, "you only need to buy N credits to start the game", Buy now, Copy payment link, "You don't have to buy software or a subscription or download anything. You only pay per game. Simple and easy."
 - Open owner decision: when short of credits, smallest listed pack that covers it (recommended) or exact credits.
+- Owner ruling, 5 Dec 2026: the only chain for every game is any website or product -> console -> Moneypenny -> IT Services by Rajat Agarwal -> Razorpay. A paid game cancelled before it starts gets its payment back as Moneypenny games credit, valid for 365 days, ending at the end of the 365th day (for the Organizer and Host: a credit to use again within 365 days). The one sentence: "If you cancel a paid game before it starts, your payment comes back as Moneypenny games credit, valid for 365 days. Unused credit ends at the end of the 365th day."
 - Deploy: Cloudflare only, no Vercel. Nothing is deployed from this docs change.
 
 ## 4. Voice and wording

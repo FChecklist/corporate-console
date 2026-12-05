@@ -14,7 +14,9 @@ export function makeFakeMoneypenny(o: { packs?: number[]; catalogue?: Array<{ pr
   const links = new Map<string, string>(); // token -> game ref
   const packs = o.packs ?? [1000, 2000, 3000, 5000, 10000];
   const catalogue = o.catalogue ?? [{ product: "tambola", item: "100", credits: 3400 }, { product: "tambola", item: "250", credits: 5000 }, { product: "bingo", item: "100", credits: 3400 }, { product: "bingo", item: "250", credits: 5000 }, { product: "luckydraw", item: "100", credits: 2000 }];
-  const state = { down: false, calls: [] as string[], bodies: [] as any[], badSignature: false };
+  const state = { down: false, calls: [] as string[], bodies: [] as any[], badSignature: false, refundFails: 0, refunds: [] as Array<{ hold_id: string; returned: number }>, nextExpiry: Date.UTC(2027, 11, 5, 18, 29, 59) };
+  const returned = new Set<string>(); // hold ids whose credits came back (Moneypenny's hold.refunded_credits)
+  const answered = new Map<string, any>(); // the idempotency of Moneypenny: the same request body gets the first answer again
   const ok = (body: any = {}, status = 200) => ({ status, body: { ok: true, ...body } });
   const bad = (status: number, code: string, extra: any = {}) => ({ status, body: { ok: false, error: { code, message: "text the console must not show: " + code }, ...extra } });
   const q = (p: string) => new URL("http://x" + p).searchParams;
@@ -27,7 +29,7 @@ export function makeFakeMoneypenny(o: { packs?: number[]; catalogue?: Array<{ pr
     if (!g) return { status: "unknown", paid: false };
     const ord = g.orderId ? orders.get(g.orderId) : null;
     const waiting = ord && (ord.status === "awaiting_payment" || ord.status === "pending_rail");
-    return { order_ref: g.ref, status: g.status === "open" && waiting ? "awaiting_payment" : g.status, paid: g.status === "paid", product: g.product, item: g.item, credits: g.credits, order: ord ? { order_id: ord.id, status: ord.status, credits: ord.credits, currency: "INR", amount_minor: ord.amountMinor, ...(waiting && ord.payframe ? { payframe: ord.payframe } : waiting && !o.rail ? { payframe: { key: "rzp_test_stub", order_id: "order_" + ord.id, amount: ord.amountMinor, currency: "INR" } } : {}) } : null };
+    return { order_ref: g.ref, status: g.status === "open" && waiting ? "awaiting_payment" : g.status, paid: g.status === "paid", hold_id: g.status === "paid" ? "h_" + g.ref : null, product: g.product, item: g.item, credits: g.credits, order: ord ? { order_id: ord.id, status: ord.status, credits: ord.credits, currency: "INR", amount_minor: ord.amountMinor, ...(waiting && ord.payframe ? { payframe: ord.payframe } : waiting && !o.rail ? { payframe: { key: "rzp_test_stub", order_id: "order_" + ord.id, amount: ord.amountMinor, currency: "INR" } } : {}) } : null };
   };
   const trySettle = (g: Game, source: string) => {
     if (g.status === "paid") return;
@@ -65,6 +67,7 @@ export function makeFakeMoneypenny(o: { packs?: number[]; catalogue?: Array<{ pr
           return ok({ ...view(g), order_ref: ref, product, item, cost_credits: cost, cost_text: "x", cost_usd: (cost / 100).toFixed(2), cost_inr_minor: cost * 70, balance: have, balance_text: "x", short_by: short, to_buy: pack ? { credits: pack, currency: "INR", amount_minor: inr(pack), text: "x", in: ["INR", "USD"] } : null, can_pay_now: short <= 0 && g?.status !== "paid" });
         }
         case "/v1/game_pay/status": return ok(view(games.get(String(s.get("order_ref")))));
+        case "/v1/balance": return ok({ balance: accounts.get(em(s.get("email"))) ?? 0, next_expiry: (accounts.get(em(s.get("email"))) ?? 0) > 0 ? state.nextExpiry : null });
         case "/v1/game_pay/link": {
           const ref = links.get(String(s.get("token"))); const g = ref ? games.get(ref) : undefined;
           if (!g) return bad(404, "no_link");
@@ -79,6 +82,16 @@ export function makeFakeMoneypenny(o: { packs?: number[]; catalogue?: Array<{ pr
     },
     post: async (p: string, b: any) => {
       state.calls.push("POST " + p); state.bodies.push({ p, b }); if (state.down) throw new Error("down");
+      if (p === "/v1/refund") { // type 'order' (spend.js refundOrder): a captured hold's credits go back to the payer, once
+        const key = JSON.stringify(b); if (answered.has(key)) return answered.get(key);
+        if (state.refundFails > 0) { state.refundFails--; throw new Error("down"); }
+        if (b.type !== "order") return bad(400, "bad_request");
+        const g = [...games.values()].find((x) => "h_" + x.ref === b.hold_id);
+        if (!g || g.status !== "paid") return bad(409, "hold_not_captured");
+        if (returned.has(b.hold_id)) return bad(409, "nothing_to_return");
+        returned.add(b.hold_id); accounts.set(g.email, (accounts.get(g.email) ?? 0) + g.credits); state.refunds.push({ hold_id: b.hold_id, returned: g.credits });
+        const r = ok({ returned_credits: g.credits, money_due_minor: 0 }); answered.set(key, r); return r;
+      }
       if (p === "/v1/game_pay/start") {
         const cost = price(b.product, b.item); if (cost === undefined) return bad(404, "no_item");
         if (b.credits != null && b.credits !== cost) return bad(409, "price_changed", { price_credits: cost });

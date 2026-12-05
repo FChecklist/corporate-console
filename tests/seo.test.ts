@@ -97,7 +97,7 @@ test("sitemap.xml: exactly the three public pages, live addresses, valid XML sha
   const map = rd(live, "sitemap.xml");
   expect([...map.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1])).toEqual([LIVE + "/", LIVE + "/games/", LIVE + "/changes"]);
   expect(map.startsWith('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">')).toBe(true);
-  expect([...map.matchAll(/<lastmod>([^<]+)<\/lastmod>/g)].map((m) => m[1])).toEqual(["2026-12-04"]); // 0.4.6 carries its date, so its date is the one lastmod; a blank release date fails
+  expect([...map.matchAll(/<lastmod>([^<]+)<\/lastmod>/g)].map((m) => m[1])).toEqual(["2026-12-05"]); // 0.4.7 carries its date, so its date is the one lastmod; a blank release date fails
   for (const [, f] of PUBLIC) expect([f, existsSync(join(live, f as string))]).toEqual([f, true]);
   expect(sitemapXml(cfg, "live", "not a date").includes("lastmod")).toBe(false);
 });

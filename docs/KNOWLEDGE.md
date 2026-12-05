@@ -1,6 +1,6 @@
 # Knowledge: Corporate Games master console (corporate-console)
 
-Written 20 Nov 2026, updated 4 Dec 2026 for version 0.4.6, for a future AI session that has never seen this repo (standard: marketing-ledger plans/VERSION-AND-KNOWLEDGE-STANDARD-2026-11-20.md). It describes the CURRENT state only, from the code and existing docs. Anything not found is marked "unknown". Do not publish this file on the website.
+Written 20 Nov 2026, updated 5 Dec 2026 for version 0.4.7, for a future AI session that has never seen this repo (standard: marketing-ledger plans/VERSION-AND-KNOWLEDGE-STANDARD-2026-11-20.md). It describes the CURRENT state only, from the code and existing docs. Anything not found is marked "unknown". Do not publish this file on the website.
 
 ## 1. What this is
 One sign-in, six games, billing. The organizer/host website: set up, invite, pay, approve, monitor. Plain static pages plus a small sign-in service on Cloudflare Pages. Also holds the test tools shared by every game repo.
@@ -67,6 +67,13 @@ Players and organizers reach the suite like this: home.corporatetambola.com (log
 - **Tests and test files only; nothing a visitor sees changed.** `tests/no-address.test.ts` holds eleven place words (built from pieces). Its mutation files `tools/mutations/no-address-*.json` write the planted words with unicode escapes so no plain word exists in the repository: never paste a plain word into a mutation file, a test or a doc.
 - **`tests/customer-text-guard.test.ts` is the general guard for customer wording** (erase words, first-person we/our/us, Rs before a number, fourteen hard words). A new sentence in `public/` that breaks it fails the suite; fix the sentence, do not weaken the guard. Mutations `customer-text-*` prove it goes red.
 - The `tests/gamesbar.test.ts` canonical-hash test was red because it read a folder outside git; since 0.4.6 it compares with `vendor/gamesbar/` (section 2j).
+
+## 2k. What 0.4.7 added (5 Dec 2026, not live yet) and where it lives
+- **Owner ruling (5 Dec 2026):** any website or product -> console -> Moneypenny -> IT Services by Rajat Agarwal -> Razorpay is the only chain; a paid game cancelled before it starts gets its payment back as Moneypenny games credit (365 days, ending at the end of the 365th day). Sentence: "If you cancel a paid game before it starts, your payment comes back as Moneypenny games credit, valid for 365 days. Unused credit ends at the end of the 365th day." (`docs/CONSOLE_DECISIONS.md`, `docs/SUITE_RULES.md`).
+- **Code:** `functions/_lib/cancel-credit.ts` (`returnCancelled`, `lazyReturnCancelled`, `creditView`, `cancelledBeforeStart`); route `POST /pay/credits` in `pay-core.ts`; table `pay_refund` (`migrations/0005_pay_refund.sql`); cron trigger `*/30 * * * *` in `apps/cron`; lazy run from `functions/auth/[[path]].ts`; Billing `#bill-mnp-credit` (`public/screens/billing.js`, `api.payCredits`).
+- **Moneypenny calls used (all existing):** `GET /v1/game_pay/status` (paid, `hold_id`), `POST /v1/refund` type `order`, `GET /v1/balance`, `GET /v1/quote`.
+- **What the games must give:** status `cancelled` on the organizer's card. A game that can cancel a paid game after its start must also give `cancelledMs`. Housie cannot (paid games cancel only before the start), so it needs nothing for the check; it must stop moving a console-paid cancelled game to a new date once the credits came back.
+- **Tests:** `tests/cancel-credit.test.ts`.
 
 ## 2j. What 0.4.6 added (4 Dec 2026, not live yet) and where it lives
 - **The pay step is open in the settings.** `wrangler.toml`: `MNP_URL` = Moneypenny's address, `PAY_VIA_MONEYPENNY = "1"`. `PAY_VIA_CONSOLE` is not a console setting (each game has its own; the console neither sets nor reads it). Secrets by name only: `MNP_KEY`, `MNP_SECRET`, `MNP_WEBHOOK_SECRET` (set or not: unknown from the repo). The console calls only Moneypenny; Moneypenny's rail calls IT Services' `/api/pay/credit-order`, which opens the Razorpay order; the secure window comes from IT Services (`PAYFRAME_ORIGIN`, default the IT Services pages address).
