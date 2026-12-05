@@ -24,7 +24,7 @@ export function whenText(ms) {
   const own = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }).replace(" AM", " am").replace(" PM", " pm");
   return `${day}, ${t} IST (${own} your time)`;
 }
-export const paidText = (g) => (g.payment.state === "paid" ? (g.payment.amountMinor != null ? "Paid" : "Paid") : g.payment.state === "free" ? "Free game" : g.payment.state === "waiting" ? "Waiting for payment" : g.payment.state === "credit" ? "Paid from credit" : "Not paid yet");
+export const paidText = (g) => (g.payment.state === "paid" ? (g.payment.amountMinor != null ? "Paid" : "Paid") : g.payment.state === "free" ? "Nothing to pay" : g.payment.state === "waiting" ? "Waiting for payment" : g.payment.state === "credit" ? "Paid from credit" : "Not paid yet");
 
 /** a calm message at the bottom of the screen for a few seconds (not an alert box) */
 export function toast(text) {

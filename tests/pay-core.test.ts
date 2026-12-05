@@ -153,7 +153,7 @@ test("Moneypenny down: soft words, nothing taken, no hard error", async () => {
     for (const [m, p, b] of [["GET", Q, undefined], ["POST", "/pay/buy", ASK], ["POST", "/pay/pay", ASK], ["POST", "/pay/check", ASK]] as const) {
       const r = await w.call(m, p, b);
       expect([r.status, r.json.error]).toEqual([503, "busy"]);
-      expect(r.json.message).toContain("Nothing has been taken"); expect(r.json.message).not.toMatch(/error|failed|exception/i);
+      expect(r.json.message).toContain("nothing has been taken from you"); expect(r.json.message).not.toMatch(/error|failed|exception/i);
     }
     expect(w.fake.accounts.get(w.alice.email.toLowerCase())).toBe(6000); expect(w.state("WAIT001").status).toBe("waiting_payment");
     w.fake.state.down = false;

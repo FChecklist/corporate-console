@@ -1,0 +1,1 @@
+{"id": "cancel-credit-no-rate-limit", "repo": ".", "file": "functions/_lib/pay-core.ts", "find": "if (!(await bump(env, \"pay:credits:\" + me.emailHash, CREDITS_PER_HOUR, now)).ok) return reply(fail(429, \"slow\", MSG.slow));", "replace": "", "test": "tests/cancel-credit.test.ts", "note": "Billing's credit look has no limit"}

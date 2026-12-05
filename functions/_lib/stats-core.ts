@@ -3,6 +3,7 @@
 // Only the owner key reads the numbers (summary as JSON, or CSV). Rows older than 400 days are deleted.
 import type { Env } from "./auth-core";
 import { tables } from "./tables";
+import { payFaults } from "./cancel-credit";
 
 /** the steps a site may report (corporate-game-core funnel.ts, FUNNEL_EVENTS) */
 export const FUNNEL_EVENTS = ["viewed", "size_chosen", "signup_started", "game_created", "game_published", "payment_page_reached", "payment_page_opened", "payment_link_copied", "payment_started", "payment_succeeded", "payment_failed", "game_started", "game_completed"] as const;
@@ -93,6 +94,12 @@ export async function handleStats(req: Request, env: Env, now = Date.now(), doFe
     const report = await gamesFunnel(env, from, to, doFetch);
     if (path === "/stats/games.csv") return new Response(funnelCsv(report), { status: 200, headers: { "content-type": "text/csv; charset=utf-8", "cache-control": "no-store", "content-disposition": 'attachment; filename="funnel-games.csv"' } });
     return json(200, { ok: true, ...report });
+  }
+  if (path === "/stats/pay-faults") { // games seen back on after their credits came back (cancel-credit.ts): the owner must see each one, never silently
+    if (req.method !== "GET") return json(405, { ok: false });
+    if (!ownerOk(env, req)) return json(401, { ok: false, error: "key" });
+    let faults: any[] = []; try { faults = await payFaults(env); } catch { faults = []; } // before migration 0005 there is no table: no faults
+    return json(200, { ok: true, faults });
   }
   return json(404, { ok: false });
 }

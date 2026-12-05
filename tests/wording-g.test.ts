@@ -78,7 +78,7 @@ test("G-5 sign-in: no agree box, a plain button, one link line to the Terms, and
 
 test("G-5 billing: the 'No refunds' line is gone; it says kindly that the unused amount stays as credit for 365 days; the cookie line says deleted, not erased", async () => {
   const { NO_REFUND } = await import("../public/screens/billing.js");
-  expect(NO_REFUND).toBe("If a paid game is cancelled, the unused amount stays as credit for 365 days.");
+  expect(NO_REFUND).toBe("If you cancel a paid game before it starts, your payment comes back as Moneypenny Credits, valid for 365 days. Unused credits end at the end of the 365th day."); // the owner's sentence of 5 Dec 2026 (it replaced the G-5 line)
   expect(NO_REFUND).not.toMatch(/no refund/i);
   const { WORDS } = await import("../public/core/consent.js");
   expect(WORDS.saved("needed")).toContain("deleted from this device");

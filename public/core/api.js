@@ -166,6 +166,12 @@ export function createApi({ games, consoleOrigin = "", fetchFn = (...a) => fetch
       if (!url.startsWith(g.origin + "/signin.html?t=") || !/^[A-Za-z0-9_-]{4,40}$/.test(eid)) return { ok: false, error: "wrong-address" };
       return { ok: true, url, eid };
     },
+    /** Billing "Your credit" from Moneypenny: the console first returns the credits of a paid game cancelled before its start, then lists them and the Moneypenny Credits (the console's own route) */
+    async payCredits() {
+      const r = await own("/pay/credits", {});
+      if (!r.ok || !r.json) return { ok: false, returned: [], credit: null };
+      return { ok: true, returned: Array.isArray(r.json.returned) ? r.json.returned : [], credit: r.json.credit && Number.isFinite(r.json.credit.inrMinor) ? r.json.credit : null };
+    },
     /** a pay link anyone can open (the game's own route; works for 7 days): for the finance team */
     async payLink(game, eid) {
       const g = byId[game]; const h = await headersFor(game, eid);

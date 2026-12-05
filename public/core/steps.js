@@ -7,7 +7,7 @@ export const STEPS = [
   { n: 3, id: "prizes", name: "Tickets and prizes", plain: "Choose the tickets and the prizes." },
   { n: 4, id: "brand", name: "Brand & Breaks", optional: true, plain: "Add your company name and message breaks. You can skip this." },
   { n: 5, id: "publish", name: "Check and publish", plain: "Read everything once, then press Publish." },
-  { n: 6, id: "pay", name: "Pay", plain: "Pay for the game. The game starts only after you pay." },
+  { n: 6, id: "pay", name: "Pay", plain: "Pay if your game has more than 10 people. It starts after you pay." },
 ];
 
 const all = (v) => Object.fromEntries(STEPS.map((s) => [s.n, v]));
@@ -22,7 +22,7 @@ const upTo = (k, v, rest = "") => Object.fromEntries(STEPS.map((s) => [s.n, s.n 
 export function stepsFor(stage) {
   switch (stage) {
     case "create": return { states: { ...all(""), 1: "now" }, now: 1, caption: "Choose a game below. Its own screen then takes you through these six steps." };
-    case "draft": return { states: { ...all(""), 5: "now" }, now: 5, caption: "This game is a draft. Open it, check everything and press Publish (step 5). Then pay (step 6)." };
+    case "draft": return { states: { ...all(""), 5: "now" }, now: 5, caption: "This game is a draft. Open it, check everything and press Publish (step 5)." };
     case "pending": case "overdue": return { states: { ...upTo(5, "done"), 6: "now" }, now: 6, caption: "Your game is published. The last step is to pay. The game starts only after you pay." };
     case "paid": case "free": case "live": case "completed": return { states: all("done"), now: 0, caption: "All six steps are done." };
     default: return { states: all(""), now: 0, caption: "" }; // cancelled, deleted, or a status this console does not know: nothing is highlighted and nothing is claimed
@@ -48,14 +48,14 @@ export function stepSummary(stage) {
   const nowText = stage === "create" ? `Step ${now} of ${TOTAL}: ${s.name}. It starts when you choose a game below.`
     : stage === "draft" ? `Step ${now} of ${TOTAL}: ${s.name}. You may be at an earlier step: open the game to see how far you are.` // the console cannot see inside a draft, so it says so
     : `Step ${now} of ${TOTAL}: ${s.name}.`;
-  const nextText = nx ? `Next: Step ${now + 1} of ${TOTAL}: ${nx.name}.` : "Next: nothing more to do here. The game starts after you pay.";
+  const nextText = stage === "draft" ? "Next: after you press Publish, the game tells you if anything is left to do." : nx ? `Next: Step ${now + 1} of ${TOTAL}: ${nx.name}.` : "Next: nothing more to do here. The game starts after you pay.";
   return { now: nowText, next: nextText };
 }
 
 /** one plain line for a game row: "You are at step 6 of 6: Pay. Next: nothing more to do here. ..." (empty when there is nothing to say) */
 export function stepLine(stage) {
   const { now, states } = stepsFor(stage);
-  if (stage === "draft") return `This draft may still be at an earlier step. Step ${now} of ${TOTAL} is ${STEPS[now - 1].name}, and then step ${now + 1}, ${STEPS[now].name}.`; // the console cannot see inside a draft, so it does not say where you are
+  if (stage === "draft") return `This draft may still be at an earlier step. Step ${now} of ${TOTAL} is ${STEPS[now - 1].name}.`; // the console cannot see inside a draft, so it does not say where you are
   if (now) { const nx = STEPS[now]; return `You are at step ${now} of ${TOTAL}: ${STEPS[now - 1].name}. ${nx ? `Next: step ${now + 1}, ${nx.name}.` : "Next: nothing more to do here."}`; }
   return STEPS.every((s) => states[s.n] === "done") ? "All six steps are done." : "";
 }

@@ -9,11 +9,14 @@
 //   GET  /pay/link/info, POST /pay/link/start, /pay/link/confirm   the payee's page (no sign-in; sees only an amount due)
 //   POST /pay/check                    asks Moneypenny whether this game is paid (a closed tab, a missed notice)
 //   POST /pay/event                    Moneypenny's signed "game.paid" notice; the console then tells the game (act 'paid', once per order id)
+//   POST /pay/credits                  Billing "Your credit": first returns the credits of this person's paid games cancelled before their start (cancel-credit.ts), then lists them and the Moneypenny Credits
 // Dark by default: PAY_VIA_MONEYPENNY must be "1". Voice: 'you', polite, simple English, no threats.
 import type { D1 } from "../../packages/bridge/src/d1";
 import { sessionOf, unsealText, sealText, sha256hex, bump, type Env } from "./auth-core";
 import { tables } from "./tables";
 import { signAssertion, b64uEncode, type Payload } from "../../packages/bridge/src/assertion";
+import { returnCancelled, creditView, watchNote } from "./cancel-credit";
+import { RETENTION, DAY_MS } from "./retention";
 
 export type Mnp = { get(path: string): Promise<{ status: number; body: any }>; post(path: string, body: unknown, o?: { fresh?: boolean }): Promise<{ status: number; body: any }> };
 export interface PayDeps { mnp?: Mnp; fetch?: typeof fetch; assets?: (path: string) => Promise<Response> }
@@ -22,11 +25,13 @@ export interface PayDeps { mnp?: Mnp; fetch?: typeof fetch; assets?: (path: stri
 export const GAME_NAMES: Record<string, string> = { tambola: "Corporate Housie (Tambola)", bingo: "Corporate Bingo", tictactoe: "Corporate Tic Tac Toe", snakesladders: "Corporate Snakes and Ladders", luckbychance: "Corporate Luck by Chance", luckydraw: "Corporate Lucky Draw" };
 /** limits per hour: the payee page looks (info) at most about every 20 s, so a tab left open for an hour needs 180 looks; starting and confirming are far rarer */
 export const PAYEE_INFO_PER_HOUR = 400, PAYEE_ACTIONS_PER_HOUR = 60, PAYEE_STARTS_PER_HOUR = 12;
+/** Billing's credit look (POST /pay/credits) per signed-in person per hour: each one may read the games and ask Moneypenny */
+export const CREDITS_PER_HOUR = 30;
 const EID = /^[A-Za-z0-9_-]{4,40}$/, ITEM = /^[A-Za-z0-9_.-]{1,40}$/, TOKEN = /^[A-Za-z0-9_-]{20,80}$/;
 
 const json = (status: number, body: unknown, extra: Record<string, string> = {}) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...extra } });
 const MSG = {
-  busy: "Credits are refreshing. Nothing has been taken from you. Please try again in a few minutes.",
+  busy: "Payment is not available just now, so it has not started and nothing has been taken from you. Please wait a few minutes, then press the button again. The game stays as it is.",
   notOpen: "Paying for games is not open yet. Please check again soon.",
   csrf: "This request did not come from a Corporate Games page. Please open the game from the console and try again.",
   signIn: "Please sign in to your console to pay for your game.",
@@ -124,8 +129,24 @@ export async function tellGamePaid(env: Env, doFetch: typeof fetch, now: number,
   throw new Error("game_unclear_" + r.status);
 }
 
-async function purgeOld(env: Env, now: number) {
-  await tables(env).prepare("DELETE FROM pay_order WHERE created_ms<?").bind(now - 90 * 86400_000).run();
+/** Payment notes are kept for ever (owner decision, 5 Dec 2026): a note of a PAID game ('told') is never deleted, nor one that has a credits-back row (pay_refund, itself never deleted).
+ *  Only a note of a game that was never paid (a pay step started and left) goes, RETENTION.unpaidPayNoteDays after it was made, and only once Moneypenny itself says
+ *  that game is not paid (audit 047-B L3: a paid game whose note was never marked 'told' is kept). At most `max` notes per run (each is one outside call); no Moneypenny, nothing goes. */
+export async function purgeOld(env: Env, now: number, deps: { mnp?: Mnp } = {}, max = 5) {
+  if (!deps.mnp) return 0;
+  const db = tables(env);
+  const rows = (await db.prepare("SELECT order_ref, eid FROM pay_order WHERE created_ms<? AND state<>'told' AND NOT EXISTS (SELECT 1 FROM pay_refund r WHERE r.order_ref=pay_order.order_ref) ORDER BY created_ms LIMIT ?").bind(now - RETENTION.unpaidPayNoteDays * DAY_MS, Math.max(0, max)).all<any>()).results;
+  let gone = 0;
+  for (const r of rows) {
+    let s: { status: number; body: any } | null = null;
+    try { s = await deps.mnp.get(`/v1/game_pay/status?order_ref=${encodeURIComponent(r.eid)}`); } catch { s = null; }
+    if (!s || s.status !== 200 || !s.body?.ok) continue; // Moneypenny did not answer: kept, asked again next time
+    if (s.body.paid === true || s.body.status === "paid" || s.body.hold_id) continue; // Moneypenny says paid: kept for ever
+    await db.prepare("DELETE FROM pay_order WHERE order_ref=? AND state<>'told' AND NOT EXISTS (SELECT 1 FROM pay_refund r WHERE r.order_ref=pay_order.order_ref)").bind(r.order_ref).run();
+    await db.prepare("DELETE FROM pay_check WHERE order_ref=? AND NOT EXISTS (SELECT 1 FROM pay_refund r WHERE r.order_ref=pay_check.order_ref)").bind(r.order_ref).run(); // its turn mark goes with it
+    gone++;
+  }
+  return gone;
 }
 
 /** The console's own note of a game being paid for: who (sealed e-mail), which game, and whether the game has been told. */
@@ -134,6 +155,7 @@ async function noteGame(env: Env, db: D1, now: number, o: { email: string; email
   // follow=false (quote and check, where Moneypenny has just said the game IS paid): the note is only created when none exists; an existing note is never moved by a screen that may show a size edited after the payment.
   const conflict = follow ? "DO UPDATE SET item=excluded.item WHERE pay_order.state='open' AND pay_order.email_hash=excluded.email_hash" : "DO NOTHING";
   await db.prepare("INSERT INTO pay_order(order_ref,email_hash,email_sealed,game,eid,item,state,created_ms) VALUES(?,?,?,?,?,?,'open',?) ON CONFLICT(order_ref) " + conflict).bind(orderRefOf(o.game, o.eid), o.emailHash, await sealText(env, o.email), o.game, o.eid, o.item, now).run();
+  await watchNote(db, { orderRef: orderRefOf(o.game, o.eid), emailHash: o.emailHash, game: o.game, eid: o.eid }, now); // the cancel-credit sweep looks at it on its next run
 }
 
 /** Moneypenny says this game is paid: tell the game (once per order id; repeated safely). Returns null when the game knows, or an answer to send when it does not yet.
@@ -147,6 +169,7 @@ async function settle(env: Env, doFetch: typeof fetch, now: number, db: D1, game
   try { await tellGamePaid(env, doFetch, now, { game: o.game, eid: o.eid, item: paidItem, orderRef: o.order_ref, emailHash: o.email_hash }); } // the size Moneypenny says it was PAID for: a game edited to a bigger size after paying is refused by the game, never marked paid at the new size
   catch (e: any) { return e?.definite ? fail(409, "review", MSG.review) : json(202, { ok: true, paid: false, pending: true, message: MSG.pending }); } // the payment is safe at Moneypenny; the next look tells the game again
   await db.prepare("UPDATE pay_order SET state='told' WHERE order_ref=?").bind(ref).run();
+  await watchNote(db, { orderRef: ref, emailHash: o.email_hash, game: o.game, eid: o.eid }, now); // paid now: looked at on the next run
   return null;
 }
 
@@ -180,7 +203,6 @@ export async function handlePay(req: Request, env: Env, now: number, deps: PayDe
   if (env.PAY_VIA_MONEYPENNY !== "1") return reply(fail(503, "not_open", MSG.notOpen));
   const doFetch = deps.fetch ?? fetch, mnp = deps.mnp ?? mnpClient(env, doFetch), db = tables(env);
   try {
-    await purgeOld(env, now);
     const rawText = req.method === "POST" ? await req.text().catch(() => "") : "";
     let body: any = null; try { body = rawText ? JSON.parse(rawText) : null; } catch { body = null; }
 
@@ -287,6 +309,12 @@ export async function handlePay(req: Request, env: Env, now: number, deps: PayDe
       const l = await mnp.post("/v1/game_pay/link", gp(a), { fresh: true }); // a new link each time (the old one stops); never an old answer without its token
       if (l.status !== 200 || !l.body?.ok || typeof l.body.token !== "string") return reply(softError(codeOf(l)));
       return reply(json(200, { ok: true, url: `${env.CONSOLE_ORIGIN}/pay/${l.body.token}`, expiresMs: Number(l.body.expires_at) || null }));
+    }
+
+    if (req.method === "POST" && path === "/pay/credits") { // a paid game cancelled before its start: its payment comes back as Moneypenny Credits (owner ruling, 5 Dec 2026)
+      if (!(await bump(env, "pay:credits:" + me.emailHash, CREDITS_PER_HOUR, now)).ok) return reply(fail(429, "slow", MSG.slow));
+      await returnCancelled(env, now, { mnp, fetch: doFetch }, { emailHash: me.emailHash, max: 20, fetchBudget: 40 }); // 40: the look at the account below needs its own calls
+      return reply(json(200, { ok: true, ...(await creditView(env, mnp, me.emailHash, me.email)) }));
     }
 
     if (req.method === "POST" && path === "/pay/check") { // a closed tab, a missed notice: ask Moneypenny whether this game is paid

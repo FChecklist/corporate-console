@@ -1,0 +1,1 @@
+{"id":"customer-text-server-reply","repo":".","file":"functions/_lib/pay-core.ts","find":"noItem: \"This game size is not on the price list yet. Please try again later.\"","replace":"noItem: \"This free game size is not on the price list yet. Please try again later.\"","test":"tests/customer-text-guard.test.ts","note":"a server reply says free game"}

@@ -4,7 +4,8 @@ import { el, clear } from "../core/dom.js";
 import { withColor, button, whenText, openGame, emptyNote, copyText, toast } from "./ui.js";
 import { gamesFailedLine } from "../core/errors.js";
 
-export const NO_REFUND = "If a paid game is cancelled, the unused amount stays as credit for 365 days.";
+/** the owner's one sentence on a cancelled paid game (5 Dec 2026); functions/_lib/cancel-credit.ts holds the same words */
+export const NO_REFUND = "If you cancel a paid game before it starts, your payment comes back as Moneypenny Credits, valid for 365 days. Unused credits end at the end of the 365th day.";
 export const PAYEE = "Payment is taken by IT Services by Rajat Agarwal through Razorpay. Invoices and receipts name IT Services by Rajat Agarwal as the seller.";
 export const CREDIT_WORDS = "Credit is used automatically when you pay for a game: the payment step shows it and takes it off the price.";
 const SYMBOL = { INR: "₹", USD: "US$ " };
@@ -32,7 +33,7 @@ export async function renderBilling(outlet, ctx) {
   clear(outlet);
   const body = el("div", { id: "bill-body" }, el("p", { class: "hintline", text: "One moment." }));
   outlet.append(el("div", { class: "wrap" }, el("div", { class: "page" }, el("h1", { text: "Billing" }), el("p", { class: "lead", text: NO_REFUND }), el("p", { class: "hintline", id: "bill-payee", text: PAYEE }), body)));
-  const [games, bill] = await Promise.all([api.listGames(), api.billing()]);
+  const [games, bill, mnp] = await Promise.all([api.listGames(), api.billing(), api.payCredits ? api.payCredits().catch(() => ({ ok: false, returned: [], credit: null })) : { ok: false, returned: [], credit: null }]);
   clear(body);
   const failed = [...new Set([...games.failed, ...bill.failed])];
   if (failed.length) body.append(el("p", { class: "banner", role: "status", text: gamesFailedLine(failed.map((id) => names[id] || id)) }));
@@ -64,9 +65,16 @@ export async function renderBilling(outlet, ctx) {
   }
 
   body.append(el("h2", { class: "sechead", text: "Your credit" }));
-  if (!bill.credits.length) body.append(emptyNote("No credit.", "Credit appears here when a paid game is cancelled."));
-  else body.append(el("p", { class: "hintline", id: "bill-credit-words", text: CREDIT_WORDS }), el("ul", { class: "list", id: "bill-credit" }, bill.credits.map((c) => el("li", { dataset: { game: c.game } },
+  const mc = mnp && mnp.ok ? mnp.credit : null, back = mnp && mnp.ok ? mnp.returned : [];
+  if (!bill.credits.length && !mc) body.append(emptyNote("No credit.", "Credit appears here when a paid game is cancelled."));
+  else body.append(el("p", { class: "hintline", id: "bill-credit-words", text: CREDIT_WORDS }), el("ul", { class: "list", id: "bill-credit" }, [
+    ...(mc ? [el("li", { id: "bill-mnp-credit", dataset: { game: "moneypenny" } },
+      el("div", { class: "what" }, el("b", { text: "Your Moneypenny Credits" }), el("span", { text: back.length ? `Came back from ${back.length} cancelled game${back.length === 1 ? "" : "s"}` : "" }),
+        ...back.map((r) => el("span", { class: "backline", text: `${names[r.game] || r.game}: ${r.validUntilMs ? `valid until ${dayText(r.validUntilMs)}` : "valid for 365 days from the cancellation date"}` }))), // the returned credit's own date from Moneypenny, never the account's soonest date (audit 047-B M2)
+      el("span", { class: "amt", text: money(mc.inrMinor, "INR") }),
+      el("a", { class: "btn sm", href: "#/create", text: "Use it for a new game" }))] : []),
+    ...bill.credits.map((c) => el("li", { dataset: { game: c.game } },
     el("div", { class: "what" }, el("b", { text: names[c.game] || c.game }), el("span", { text: `Valid until ${dayText(c.expiresMs)}` })),
     el("span", { class: "amt", text: money(c.balanceMinor, c.currency) }),
-    el("a", { class: "btn sm", href: "#/create", text: "Use it for a new game" })))));
+    el("a", { class: "btn sm", href: "#/create", text: "Use it for a new game" })))]));
 }

@@ -32,6 +32,21 @@ One page, plain words. "Decided" means the owner has said so. "Default" means th
 | D19 | Hash-chained 365-day console audit log | Off, to keep it simple. | W9 |
 | D20 | Who goes live | The owner gives one explicit "go" per game, per domain move, per feature switch. The build never deploys by itself. | W53 |
 
+## Owner ruling, 5 December 2026: one payment chain, and what a cancelled paid game gets back
+
+Decided by the owner (5 Dec 2026, recorded in release 0.4.7). Not a numbered D-row: the D-sheet keeps the 20 decisions of the build plan.
+
+- **The only payment chain for every game:** any website or product -> this console -> Moneypenny -> IT Services by Rajat Agarwal -> Razorpay. No game and no website takes money any other way.
+- **Refund = Moneypenny Credits.** When a paid game is cancelled before it starts, its payment comes back as Moneypenny Credits (never money back down the chain), valid for 365 days and ending at the end of the 365th day. For the Organizer and the Host it is a credit to use again within 365 days.
+- **The one sentence**, the same everywhere on this path: "If you cancel a paid game before it starts, your payment comes back as Moneypenny Credits, valid for 365 days. Unused credits end at the end of the 365th day."
+- **How long payment notes are kept: for ever** (owner, 5 Dec 2026). The console's note of a paid game and its credits-back record are never deleted by the system; only a note of a game that was never paid goes after 90 days.
+- **365 days, and only for a complete payment** (owner rulings, 5 Dec 2026): "365 days is from the cancellation date only if complete payment was done" and "no refund applicable if payment not done". The console asks for the credits back only when Moneypenny says the game is completely paid (paid, the captured hold, no credit order of the game still open); a part-paid or unpaid game gets nothing. Moneypenny gives the returned credit its valid-until date (the end of the 365th day, IST, from the return); the console stores and shows Moneypenny's date and never works one out.
+- **Go-live gate (audit 047-A H2):** no game may switch `PAY_VIA_CONSOLE` on until it refuses to reopen (move to a new date) a cancelled game that was paid through the console, with a test on the game's side. Until then the console's credits-back check would return the credits and the game could still be played.
+- **Sealed e-mail in kept notes:** a payment note keeps the organizer's e-mail sealed (encrypted), for ever with the note (owner chose for ever, 5 Dec 2026); the console's 365-day e-mail rule does not apply to payment notes.
+- **How it works (0.4.7):** the console asks the game's own card (the signed `games` channel) whether a game it took payment for is cancelled; if it is, before its start, and Moneypenny says the game is paid, the console asks Moneypenny once to return that game's credits (`POST /v1/refund`, type `order`, the game's hold). Moneypenny keeps the expiry the credits were bought with. `functions/_lib/cancel-credit.ts`, migration `0005_pay_refund.sql`, `tests/cancel-credit.test.ts`.
+
+- **When a cancellation comes back (audit 047-B, 0.4.7):** on the next cron run that has room (every 30 minutes; one run keeps to the Workers Free plan's limits), or sooner when the console's pages or Billing run. Billing shows each returned credit's own valid-until date from Moneypenny, or "valid for 365 days from the cancellation date" when Moneypenny gave none.
+
 ## Open for the owner (these block the first deploy, not the build)
 
 1. **Cloudflare plan.** The account holds 10 of 10 databases that the free plan allows. The console needs 1 more and Lucky Draw needs 1 more. Please confirm in the Cloudflare dashboard (Workers and Pages, Plans) whether the account is on the paid Workers plan; a Bingo release note says it is. If it is paid, nothing more is needed. If it is free, two existing small databases must be freed (candidates: `proof-forge`, `shobha-telemetry`) or sharing agreed. Nothing is deleted or created until then.

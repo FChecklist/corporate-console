@@ -1,0 +1,1 @@
+{"id":"paychain-pack-list-off","repo":".","file":"tests/support/fake-moneypenny.ts","find":"amountMinor: inr(pack), status: o.rail","replace":"amountMinor: pack * 70, status: o.rail","test":"tests/pay-chain-its.test.ts","note":"Moneypenny prices a pack differently from IT Services' list"}

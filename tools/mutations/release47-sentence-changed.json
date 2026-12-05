@@ -1,0 +1,1 @@
+{"id": "release47-sentence-changed", "repo": ".", "file": "CHANGELOG.md", "find": "- The one sentence on this path: \"If you cancel", "replace": "- The one sentence on this path: \"When you cancel", "test": "tests/release-0-4-7.test.ts", "note": "the owner's sentence is changed in the CHANGELOG"}

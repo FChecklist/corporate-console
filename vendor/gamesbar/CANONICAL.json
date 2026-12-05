@@ -1,0 +1,10 @@
+{
+ "_about": "The Corporate Games bar this console ships (public/gamesbar.js and public/gamesbar.css), kept here byte for byte (line endings do not count) with its SHA-256, so tests/gamesbar.test.ts can be run anywhere and gives the same answer. Never edit these copies or the public ones: change the bar at its source, then copy it in again and record the new hashes here.",
+ "version": 3,
+ "canonicalSource": "the corporate-games-bar source folder on the owner's laptop, C:\\ct\\test-sites\\corporate-games-bar (not in git; its src/build.py prints these same hashes for VERSION 3)",
+ "note": "As of 4 Dec 2026 that folder holds a NEWER bar (v6). It has not been copied in: it changes what every visitor sees in the Games bar, so it needs the owner's decision first (CHANGELOG 0.4.5 and 0.4.6). Until then the console ships v3 and this file records v3.",
+ "sha256": {
+  "gamesbar.js": "d2e437bf46b71699f4dd55769d028cad32aca2f62e1afbc563ee7cf2a0594934",
+  "gamesbar.css": "6b0311de98525de646e637a28102163dfecf9fde35b8befe0344a5e16fff8b5b"
+ }
+}

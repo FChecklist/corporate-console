@@ -1,18 +1,12 @@
-# Daily purge for the console. Deployed only after the owner's go (see docs-games/GO_LIVE_RUNBOOK.md). Secrets are set with `wrangler secret put`, never written here.
+# Cron for the console (CON-CRON-1, design b). Deployed only after 2 audits. It holds NO console secret and NO database: its one secret is CRON_SWEEP_TOKEN (wrangler secret put, the same value as on the Pages project). It POSTs CONSOLE_ORIGIN/cron/sweep.
 name = "corporate-console-cron"
 main = "src/index.ts"
 compatibility_date = "2026-10-01"
 
 [triggers]
-crons = ["30 18 * * *"]   # 00:00 IST
-
-[[d1_databases]]
-binding = "DB"
-database_name = "corporate-games-master-console"
-database_id = "d5f65919-d99f-4813-8420-aa976b08e36f"
+crons = ["30 18 * * *", "*/30 * * * *"]   # 00:00 IST clean-up; every 30 minutes: credits back for a paid game cancelled before its start
 
 [vars]
 CONSOLE_ORIGIN = "https://console.corporatetambola.com"
 CONSOLE_ALT_ORIGINS = "https://corporate-console.pages.dev"   # the trial address keeps working; links and mails use CONSOLE_ORIGIN
-GAME_ORIGINS = '{"tambola":"https://housie.corporatetambola.com","bingo":"https://bingo.corporatetambola.com","tictactoe":"https://tictactoe.corporatetambola.com","snakesladders":"https://snakes.corporatetambola.com","luckbychance":"https://luck.corporatetambola.com","luckydraw":"https://luckydraw.corporatetambola.com"}'
-TABLE_PREFIX = ""   # must equal TABLE_PREFIX in the console's own wrangler.toml
+TABLE_PREFIX = ""   # not used here any more (the console does the work); kept equal to the console's own wrangler.toml for the prefix check

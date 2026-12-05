@@ -96,7 +96,7 @@ test("Buy now opens the secure payment window on top of the page and waits; Copy
 });
 
 test("Moneypenny down: soft words and a 'Check again' button, never a hard error", async () => {
-  const msg = "Credits are refreshing. Nothing has been taken from you. Please try again in a few minutes.";
+  const msg = "Payment is not available just now, so it has not started and nothing has been taken from you. Please wait a few minutes, then press the button again. The game stays as it is.";
   const t = boot({ "GET /pay/quote": () => ({ status: 503, body: { ok: false, error: "busy", message: msg } }) });
   try { await tick(); expect(t.d.getElementById("zf-payerr").textContent).toBe(msg); expect(t.d.getElementById("zf-payagain").textContent).toBe("Check again"); expect(t.d.getElementById("zf-buynow")).toBe(null); } finally { t.stop(); }
   const t2 = boot({}); // the console itself cannot be reached at all
@@ -137,7 +137,7 @@ test("CONSOLE VOICE: every sentence of the pay step is 'you', polite, simple; no
   for (const [q, pay] of [[Q_SHORT, null], [Q_ENOUGH, null]] as const) {
     const t = boot(quoteOk(q)); await tick(); states.push(t.text()); t.stop();
   }
-  const t = boot({ "GET /pay/quote": () => ({ status: 503, body: { ok: false, message: "Credits are refreshing. Nothing has been taken from you. Please try again in a few minutes." } }) }); await tick(); states.push(t.text()); t.stop();
+  const t = boot({ "GET /pay/quote": () => ({ status: 503, body: { ok: false, message: "Payment is not available just now, so it has not started and nothing has been taken from you. Please wait a few minutes, then press the button again. The game stays as it is." } }) }); await tick(); states.push(t.text()); t.stop();
   const F: any = bare();
   const all = [...states, ...Object.values(F.ZFLOW.PAY), F.ZFLOW.PAY_PRINT].join(" | ");
   expect(F.ZFLOW.badWords(all)).toEqual([]);
@@ -148,7 +148,7 @@ test("CONSOLE VOICE: every sentence of the pay step is 'you', polite, simple; no
 test("PRIVACY NOTE says only what is true today: designed to follow the laws, IDs deleted within 24 hours; it does NOT promise a PDF e-mail", () => {
   const F: any = bare();
   const p = F.ZFLOW.PAY.privacy;
-  expect(p).toBe("No personal details needed. All participant information is deleted within 24 hours of the game. Our games are designed to follow US privacy laws, the EU GDPR and India's DPDP.");
+  expect(p).toBe("No personal details needed. Participant details are deleted within 24 hours of the game. Winners and the result record are kept 365 days. Billing records are kept as the law requires. These games are designed to follow US privacy laws, the EU GDPR and India's DPDP.");
   expect(p).not.toMatch(/pdf|e-?mail|comply|complies|compliant|guarantee/i);
 });
 

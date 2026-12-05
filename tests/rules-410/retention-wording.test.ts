@@ -7,7 +7,8 @@ import { tmpdir } from "node:os";
 import { RETENTION, COPY_LINE, HOUR_MS, DAY_MS, participantDataDueMs, winnersRecordDueMs } from "../../functions/_lib/retention";
 import { build } from "../../build.mjs";
 
-const LINE = "No personal details needed. All participant information is deleted within 24 hours of the game.";
+// 4 Dec 2026 (suite rules v1.2, console 0.4.6): the owner's words now say details, 365 days for winners and the result record, and billing records as the law requires
+const LINE = "No personal details needed. Participant details are deleted within 24 hours of the game. Winners and the result record are kept 365 days. Billing records are kept as the law requires.";
 const root = fileURLToPath(new URL("../../", import.meta.url));
 
 test("R10 all participant data is deleted within 24 hours of game over (promise 24, code 20)", () => {
@@ -25,6 +26,36 @@ test("R10 game details and winners audit record kept 365 days then auto-deleted"
 test("R10 organizer and host e-mails are kept for invoices", () => { expect(RETENTION.organizerHostEmails).toBe("for invoices"); });
 test("R10 tax records are not deleted by the system", () => { expect(RETENTION.taxRecords).toBe("never deleted by the system"); });
 test("R10 no saved people list", () => { expect(RETENTION.savedPeopleList).toBe(false); });
+// Owner decision 5 Dec 2026 ("How long payment notes are kept: for ever"): a paid game's note and every credits-back row stay for ever; only a never-paid note goes after 90 days.
+test("R10 payment notes: a PAID note and every credits-back row are kept for ever; only a never-paid note goes after 90 days", async () => {
+  expect(RETENTION.paidPayNotes).toBe("kept for ever");
+  expect(RETENTION.unpaidPayNoteDays).toBe(90);
+  const { makeD1 } = await import("../support/d1-sqlite");
+  const { purgeOld } = await import("../../functions/_lib/pay-core");
+  const migs = readdirSync(join(root, "migrations")).filter((f) => f.endsWith(".sql")).sort().map((f) => "migrations/" + f);
+  for (const prefix of ["", "con_"]) {
+    const { db, raw } = makeD1(migs);
+    if (prefix) for (const t of ["pay_order", "pay_refund", "pay_check", "pay_mark"]) raw.exec(`ALTER TABLE ${t} RENAME TO ${prefix}${t}`);
+    const now = Date.UTC(2036, 11, 5);
+    const note = (ref: string, state: string, ageDays: number) => raw.query(`INSERT INTO ${prefix}pay_order(order_ref,email_hash,email_sealed,game,eid,item,state,created_ms) VALUES(?,?,?,?,?,?,?,?)`).run(ref, "h", "s", "bingo", ref.slice(-7), "250", state, now - ageDays * DAY_MS);
+    note("GAME-bingo-PAIDOLD", "told", 3650);       // paid ten years ago
+    note("GAME-bingo-PAIDNEW", "told", 1);
+    note("GAME-bingo-OPENBCK", "open", 3650);       // never told, but its credits came back
+    note("GAME-bingo-OPENOLD", "open", 91);         // a pay step started and left
+    note("GAME-bingo-OPENNEW", "open", 89);
+    note("GAME-bingo-OPENPAY", "open", 91);         // looks unpaid (never told), but Moneypenny says it IS paid (audit 047-B L3): kept
+    raw.query(`INSERT INTO ${prefix}pay_refund(order_ref,email_hash,game,eid,hold_id,state,tries,next_ms,created_ms,returned_ms,credits) VALUES(?,?,?,?,?,?,?,?,?,?,?)`).run("GAME-bingo-OPENBCK", "h", "bingo", "OPENBCK", "h1", "returned", 1, 0, now - 3000 * DAY_MS, now - 3000 * DAY_MS, 5000);
+    const asked: string[] = [];
+    const mnp = { get: async (p: string) => { const eid = new URL("http://x" + p).searchParams.get("order_ref")!; asked.push(eid); return { status: 200, body: eid === "OPENPAY" ? { ok: true, paid: true, status: "paid", hold_id: "h1" } : { ok: true, paid: false, status: "awaiting_payment", hold_id: null } }; }, post: async () => ({ status: 404, body: {} }) };
+    expect(await purgeOld({ DB: db, TABLE_PREFIX: prefix } as any, now)).toBe(0); // no Moneypenny to ask: nothing goes
+    expect(await purgeOld({ DB: db, TABLE_PREFIX: prefix } as any, now, { mnp } as any, 10)).toBe(1);
+    expect([prefix, asked.sort()]).toEqual([prefix, ["OPENOLD", "OPENPAY"]]); // only never-paid-looking notes past 90 days are asked about
+    const left = (raw.query(`SELECT order_ref FROM ${prefix}pay_order ORDER BY order_ref`).all() as any[]).map((r) => r.order_ref);
+    expect([prefix, left]).toEqual([prefix, ["GAME-bingo-OPENBCK", "GAME-bingo-OPENNEW", "GAME-bingo-OPENPAY", "GAME-bingo-PAIDNEW", "GAME-bingo-PAIDOLD"]]);
+    expect([prefix, (raw.query(`SELECT COUNT(*) n FROM ${prefix}pay_refund`).get() as any).n]).toEqual([prefix, 1]);
+  }
+  for (const f of ["functions/_lib/purge.ts", "apps/cron/src/index.ts", "functions/_lib/cron-core.ts", "functions/_lib/cancel-credit.ts"]) expect([f, /DELETE FROM pay_(order|refund)/.test(readFileSync(join(root, f), "utf8"))]).toEqual([f, false]); // no other purge touches the payment notes
+});
 
 test("R13 the on-screen retention line is exactly the owner's words", () => {
   expect(COPY_LINE).toBe(LINE);

@@ -1,0 +1,1 @@
+{"id": "cancel-credit-no-refund-call", "repo": ".", "file": "functions/_lib/cancel-credit.ts", "find": "try { r = await mnp.post(\"/v1/refund\", { type: \"order\", hold_id: holdId }); } catch { r = null; }", "replace": "r = null;", "test": "tests/cancel-credit.test.ts", "note": "the console never asks Moneypenny to return the credits"}

@@ -1,0 +1,1 @@
+{"id":"publish-step-next-pay","repo":".","file":"public/core/steps.js","find":"\"Next: after you press Publish, the game tells you if anything is left to do.\"","replace":"\"Next: Step 6 of 6: Pay.\"","test":"tests/publish-step-no-payment.test.ts","note":"the draft Next line mentions paying"}

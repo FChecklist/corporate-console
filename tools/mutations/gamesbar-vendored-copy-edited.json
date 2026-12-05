@@ -1,0 +1,1 @@
+{"id":"gamesbar-vendored-copy-edited","repo":".","file":"vendor/gamesbar/gamesbar.css","find":".cgb{position:relative;","replace":".cgb{position:absolute;","test":"tests/gamesbar.test.ts","note":"the copy kept in this repo is edited by hand"}

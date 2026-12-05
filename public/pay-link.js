@@ -2,7 +2,7 @@ import { showVersion } from "/core/version.js";
 // The page a payee opens from the organizer's "Copy payment link". No sign-in. It shows only the amount due; the money goes into the organizer's own credits for this one game, and the game is marked paid by itself.
 const t = (location.pathname.match(/\/pay\/([A-Za-z0-9_-]{20,80})$/) || [])[1] || new URLSearchParams(location.search).get("t") || "";
 const $ = (id) => document.getElementById(id);
-const BUSY = "Credits are refreshing. Nothing has been taken from you. Please try again in a few minutes.";
+const BUSY = "Payment is not available just now, so it has not started and nothing has been taken from you. Please wait a few minutes, then press the button again. The game stays as it is.";
 const call = async (method, path, body) => {
   try { const r = await fetch(path, { method, headers: { "content-type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) }); return { status: r.status, j: await r.json().catch(() => ({})) }; }
   catch { return { status: 503, j: { message: BUSY } }; }

@@ -12,8 +12,8 @@ const root = join(import.meta.dir, "..");
 const read = (p: string) => readFileSync(join(root, p), "utf8");
 const releases = JSON.parse(read("releases.json"));
 
-test("0.4.0 is in the release list (0.4.1 and 0.4.2 sit above it), with a time, a technical note and a plain sentence that holds no internal word", () => {
-  const r = releases[5];
+test("0.4.0 is in the release list (0.4.1 to 0.4.7 sit above it), with a time, a technical note and a plain sentence that holds no internal word", () => {
+  const r = releases[8];
   expect(r.version).toBe("0.4.0");
   expect(/^\d{4}-\d{2}-\d{2}T/.test(r.releasedAt)).toBe(true);
   expect(r.note.length).toBeGreaterThan(40);
@@ -21,7 +21,7 @@ test("0.4.0 is in the release list (0.4.1 and 0.4.2 sit above it), with a time, 
   expect(/audit|commit|rollback|bridge|re-vendor|token|secret|worker|cache|cookie|CORS|api/i.test(r.userNote)).toBe(false); // what the public reads says it plainly
   expect(/\b(we|our|us)\b/i.test(r.userNote)).toBe(false);
   expect(r.userNote).toMatch(/\byou\b/i); // spoken to "you"
-  expect(releases[6].version).toBe("0.3.2");
+  expect(releases[9].version).toBe("0.3.2");
 });
 
 test("CHANGELOG.md has the 0.4.0 entry on top, in plain words, with what changed, where, the tests, what is not changed, the audit line and the rollback line; both money flags stay OFF", () => {
@@ -42,10 +42,10 @@ test("docs/KNOWLEDGE.md says 0.4.0 and names the route, the files and the rules 
 
 test("a build carries 0.4.0 in version.json, and every page's footer shows it with the what's-new link", async () => {
   const out = mkdtempSync(join(tmpdir(), "rel40-"));
-  build({ env: "live", out, version: releases[5].version, commit: "0123456789ab", releasedAt: releases[5].releasedAt });
+  build({ env: "live", out, version: releases[8].version, commit: "0123456789ab", releasedAt: releases[8].releasedAt });
   const v = JSON.parse(readFileSync(join(out, "version.json"), "utf8"));
   expect([v.version, v.consoleVersion, v.product]).toEqual(["0.4.0", "0.4.0", "corporate-console"]);
-  expect(v.changes.slice(0, 6).map((c: any) => c.version)).toEqual(["0.4.5", "0.4.4", "0.4.3", "0.4.2", "0.4.1", "0.4.0"]);
+  expect(v.changes.slice(0, 9).map((c: any) => c.version)).toEqual(["0.4.8", "0.4.7", "0.4.6", "0.4.5", "0.4.4", "0.4.3", "0.4.2", "0.4.1", "0.4.0"]);
   const { showVersion } = await import("../public/core/version.js");
   const doc: any = new Window({ url: "https://console.corporatetambola.com/" }).document;
   await showVersion(doc, async () => ({ json: async () => v }));

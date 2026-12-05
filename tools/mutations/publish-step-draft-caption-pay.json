@@ -1,0 +1,1 @@
+{"id":"publish-step-draft-caption-pay","repo":".","file":"public/core/steps.js","find":"press Publish (step 5).\"","replace":"press Publish (step 5). Then pay (step 6).\"","test":"tests/publish-step-no-payment.test.ts","note":"the draft caption mentions paying"}

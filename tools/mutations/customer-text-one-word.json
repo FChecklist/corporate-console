@@ -1,0 +1,1 @@
+{"id":"customer-text-one-word","repo":".","file":"public/screens/ui.js","find":"(g.payment.amountMinor != null ? \"Paid\" : \"Paid\")","replace":"(g.payment.amountMinor != null ? \"Paid\" : \"Rejected\")","test":"tests/customer-text-guard.test.ts","note":"a one-word label is a hard word"}

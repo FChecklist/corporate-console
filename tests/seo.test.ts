@@ -97,7 +97,7 @@ test("sitemap.xml: exactly the three public pages, live addresses, valid XML sha
   const map = rd(live, "sitemap.xml");
   expect([...map.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1])).toEqual([LIVE + "/", LIVE + "/games/", LIVE + "/changes"]);
   expect(map.startsWith('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">')).toBe(true);
-  expect([...map.matchAll(/<lastmod>([^<]+)<\/lastmod>/g)].map((m) => m[1])).toEqual(["2026-12-02"]); // 0.4.4 is stamped, so its date is the one lastmod; a blank release date fails
+  expect([...map.matchAll(/<lastmod>([^<]+)<\/lastmod>/g)].map((m) => m[1])).toEqual(["2026-12-05"]); // 0.4.7 carries its date, so its date is the one lastmod; a blank release date fails
   for (const [, f] of PUBLIC) expect([f, existsSync(join(live, f as string))]).toEqual([f, true]);
   expect(sitemapXml(cfg, "live", "not a date").includes("lastmod")).toBe(false);
 });
@@ -108,7 +108,7 @@ test("llms.txt (live): a title, a one-paragraph summary, the pages, every live g
   for (const h of ["## Pages", "## The games", "## Not for assistants or search", "## Help", "## Optional"]) expect([h, t.includes(h)]).toEqual([h, true]);
   for (const g of cfg.games.filter((x: any) => x.status === "live" && x.ready && !(cfg.hiddenGames || []).includes(x.id))) expect([g.id, t.includes(`[${g.name}](${g.live}/)`)]).toEqual([g.id, true]);
   for (const p of ["/auth/", "/pay/", "/report/", "/stats/", "/owner-funnel/"]) expect([p, t.includes(LIVE + p)]).toEqual([p, true]);
-  expect(t).toContain("No personal details needed. All participant information is deleted within 24 hours of the game.");
+  expect(t).toContain("No personal details needed. Participant details are deleted within 24 hours of the game. Winners and the result record are kept 365 days. Billing records are kept as the law requires.");
   expect(t).toContain("hello@corporatetambola.com");
   for (const link of [...t.matchAll(/\]\((https?:[^)]+)\)/g)].map((m) => m[1])) expect([link, /^https:\/\/([a-z]+\.)?corporatetambola\.com\//.test(link)]).toEqual([link, true]);
 });

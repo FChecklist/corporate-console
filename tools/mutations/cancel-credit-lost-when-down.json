@@ -1,0 +1,1 @@
+{"id": "cancel-credit-lost-when-down", "repo": ".", "file": "functions/_lib/cancel-credit.ts", "find": "if (r && ((r.status === 200 && r.body?.ok !== false) || code === \"nothing_to_return\")) {", "replace": "if (true) {", "test": "tests/cancel-credit.test.ts", "note": "a failed refund call is marked returned: the credits are lost"}
