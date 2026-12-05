@@ -12,8 +12,8 @@ const read = (p: string) => readFileSync(join(root, p), "utf8");
 const releases = JSON.parse(read("releases.json"));
 const S = "If you cancel a paid game before it starts, your payment comes back as Moneypenny Credits, valid for 365 days. Unused credits end at the end of the 365th day.";
 
-test("the newest release is 0.4.7, dated 5 Dec 2026, not deployed, with the owner's sentence for /changes", () => {
-  const r = releases[1];
+test("0.4.7 is in the release list (0.4.8 and 0.4.9 sit above it), dated 5 Dec 2026, not deployed, with the owner's sentence for /changes", () => {
+  const r = releases[2];
   expect(r.version).toBe("0.4.7");
   expect(r.releasedAt.slice(0, 10)).toBe("2026-12-05");
   expect(r.note).toContain("not deployed");
@@ -22,7 +22,7 @@ test("the newest release is 0.4.7, dated 5 Dec 2026, not deployed, with the owne
   expect(/\b(we|our|us)\b/i.test(r.userNote)).toBe(false);
   expect(/\bfree\b/i.test(r.userNote)).toBe(false);
   expect(r.userNote).toMatch(/\byou\b/i);
-  expect(releases[2].version).toBe("0.4.6");
+  expect(releases[3].version).toBe("0.4.6");
   expect(JSON.parse(read("package.json")).version).toBe(releases[0].version); // 0.4.8 (CON-CRON-1) sits above it
 });
 
@@ -42,8 +42,8 @@ test("CHANGELOG.md, docs/KNOWLEDGE.md, CONSOLE_DECISIONS.md and SUITE_RULES.md c
 
 test("a build carries 0.4.7 in version.json", () => {
   const out = mkdtempSync(join(tmpdir(), "rel47-"));
-  build({ env: "live", out, version: releases[1].version, commit: "0123456789ab", releasedAt: releases[1].releasedAt });
+  build({ env: "live", out, version: releases[2].version, commit: "0123456789ab", releasedAt: releases[2].releasedAt });
   const v = JSON.parse(readFileSync(join(out, "version.json"), "utf8"));
   expect([v.version, v.consoleVersion, v.product]).toEqual(["0.4.7", "0.4.7", "corporate-console"]);
-  expect(v.changes[1]).toMatchObject({ version: "0.4.7" });
+  expect(v.changes[2]).toMatchObject({ version: "0.4.7" });
 });

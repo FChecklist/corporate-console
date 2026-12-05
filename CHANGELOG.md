@@ -3,6 +3,19 @@
 Newest first. Rule: every deploy bumps the version and adds an entry here (standard of 20 Nov 2026).
 Numbering: 0.4.0 = `GET /api/me` for Home and the games. 0.3.2 = the line before it (audit fixes for 0.3.1: the one-time sign-in code survives a reload; the offline worker in browsers without `cookieStore`). 0.3.1 = audit fixes for 0.3.0: a decline ends the worker and cache on every page. 0.3.0 = consent order, step banner text, forms, 404 (the same branch; it was audited FAIL on its first head and is not deployed). 0.2.2 = banners, SEO, plain errors (live). 0.1.1 = PR #4 (bridge tests, no code change). 0.2.0 and 0.2.1 = PR #2 (these entries). They deploy together; the build carries 0.2.1.
 
+## 0.4.9 - 6 Dec 2026 (not deployed)
+Numbering: rebased onto live 0.4.8 (CON-CRON-1, PR #19 + release stamp 3fc869b); 0.4.8 stays the previous release, the /cron/sweep code is unchanged.
+In plain words: prices in Indian rupees in India and in US dollars elsewhere, with a switch on the pay screen.
+### Added
+- `functions/_lib/pay-core.ts`: `PRICE_TABLE` (the one list, housie common.js TB.PACKS, exact figures), `currencyByCountry` (request.cf.country, else CF-IPCountry: IN = INR, other = USD, unknown = INR), `currencyOf` (the host's choice wins; anything but INR/USD = refused), `sizesIn`.
+- `/pay/quote`: takes `currency`, asks Moneypenny's quote in it, answers `currency`, `currencyDefault`, `sizes` (eight sizes in that currency).
+- `/pay/link`: the shared pay link carries the host's currency (Moneypenny stores it on the link, PR #8); 400 `currency` for anything else.
+- `/pay/pay` and `/pay/buy`: send the chosen currency to Moneypenny `/v1/game_pay/start` (was the fixed `"INR"`); Moneypenny's order keeps it. 400 `currency` for anything else.
+- Pay step (`packages/game-pack/zc-flow.js`): an INR / US$ switch, remembered in sessionStorage (`zf-paycur`) and sent with each order; figures and the eight sizes in the chosen currency only; no GST line.
+- Tests: CUR-1..4 in `tests/pay-core.test.ts`, CUR-UI-1..2 in `tests/pay-step.test.ts`.
+### Needs
+- Moneypenny 0.5.0 (USD from the table, currency on quote) and IT Services 0.3.0 (USD credit orders) before a US$ payment can reach Razorpay.
+
 ## 0.4.8 - 6 Dec 2026 (not deployed)
 In plain words: the credits-back check and the daily clean-up run on time even when nobody has the console open, and the cron Worker no longer holds any console key (CON-CRON-1). Branch `con-cron-1`, from the 0.4.7 head 7d4eb03. Not deployed.
 ### Added

@@ -476,3 +476,18 @@ test("CUR-4: an unsupported currency is refused politely and Moneypenny is not a
     expect(w.fake.state.calls.filter((c: string) => c.includes("game_pay"))).toEqual([]);
   } finally { w.stop(); }
 });
+
+test("CUR-5: the shared pay link carries the host's currency to Moneypenny; anything else is refused", async () => {
+  const w = await world();
+  try {
+    await w.call("POST", "/pay/link", { ...ASK, currency: "USD" }, { headers: { "cf-ipcountry": "IN" } });
+    expect(w.fake.state.bodies.filter((x: any) => x.p === "/v1/game_pay/link").at(-1).b.currency).toBe("USD");
+    await w.call("POST", "/pay/link", ASK, { headers: { "cf-ipcountry": "US" } });
+    expect(w.fake.state.bodies.filter((x: any) => x.p === "/v1/game_pay/link").at(-1).b.currency).toBe("USD");
+    await w.call("POST", "/pay/link", ASK, { headers: { "cf-ipcountry": "IN" } });
+    expect(w.fake.state.bodies.filter((x: any) => x.p === "/v1/game_pay/link").at(-1).b.currency).toBe("INR");
+    const n = w.fake.state.bodies.length;
+    expect((await w.call("POST", "/pay/link", { ...ASK, currency: "EUR" })).status).toBe(400);
+    expect(w.fake.state.bodies.length).toBe(n);
+  } finally { w.stop(); }
+});
