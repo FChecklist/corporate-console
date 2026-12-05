@@ -15,5 +15,5 @@ GAME_ORIGINS = '{"tambola":"https://housie.corporatetambola.com","bingo":"https:
 # THE ONE LINE: "" = the console has its own database. If the account has no free database left, point "DB" above at an existing database,
 # set a prefix such as "con_" here AND in apps/cron/wrangler.toml, and apply the output of `bun tools/prefix-migration.mjs con_`.
 TABLE_PREFIX = ""
-MNP_URL = "https://moneypenny.corporatetambola.com"   # the ONLY payment system the console calls
+MNP_URL = "https://moneypenny.raajat-agarwal.workers.dev"   # the ONLY payment system the console calls
 PAY_VIA_MONEYPENNY = "1"   # owner go, 4 Dec 2026: the pay step is open (Housie first)

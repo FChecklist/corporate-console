@@ -47,7 +47,7 @@ test("a build carries 0.4.6 in version.json", () => {
 
 test("the pay settings: MNP_URL is Moneypenny, PAY_VIA_MONEYPENNY is 1, secrets are never written in wrangler.toml, and the console has no PAY_VIA_CONSOLE setting", () => {
   const w = read("wrangler.toml");
-  expect(w).toMatch(/^MNP_URL = "https:\/\/moneypenny\.corporatetambola\.com"/m);
+  expect(w).toMatch(/^MNP_URL = "https:\/\/moneypenny\.raajat-agarwal\.workers\.dev"/m);
   expect(w).toMatch(/^PAY_VIA_MONEYPENNY = "1"/m);
   expect(w).not.toMatch(/PAY_VIA_CONSOLE/);
   expect(w).not.toMatch(/^(MNP_KEY|MNP_SECRET|MNP_WEBHOOK_SECRET|CONSOLE_SIGNING_KEY|SESSION_PEPPER)\s*=/m); // secrets live only in the Pages project, by name in config/SECRETS_NAMES.md
