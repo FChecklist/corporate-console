@@ -763,7 +763,7 @@
   }
   const payAsk = () => ({ game: G.payGame, eid: state.eid, item: payItem(who.upTo, state.raw), ...(pay.q && pay.q.price && pay.q.price.credits ? { price: pay.q.price.credits } : {}), ...(pay.cur || (pay.q && pay.q.currency) ? { currency: pay.cur || pay.q.currency } : {}) });
   /** The host switches INR / US$: remembered for the session, the figures are asked again in that currency. */
-  function paySetCur(c) { if (c !== "INR" && c !== "USD") return; pay.cur = c; try { window.sessionStorage.setItem(CUR_KEY, c); } catch { /* private mode: kept in this tab only */ } pay.loaded = false; pay.q = null; payRedraw(); payLoad(); }
+  function paySetCur(c) { if (c !== "INR" && c !== "USD") return; pay.cur = c; try { window.sessionStorage.setItem(CUR_KEY, c); } catch { /* storage refused: kept in this tab only */ } pay.loaded = false; pay.q = null; payRedraw(); payLoad(); }
   api.paySetCur = paySetCur; // price = what this screen showed: if the list moved, nothing is charged
   const payRedraw = () => { if (state.view === "steps" && state.open === 6) draw(); };
   async function payLoad() {
