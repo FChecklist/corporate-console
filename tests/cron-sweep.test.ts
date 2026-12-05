@@ -129,7 +129,8 @@ test("CC-6 sameToken: equal only for the identical string, whatever the lengths"
 test("CC-7 the cron Worker holds no console secret and no database, and drives the real route end to end", async () => {
   const src = readFileSync(new URL("../apps/cron/src/index.ts", import.meta.url), "utf8");
   const toml = readFileSync(new URL("../apps/cron/wrangler.toml", import.meta.url), "utf8");
-  for (const s of ["CONSOLE_SIGNING_KEY", "SESSION_PEPPER", "MNP_KEY", "MNP_SECRET", "MNP_WEBHOOK_SECRET", "functions/_lib", "env.DB"]) expect([s, src.includes(s)]).toEqual([s, false]);
+  for (const s of ["CONSOLE_SIGNING_KEY", "SESSION_PEPPER", "MNP_KEY", "MNP_SECRET", "MNP_WEBHOOK_SECRET", "env.DB"]) expect([s, src.includes(s)]).toEqual([s, false]);
+  expect(src).not.toMatch(/^import /m); // imports nothing from the console (no shared code, no settings)
   expect(toml).not.toContain("d1_databases");
   expect(toml).toContain("*/30 * * * *");
   const w = await world();
