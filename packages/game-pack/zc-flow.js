@@ -751,7 +751,7 @@
 
   /* ---- Step 6: Pay. The page asks the console; the console asks Moneypenny. This page never talks to a payment company. ---- */
   const CUR_KEY = "zf-paycur"; // the host's INR / US$ choice, kept for this browser session (and sent with every order)
-  const savedCur = () => { try { const c = sessionStorage.getItem(CUR_KEY); return c === "INR" || c === "USD" ? c : null; } catch { return null; } };
+  const savedCur = () => { try { const c = window.sessionStorage.getItem(CUR_KEY); return c === "INR" || c === "USD" ? c : null; } catch { return null; } };
   const pay = { cur: savedCur(), closed: false, q: null, loading: false, loaded: false, err: "", signIn: "", note: "", waiting: false, frame: null, link: "", busyBtn: "", timer: null };
   api.pay = pay;
   const payBase = () => consoleBase(G, location.search, location.hostname);
@@ -763,7 +763,7 @@
   }
   const payAsk = () => ({ game: G.payGame, eid: state.eid, item: payItem(who.upTo, state.raw), ...(pay.q && pay.q.price && pay.q.price.credits ? { price: pay.q.price.credits } : {}), ...(pay.cur || (pay.q && pay.q.currency) ? { currency: pay.cur || pay.q.currency } : {}) });
   /** The host switches INR / US$: remembered for the session, the figures are asked again in that currency. */
-  function paySetCur(c) { if (c !== "INR" && c !== "USD") return; pay.cur = c; try { sessionStorage.setItem(CUR_KEY, c); } catch { /* private mode: kept in this tab only */ } pay.loaded = false; pay.q = null; payRedraw(); payLoad(); }
+  function paySetCur(c) { if (c !== "INR" && c !== "USD") return; pay.cur = c; try { window.sessionStorage.setItem(CUR_KEY, c); } catch { /* private mode: kept in this tab only */ } pay.loaded = false; pay.q = null; payRedraw(); payLoad(); }
   api.paySetCur = paySetCur; // price = what this screen showed: if the list moved, nothing is charged
   const payRedraw = () => { if (state.view === "steps" && state.open === 6) draw(); };
   async function payLoad() {

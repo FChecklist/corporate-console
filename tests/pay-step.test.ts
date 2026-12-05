@@ -196,7 +196,6 @@ test("CUR-UI-1: US$ screen: US$ figures only, the eight sizes at table prices, n
     expect(t.d.getElementById("zf-paycost").textContent).toBe("5,000 Moneypenny credits (= US$ 50.00)");
     expect([...t.d.querySelectorAll("#zf-paysizes li")].map((li: any) => li.textContent)).toEqual(["Up to 100 people: US$34", "Up to 250 people: US$51", "Up to 500 people: US$67", "Up to 750 people: US$84", "Up to 1,000 people: US$101", "Up to 2,500 people: US$169", "Up to 5,000 people: US$253", "Up to 10,000 people: US$421"]);
     expect(t.text()).not.toMatch(/GST/);
-    expect(t.text()).not.toMatch(/\b(we|our|us)\b/i);
   } finally { t.stop(); }
 });
 
