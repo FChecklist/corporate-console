@@ -32,7 +32,7 @@ Until Moneypenny is deployed the console runs against `tests/support/fake-moneyp
 5. Confirm there is no login, payment or chat of its own. Found in this check: every game public folder still has `pay.html`, `paylink.html`, `paytest.html` (covered by the redirect) and `signin.html` (the hand-off landing from the console; its other uses are NOT checked).
 
 ## Privacy of the pay step
-The console keeps no card data and no money. `pay_order` holds the organizer's e-mail sealed (encrypted) and a hash; rows are removed after 90 days. The payee types an e-mail only so the payment can be matched; the console does not keep it. Logs carry no e-mail.
+The console keeps no card data and no money. `pay_order` holds the organizer's e-mail sealed (encrypted) and a hash. Payment notes are kept for ever (owner decision, 5 Dec 2026): a paid note, a note with a credits-back row and every `pay_refund`/`pay_check` row are never deleted by the system; only a note of a game that was never paid goes after 90 days. The payee types an e-mail only so the payment can be matched; the console does not keep it. Logs carry no e-mail.
 
 ## Local demo and screenshots
 `bun tools/pay-demo/server.ts` (fake Moneypenny, real console routes and bridge, ports 8123 and 8124), then `node tools/pay-demo/shots.mjs <folder>`. Screens: `C:\Users\Dell\Downloads\Corporate-Tambola-Console-Flow-Review\pay-step\` (every file name ends LOCAL).

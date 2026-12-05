@@ -112,8 +112,12 @@ cd apps/cron
 $W deploy
 $W secret put CONSOLE_SIGNING_KEY
 $W secret put SESSION_PEPPER
+$W secret put MNP_KEY      # 0.4.7: the credits-back check; the existing api_console Moneypenny key (BOSS pastes it from stdin at deploy)
+$W secret put MNP_SECRET   # its signing secret, same source; never written in this repo
 cd ../..
 ```
+
+0.4.7: before the console deploy run `migrations/0005_pay_refund.sql` (adds `pay_refund`, `pay_check`, two indexes on `pay_order`; nothing existing changes). The cron Worker runs the credits-back check every 30 minutes (`*/30 * * * *`).
 
 **2.9 First sign-in on a COPY with `TEST_MODE=1`**: in the Pages project settings add the plain variable `TEST_MODE` = `1`, sign in with `demo1@demo-test.invalid`, code `123456` (no e-mail is sent), then delete `TEST_MODE` again and sign in with a real address.
 

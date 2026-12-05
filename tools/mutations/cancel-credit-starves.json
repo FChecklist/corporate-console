@@ -1,0 +1,1 @@
+{"id": "cancel-credit-starves", "repo": ".", "file": "functions/_lib/cancel-credit.ts", "find": ") GROUP BY email_hash, game ORDER BY ck LIMIT ?", "replace": ") GROUP BY email_hash, game ORDER BY ck DESC LIMIT ?", "test": "tests/cancel-credit.test.ts", "note": "the pairs looked at most recently come first: older ones starve the rest"}

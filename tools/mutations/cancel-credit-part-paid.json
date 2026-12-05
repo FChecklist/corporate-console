@@ -1,0 +1,1 @@
+{"id": "cancel-credit-part-paid", "repo": ".", "file": "functions/_lib/cancel-credit.ts", "find": "const orderOpen = b.order != null && b.order.status !== \"paid\";", "replace": "const orderOpen = false;", "test": "tests/cancel-credit.test.ts", "note": "a game with a credit order still open (part paid) gets a refund"}

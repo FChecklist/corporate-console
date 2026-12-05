@@ -11,6 +11,8 @@ export default {
   async scheduled(e: { cron?: string }, env: Env) {
     const now = Date.now();
     if (!e?.cron || e.cron === DAILY_CRON) console.log(JSON.stringify({ purge: await purgeExpired(env, now) })); // counts only, no e-mail addresses
-    console.log(JSON.stringify({ cancelCredit: await returnCancelled(env, now, {}, { max: 100 }) })); // counts only
+    const r = await returnCancelled(env, now, {}, { max: 100 });
+    console.log(JSON.stringify({ cancelCredit: r })); // counts only
+    if (r.faults > 0) console.error(JSON.stringify({ payFault: "a game is on again after its credits came back", count: r.faults, see: "/stats/pay-faults" })); // loud, for the owner
   },
 };

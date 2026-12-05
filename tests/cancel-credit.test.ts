@@ -1,4 +1,4 @@
-// FALSIFIED BY: cancel-credit-no-refund-call, cancel-credit-twice, cancel-credit-after-start, cancel-credit-unpaid, cancel-credit-lost-when-down, cancel-credit-not-shown
+// FALSIFIED BY: cancel-credit-no-refund-call, cancel-credit-twice, cancel-credit-after-start, cancel-credit-unpaid, cancel-credit-lost-when-down, cancel-credit-not-shown, cancel-credit-starves, cancel-credit-no-recheck, cancel-credit-fault-silent, cancel-credit-orphan-due, cancel-credit-no-rate-limit, cancel-credit-part-paid
 // Owner ruling of 5 Dec 2026: a paid game cancelled BEFORE it starts gets its payment back as Moneypenny games credit (365 days, ending at the end of the 365th day).
 // The real console routes (pay-core.ts, cancel-credit.ts), the real bridge of a game behind a real port (fake-host), a fake Moneypenny (no money).
 import { test, expect } from "bun:test";
@@ -9,7 +9,8 @@ import { makeHost, seed } from "./support/fake-host";
 import { makeCtx } from "../packages/bridge/test-kit/kit.mjs";
 import { makeD1 } from "./support/d1-sqlite";
 import { makeFakeMoneypenny } from "./support/fake-moneypenny";
-import { handlePay } from "../functions/_lib/pay-core";
+import { handlePay, CREDITS_PER_HOUR } from "../functions/_lib/pay-core";
+import { handleStats } from "../functions/_lib/stats-core";
 import { returnCancelled, lazyReturnCancelled, cancelledBeforeStart, CANCEL_CREDIT_WORDS } from "../functions/_lib/cancel-credit";
 import { sealText, sha256hex, type Env } from "../functions/_lib/auth-core";
 
@@ -150,7 +151,7 @@ test("the game's card decides 'before start'; the pay step dark means nothing ru
   try {
     await w.payWait(); w.cancel("WAIT001");
     (w.env as any).PAY_VIA_MONEYPENNY = "0";
-    expect(await w.sweep()).toEqual({ looked: 0, returned: 0, due: 0, skipped: 0 });
+    expect(await w.sweep()).toEqual({ looked: 0, returned: 0, due: 0, skipped: 0, voided: 0, faults: 0 });
     expect(w.refundCalls()).toBe(0);
   } finally { w.stop(); }
 });
@@ -169,10 +170,148 @@ test("one sentence everywhere on this path: the owner's words, in Billing, the c
   const api = { listGames: async () => ({ rows: [], failed: [] }), billing: async () => ({ rows: [], credits: [], failed: [] }), payCredits: async () => ({ ok: true, returned: [{ game: "bingo", eid: "WAIT001", credits: 5000, returnedMs: 1 }], credit: { credits: 5000, usd: "50.00", inrMinor: 350000, expiresMs: Date.UTC(2027, 11, 5, 18, 29, 59) } }), byId: {} };
   await renderBilling(o as any, { api, names: { bingo: "Bingo" }, colors: {} });
   const li = o.querySelector("#bill-mnp-credit")!;
-  expect(li.textContent).toContain("Moneypenny games credit");
+  expect(li.textContent).toContain("Your Moneypenny games credit"); // the whole Moneypenny games credit, labelled as such (audit 047-A L5)
   expect(li.textContent).toContain("₹3,500");
   expect(li.textContent).toContain("Valid until 5 Dec 2027");
   expect(li.textContent).toContain("Came back from 1 cancelled game");
   expect(o.textContent!.split(OWNER).length - 1).toBe(1);
   expect(o.textContent).not.toMatch(/\bRs\b|\bfree\b/i);
+});
+
+// ---- audit 047-A, fix round 1 ----
+const older = (w: any, n: number, sub: (i: number) => string) => { for (let i = 0; i < n; i++) w.raw.query("INSERT INTO pay_order(order_ref,email_hash,email_sealed,game,eid,item,state,created_ms) VALUES(?,?,?,?,?,?,?,?)").run(`GAME-bingo-OLD${String(i).padStart(4, "0")}`, sub(i), "x", "bingo", `OLD${String(i).padStart(4, "0")}`, "100", "told", w.h.clock.ms - 10 * 86400_000 - i); };
+
+test("H1: 120 older paid notes (same organizer) do not hide a newer cancellation: cron and Billing return it", async () => {
+  const w = await world();
+  try {
+    older(w, 120, () => w.alice.sub);
+    await w.payWait(); w.cancel("WAIT001");
+    for (let k = 0; k < 5; k++) { await returnCancelled(w.env, w.h.clock.ms, { mnp: w.fake.mnp, fetch }, { max: 100 }); w.h.clock.ms += 30 * 60_000; }
+    await w.call("POST", "/pay/credits", {});
+    expect(w.fake.state.refunds.length).toBe(1);
+    expect(w.fake.accounts.get(w.alice.email.toLowerCase())).toBe(5000);
+  } finally { w.stop(); }
+});
+
+test("H1: 150 other organizers' notes looked at in turn: the newer cancellation is returned within two cron runs, and every note gets its turn", async () => {
+  const w = await world();
+  try {
+    older(w, 150, (i) => "f".repeat(60) + String(i).padStart(4, "0"));
+    await w.payWait(); w.cancel("WAIT001");
+    for (let k = 0; k < 2; k++) { await returnCancelled(w.env, w.h.clock.ms, { mnp: w.fake.mnp, fetch }, { max: 100 }); w.h.clock.ms += 30 * 60_000; }
+    expect(w.fake.state.refunds.length).toBe(1);
+    expect((w.raw.query("SELECT COUNT(*) n FROM pay_check").get() as any).n).toBe(151); // every note was looked at
+  } finally { w.stop(); }
+});
+
+test("H2/M1: a game moved to a new date before the refund call gets nothing (card read again; the 'due' row is parked as void)", async () => {
+  const w = await world();
+  try {
+    await w.payWait(); w.cancel("WAIT001");
+    w.fake.state.refundFails = 1;
+    await w.sweep(); // row 'due'
+    w.h.raw.run("UPDATE engagement SET status='ready' WHERE id='WAIT001'"); // moved to a new date: on again, still paid
+    w.h.clock.ms += 5 * 60_000;
+    await w.sweep();
+    expect(w.fake.state.refunds.length).toBe(0);
+    expect((w.raw.query("SELECT state FROM pay_refund").get() as any).state).toBe("void");
+    // the card changes between the first look and the call: still nothing
+    w.cancel("WAIT001");
+    const list = w.h.adapter.listGames; let n = 0;
+    w.h.adapter.listGames = async (e: any, a: any) => { const r = await list(e, a); if (n++ >= 1) for (const g of r.games) if (g.eid === "WAIT001") g.status = "ready"; return r; };
+    w.h.clock.ms += 5 * 60_000;
+    await w.sweep();
+    expect(w.fake.state.refunds.length).toBe(0);
+    expect((w.raw.query("SELECT state FROM pay_refund").get() as any).state).toBe("void");
+    // cancelled again for real: now it comes back, once
+    w.h.adapter.listGames = list;
+    w.h.clock.ms += 5 * 60_000;
+    await w.sweep();
+    expect(w.fake.state.refunds.length).toBe(1);
+  } finally { w.stop(); }
+});
+
+test("H2: a game back on AFTER its credits came back is a fault row the owner sees (GET /stats/pay-faults), and the cron says it loudly", async () => {
+  const w = await world();
+  try {
+    await w.payWait(); w.cancel("WAIT001");
+    await w.sweep();
+    w.h.raw.run("UPDATE engagement SET status='ready' WHERE id='WAIT001'");
+    w.h.clock.ms += 60 * 60_000;
+    const r = await w.sweep();
+    expect(r.faults).toBe(1);
+    expect((w.raw.query("SELECT state, fault_ms FROM pay_refund").get() as any)).toEqual({ state: "reopened_after_return", fault_ms: w.h.clock.ms });
+    expect((await w.sweep()).faults).toBe(0); // recorded once
+    expect(w.fake.state.refunds.length).toBe(1);
+    (w.env as any).STATS_OWNER_KEY = "owner-key-for-test";
+    const no = await handleStats(new Request("https://console.test/stats/pay-faults"), w.env, w.h.clock.ms);
+    expect(no.status).toBe(401);
+    const f = await (await handleStats(new Request("https://console.test/stats/pay-faults", { headers: { "x-owner-key": "owner-key-for-test" } }), w.env, w.h.clock.ms)).json() as any;
+    expect(f.faults).toEqual([expect.objectContaining({ game: "bingo", eid: "WAIT001", credits: 5000 })]);
+    expect(JSON.stringify(f)).not.toContain(w.alice.email);
+    expect(readFileSync(new URL("../apps/cron/src/index.ts", import.meta.url), "utf8")).toMatch(/r\.faults > 0\) console\.error/);
+  } finally { w.stop(); }
+});
+
+test("L1: a 'due' row whose note is gone is still tried again and returned", async () => {
+  const w = await world();
+  try {
+    await w.payWait(); w.cancel("WAIT001");
+    w.fake.state.refundFails = 1;
+    await w.sweep();
+    w.raw.run("DELETE FROM pay_order");
+    w.h.clock.ms += 2 * 86400_000;
+    await w.sweep();
+    expect(w.fake.state.refunds.length).toBe(1);
+    expect((w.raw.query("SELECT state FROM pay_refund").get() as any).state).toBe("returned");
+  } finally { w.stop(); }
+});
+
+test("L5: Billing's credit look is limited per person per hour, like the other pay routes", async () => {
+  const w = await world();
+  try {
+    for (let i = 0; i < CREDITS_PER_HOUR; i++) expect((await w.call("POST", "/pay/credits", {})).status).toBe(200);
+    const r = await w.call("POST", "/pay/credits", {});
+    expect([r.status, r.json.error]).toEqual([429, "slow"]);
+  } finally { w.stop(); }
+});
+
+// ---- owner rulings 5 Dec 2026: "no refund applicable if payment not done"; 365 days from the cancellation, only for a complete payment ----
+test("part paid or not paid: nothing comes back (a credit order still open, or Moneypenny not saying 'paid' with both flags)", async () => {
+  const w = await world();
+  try {
+    // part paid: 2,000 of 5,000 credits on the account, a credit order opened for the rest and never paid; then cancelled
+    w.fake.give(w.alice.email, 2000);
+    const b = await w.call("POST", "/pay/buy", ASK);
+    expect(b.json.ok).toBe(true);
+    w.cancel("WAIT001");
+    await w.sweep();
+    expect(w.refundCalls()).toBe(0);
+    // a Moneypenny answer that says paid while a credit order of the game is still open: not a complete payment, nothing
+    const g = w.fake.games.get("WAIT001")!; g.status = "paid";
+    w.h.clock.ms += 60 * 60_000;
+    await w.sweep();
+    expect(w.refundCalls()).toBe(0);
+    expect(w.fake.state.refunds).toEqual([]);
+    // the open order is paid: now the payment is complete, and it comes back once
+    w.fake.orders.get(g.orderId!)!.status = "paid";
+    w.h.clock.ms += 60 * 60_000;
+    await w.sweep();
+    expect(w.fake.state.refunds.length).toBe(1);
+  } finally { w.stop(); }
+});
+
+test("the valid-until date is Moneypenny's own: kept from its refund answer and shown as it gave it, never worked out by the console", async () => {
+  const w = await world();
+  try {
+    await w.payWait(); w.cancel("WAIT001");
+    const until = Date.UTC(2027, 11, 5, 18, 29, 59, 999); // Moneypenny: the end of the 365th day (IST) from the return
+    w.fake.state.returnExpiry = until;
+    await w.sweep();
+    expect((w.raw.query("SELECT expires_ms FROM pay_refund").get() as any).expires_ms).toBe(until);
+    const c = await w.call("POST", "/pay/credits", {});
+    expect(c.json.returned[0].validUntilMs).toBe(until);
+    expect(c.json.credit.expiresMs).toBe(w.fake.state.nextExpiry); // the account's date as Moneypenny's balance says it
+    expect(readFileSync(new URL("../functions/_lib/cancel-credit.ts", import.meta.url), "utf8")).not.toMatch(/365\s*\*\s*(DAY|86400)/); // no date is computed here
+  } finally { w.stop(); }
 });

@@ -14,7 +14,7 @@ export function makeFakeMoneypenny(o: { packs?: number[]; catalogue?: Array<{ pr
   const links = new Map<string, string>(); // token -> game ref
   const packs = o.packs ?? [1000, 2000, 3000, 5000, 10000];
   const catalogue = o.catalogue ?? [{ product: "tambola", item: "100", credits: 3400 }, { product: "tambola", item: "250", credits: 5000 }, { product: "bingo", item: "100", credits: 3400 }, { product: "bingo", item: "250", credits: 5000 }, { product: "luckydraw", item: "100", credits: 2000 }];
-  const state = { down: false, calls: [] as string[], bodies: [] as any[], badSignature: false, refundFails: 0, refunds: [] as Array<{ hold_id: string; returned: number }>, nextExpiry: Date.UTC(2027, 11, 5, 18, 29, 59) };
+  const state = { down: false, calls: [] as string[], bodies: [] as any[], badSignature: false, refundFails: 0, refunds: [] as Array<{ hold_id: string; returned: number }>, nextExpiry: Date.UTC(2027, 11, 5, 18, 29, 59), returnExpiry: null as number | null };
   const returned = new Set<string>(); // hold ids whose credits came back (Moneypenny's hold.refunded_credits)
   const answered = new Map<string, any>(); // the idempotency of Moneypenny: the same request body gets the first answer again
   const ok = (body: any = {}, status = 200) => ({ status, body: { ok: true, ...body } });
@@ -90,7 +90,7 @@ export function makeFakeMoneypenny(o: { packs?: number[]; catalogue?: Array<{ pr
         if (!g || g.status !== "paid") return bad(409, "hold_not_captured");
         if (returned.has(b.hold_id)) return bad(409, "nothing_to_return");
         returned.add(b.hold_id); accounts.set(g.email, (accounts.get(g.email) ?? 0) + g.credits); state.refunds.push({ hold_id: b.hold_id, returned: g.credits });
-        const r = ok({ returned_credits: g.credits, money_due_minor: 0 }); answered.set(key, r); return r;
+        const r = ok({ returned_credits: g.credits, money_due_minor: 0, ...(state.returnExpiry != null ? { expires_at: state.returnExpiry } : {}) }); answered.set(key, r); return r;
       }
       if (p === "/v1/game_pay/start") {
         const cost = price(b.product, b.item); if (cost === undefined) return bad(404, "no_item");

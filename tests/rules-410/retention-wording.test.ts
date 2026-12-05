@@ -35,7 +35,7 @@ test("R10 payment notes: a PAID note and every credits-back row are kept for eve
   const migs = readdirSync(join(root, "migrations")).filter((f) => f.endsWith(".sql")).sort().map((f) => "migrations/" + f);
   for (const prefix of ["", "con_"]) {
     const { db, raw } = makeD1(migs);
-    if (prefix) for (const t of ["pay_order", "pay_refund"]) raw.exec(`ALTER TABLE ${t} RENAME TO ${prefix}${t}`);
+    if (prefix) for (const t of ["pay_order", "pay_refund", "pay_check"]) raw.exec(`ALTER TABLE ${t} RENAME TO ${prefix}${t}`);
     const now = Date.UTC(2036, 11, 5);
     const note = (ref: string, state: string, ageDays: number) => raw.query(`INSERT INTO ${prefix}pay_order(order_ref,email_hash,email_sealed,game,eid,item,state,created_ms) VALUES(?,?,?,?,?,?,?,?)`).run(ref, "h", "s", "bingo", ref.slice(-7), "250", state, now - ageDays * DAY_MS);
     note("GAME-bingo-PAIDOLD", "told", 3650);       // paid ten years ago

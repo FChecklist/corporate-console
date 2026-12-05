@@ -1,0 +1,1 @@
+{"id": "cancel-credit-no-recheck", "repo": ".", "file": "functions/_lib/cancel-credit.ts", "find": "  if (!cancelledBeforeStart(fresh.find((c) => c && c.eid === row.eid && c.role === \"organizer\"))) {", "replace": "  if (false) {", "test": "tests/cancel-credit.test.ts", "note": "the card is not read again before the refund call"}

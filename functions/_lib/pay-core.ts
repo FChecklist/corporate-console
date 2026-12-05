@@ -25,6 +25,8 @@ export interface PayDeps { mnp?: Mnp; fetch?: typeof fetch; assets?: (path: stri
 export const GAME_NAMES: Record<string, string> = { tambola: "Corporate Housie (Tambola)", bingo: "Corporate Bingo", tictactoe: "Corporate Tic Tac Toe", snakesladders: "Corporate Snakes and Ladders", luckbychance: "Corporate Luck by Chance", luckydraw: "Corporate Lucky Draw" };
 /** limits per hour: the payee page looks (info) at most about every 20 s, so a tab left open for an hour needs 180 looks; starting and confirming are far rarer */
 export const PAYEE_INFO_PER_HOUR = 400, PAYEE_ACTIONS_PER_HOUR = 60, PAYEE_STARTS_PER_HOUR = 12;
+/** Billing's credit look (POST /pay/credits) per signed-in person per hour: each one may read the games and ask Moneypenny */
+export const CREDITS_PER_HOUR = 30;
 const EID = /^[A-Za-z0-9_-]{4,40}$/, ITEM = /^[A-Za-z0-9_.-]{1,40}$/, TOKEN = /^[A-Za-z0-9_-]{20,80}$/;
 
 const json = (status: number, body: unknown, extra: Record<string, string> = {}) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...extra } });
@@ -131,6 +133,7 @@ export async function tellGamePaid(env: Env, doFetch: typeof fetch, now: number,
  *  Only a note of a game that was never paid (a pay step started and left) goes, RETENTION.unpaidPayNoteDays after it was made. */
 export async function purgeOld(env: Env, now: number) {
   await tables(env).prepare("DELETE FROM pay_order WHERE created_ms<? AND state<>'told' AND NOT EXISTS (SELECT 1 FROM pay_refund r WHERE r.order_ref=pay_order.order_ref)").bind(now - RETENTION.unpaidPayNoteDays * DAY_MS).run();
+  await tables(env).prepare("DELETE FROM pay_check WHERE checked_ms<? AND NOT EXISTS (SELECT 1 FROM pay_order o WHERE o.order_ref=pay_check.order_ref) AND NOT EXISTS (SELECT 1 FROM pay_refund r WHERE r.order_ref=pay_check.order_ref)").bind(now - RETENTION.unpaidPayNoteDays * DAY_MS).run(); // the turn mark of a note that is gone
 }
 
 /** The console's own note of a game being paid for: who (sealed e-mail), which game, and whether the game has been told. */
@@ -295,6 +298,7 @@ export async function handlePay(req: Request, env: Env, now: number, deps: PayDe
     }
 
     if (req.method === "POST" && path === "/pay/credits") { // a paid game cancelled before its start: its payment comes back as Moneypenny games credit (owner ruling, 5 Dec 2026)
+      if (!(await bump(env, "pay:credits:" + me.emailHash, CREDITS_PER_HOUR, now)).ok) return reply(fail(429, "slow", MSG.slow));
       await returnCancelled(env, now, { mnp, fetch: doFetch }, { emailHash: me.emailHash, max: 20 });
       return reply(json(200, { ok: true, ...(await creditView(env, mnp, me.emailHash, me.email)) }));
     }

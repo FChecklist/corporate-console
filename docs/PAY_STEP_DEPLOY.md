@@ -9,7 +9,8 @@ Owner approval (20 Nov 2026, "Approve all"): deploy of the console pay step AND 
 4. Moneypenny's game-pay routes are deployed (branch `claude/game-pay-chain-085185`, commit ea2469c or later) and the console address is in IT Services' allowed sites (owner-approved; deployed through IT Services' own deploy, `docs/GO_LIVE_RUNBOOK.md` step 1).
 
 ## Deploy (one step, the rest is the existing recipe in `docs/RELEASE_RECIPE.md`)
-1. Database: `wrangler d1 execute <console database> --remote --file=migrations/0004_game_pay.sql` (adds `pay_order`; nothing existing is changed).
+1. Database: `wrangler d1 execute <console database> --remote --file=migrations/0004_game_pay.sql` (adds `pay_order`; nothing existing is changed). From 0.4.7 also `--file=migrations/0005_pay_refund.sql` (adds `pay_refund` and `pay_check`; nothing existing is changed), BEFORE the code deploy.
+   0.4.7 cron Worker secrets: `MNP_KEY`, `MNP_SECRET` from the existing `api_console` Moneypenny key (set by BOSS at deploy, from stdin; never written here). Go-live gate: no game switches `PAY_VIA_CONSOLE` on until it refuses to reopen a console-paid cancelled game.
 2. Secrets in the Pages project (names in `config/SECRETS_NAMES.md`): `MNP_URL`, `MNP_KEY`, `MNP_SECRET`, `MNP_WEBHOOK_SECRET`; optional setting `PAYFRAME_ORIGIN` (default the IT Services pages address; keep it equal to `payframeOrigins` in `config/games.json`). Register `https://console.corporatetambola.com/pay/event` as the endpoint for Moneypenny's `game.paid` notice. **Do not set `PAY_VIA_MONEYPENNY` yet**: every `/pay/*` route answers "not open yet" until it is `1`.
 3. `node tools/deploy/stamp-release.mjs`, commit `releases.json` last, `node build.mjs --env live`, `node tools/deploy/check-dist.mjs --deploy`, then
    `wrangler pages deploy dist --project-name corporate-console --branch main --commit-dirty=true`.
