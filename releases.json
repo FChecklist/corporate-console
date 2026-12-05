@@ -1,5 +1,11 @@
 [
  {
+  "version": "0.4.9",
+  "releasedAt": "2026-12-06T00:00:00.000Z",
+  "note": "INR and US$ on the pay step (owner decisions 6 Dec 2026). The console picks the default currency from the visitor's country (request.cf.country, else CF-IPCountry: IN = INR, any other = USD, unknown = INR); the host can switch INR / US$ on the pay screen, the choice is kept for the browser session and sent with every order; /pay/quote returns currency, currencyDefault and the eight sizes at the exact table figures (housie TB.PACKS, PRICE_TABLE in pay-core.ts); /pay/pay and /pay/buy send that currency to Moneypenny instead of the fixed INR; anything other than INR or USD is refused with 400 and Moneypenny is not asked. No GST line on the US$ screen. Needs Moneypenny 0.5.0 and IT Services 0.3.0 for a US$ order to reach Razorpay. Not deployed.",
+  "userNote": "Prices now show in rupees in India and in dollars everywhere else. You can switch between the two on the pay screen, and the screen remembers your choice."
+ },
+ {
   "version": "0.4.8",
   "releasedAt": "2026-12-05T19:34:52.435Z",
   "note": "console 0.4.8 (CON-CRON-1, not deployed): the scheduled credits-back check runs inside the console. New route POST /cron/sweep runs the already-audited returnCancelled (and on the 00:00 IST run purgeExpired + purgeOld) with the console's own settings. It is shut (503) until CRON_SWEEP_TOKEN (at least 32 characters) is set on the Pages project; a wrong or missing Bearer token gets 401 before anything runs; at most 6 accepted calls an hour (429). The cron Worker apps/cron (corporate-console-cron) now holds NO console key and NO database: only CRON_SWEEP_TOKEN, and it POSTs CONSOLE_ORIGIN/cron/sweep. Deploy order: one token piped to both (never printed), deploy Pages, then the Worker.",

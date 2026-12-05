@@ -231,12 +231,16 @@
   };
   const fmtN = (n) => Number(n).toLocaleString("en-US");
   const fmtInr = (minor) => { const r = Number(minor) / 100; return "₹" + r.toLocaleString("en-IN", { minimumFractionDigits: r % 1 ? 2 : 0, maximumFractionDigits: 2 }); };
-  const worthText = (w) => "(= US$ " + w.usd + " / " + fmtInr(w.inrMinor) + ")";
-  const creditsText = (w, label) => fmtN(w.credits) + " " + (label || "Moneypenny") + " credits " + worthText(w);
+  const fmtUsd = (minor) => { const r = Number(minor) / 100; return "US$" + r.toLocaleString("en-US", { minimumFractionDigits: r % 1 ? 2 : 0, maximumFractionDigits: 2 }); };
+  /** Money in the currency the host picked (owner decision 6 Dec 2026: INR in India, US$ elsewhere, switchable). No currency given = both, as before. */
+  const moneyText = (cur, minor) => (cur === "USD" ? fmtUsd(minor) : fmtInr(minor));
+  const worthText = (w, cur) => (cur === "USD" ? "(= US$ " + w.usd + ")" : cur === "INR" ? "(= " + fmtInr(w.inrMinor) + ")" : "(= US$ " + w.usd + " / " + fmtInr(w.inrMinor) + ")");
+  const creditsText = (w, label, cur) => fmtN(w.credits) + " " + (label || "Moneypenny") + " credits " + worthText(w, cur);
   /** The lines of the pay screen from the console's quote ({price, balance, short, enough, label}). The first button is 'Pay with your credits' when the credits already cover the game. */
   function payLines(q) {
-    const out = { cost: "Cost of this game: " + creditsText(q.price, q.label), have: "Your existing credits: " + creditsText(q.balance, q.label), need: "", primary: q.enough ? "Pay with your credits" : "Buy now" };
-    if (!q.enough) out.need = "You only need to buy " + fmtN(q.short.credits) + " credits " + worthText(q.short) + " to start the game";
+    const cur = q.currency;
+    const out = { cost: "Cost of this game: " + creditsText(q.price, q.label, cur), have: "Your existing credits: " + creditsText(q.balance, q.label, cur), need: "", primary: q.enough ? "Pay with your credits" : "Buy now" };
+    if (!q.enough) out.need = "You only need to buy " + fmtN(q.short.credits) + " credits " + worthText(q.short, cur) + " to start the game";
     return out;
   }
   /** The console's address for the pay step: the real one, or (only on this computer) the ?console= address of a local test. */
@@ -555,7 +559,7 @@
     if (G.tickets.length > 1) box.append(tx);
     box.append(el("label", { for: "zf-cur", text: "Currency for “Worth up to” (it stays for every prize)" }));
     const cs = el("select", { id: "zf-cur", onchange: (e) => { prizes.cur = e.target.value; draw(); } });
-    for (const c of CURRENCIES) cs.append(el("option", { value: c[0], ...(prizes.cur === c[0] ? { selected: "" } : {}) }, c[1].trim() + " " + c[0]));
+    for (const c of CURRENCIES) cs.append(el("option", { value: c[0], ...(prizes.cur === c[0] ? { selected: "" } : {}) }, (c[0] === "USD" ? "US$" : c[1].trim() + " " + c[0])));
     box.append(cs);
     const rowFor = (key, title, how, h, extra, maxN) => {
       const row = el("div", { class: "zf-prize" + (h.on ? " on" : ""), "data-house": key });
@@ -746,7 +750,9 @@
   };
 
   /* ---- Step 6: Pay. The page asks the console; the console asks Moneypenny. This page never talks to a payment company. ---- */
-  const pay = { closed: false, q: null, loading: false, loaded: false, err: "", signIn: "", note: "", waiting: false, frame: null, link: "", busyBtn: "", timer: null };
+  const CUR_KEY = "zf-paycur"; // the host's INR / US$ choice, kept for this browser session (and sent with every order)
+  const savedCur = () => { try { const c = window.sessionStorage.getItem(CUR_KEY); return c === "INR" || c === "USD" ? c : null; } catch { return null; } };
+  const pay = { cur: savedCur(), closed: false, q: null, loading: false, loaded: false, err: "", signIn: "", note: "", waiting: false, frame: null, link: "", busyBtn: "", timer: null };
   api.pay = pay;
   const payBase = () => consoleBase(G, location.search, location.hostname);
   async function payCall(method, path, body) {
@@ -755,13 +761,16 @@
       return { status: r.status, j: (await r.json().catch(() => ({}))) || {} };
     } catch { return { status: 503, j: { ok: false, error: "busy", message: PAY.busy } }; }
   }
-  const payAsk = () => ({ game: G.payGame, eid: state.eid, item: payItem(who.upTo, state.raw), ...(pay.q && pay.q.price && pay.q.price.credits ? { price: pay.q.price.credits } : {}) }); // price = what this screen showed: if the list moved, nothing is charged
+  const payAsk = () => ({ game: G.payGame, eid: state.eid, item: payItem(who.upTo, state.raw), ...(pay.q && pay.q.price && pay.q.price.credits ? { price: pay.q.price.credits } : {}), ...(pay.cur || (pay.q && pay.q.currency) ? { currency: pay.cur || pay.q.currency } : {}) });
+  /** The host switches INR / US$: remembered for the session, the figures are asked again in that currency. */
+  function paySetCur(c) { if (c !== "INR" && c !== "USD") return; pay.cur = c; try { window.sessionStorage.setItem(CUR_KEY, c); } catch { /* storage refused: kept in this tab only */ } pay.loaded = false; pay.q = null; payRedraw(); payLoad(); }
+  api.paySetCur = paySetCur; // price = what this screen showed: if the list moved, nothing is charged
   const payRedraw = () => { if (state.view === "steps" && state.open === 6) draw(); };
   async function payLoad() {
     if (pay.loading) return;
     pay.loading = true; pay.err = ""; pay.signIn = "";
     const a = payAsk();
-    const r = await payCall("GET", "/pay/quote?game=" + encodeURIComponent(a.game) + "&eid=" + encodeURIComponent(a.eid) + "&item=" + encodeURIComponent(a.item));
+    const r = await payCall("GET", "/pay/quote?game=" + encodeURIComponent(a.game) + "&eid=" + encodeURIComponent(a.eid) + "&item=" + encodeURIComponent(a.item) + (pay.cur ? "&currency=" + pay.cur : ""));
     pay.loading = false; pay.loaded = true;
     pay.closed = r.j && r.j.error === "not_open"; // the console has not opened paying yet: the game's own pay link stays
     if (r.status === 200 && r.j.ok) { pay.q = r.j; if (r.j.paid) return payPaid(); if (r.j.waiting && !pay.waiting) payWatch(); } else { pay.q = null; pay.err = r.j.message || PAY.busy; pay.signIn = r.status === 401 ? (r.j.signIn || payBase()) : ""; }
@@ -851,6 +860,17 @@
     const L = payLines(pay.q);
     box.append(el("dl", { class: "zf-read", id: "zf-payfigures" }, el("dt", { text: "Cost of this game" }), el("dd", { id: "zf-paycost", text: L.cost.replace("Cost of this game: ", "") }), el("dt", { text: "Your existing credits" }), el("dd", { id: "zf-payhave", text: L.have.replace("Your existing credits: ", "") })));
     if (L.need) box.append(el("p", { class: "zf-lead", id: "zf-payneed", text: L.need }));
+    if (pay.q.currency) {
+      const cur = pay.q.currency;
+      const sw = el("p", { class: "zf-btnrow", id: "zf-paycur", role: "group", "aria-label": "Currency" }, el("span", { class: "zf-small", text: "Prices in: " }));
+      for (const [c, label] of [["INR", "₹ INR"], ["USD", "US$"]]) sw.append(el("button", { type: "button", class: c === cur ? "zf-go" : "zf-add", id: "zf-cur-" + c.toLowerCase(), "aria-pressed": c === cur ? "true" : "false", onclick: () => paySetCur(c) }, label), " ");
+      box.append(sw);
+      if (Array.isArray(pay.q.sizes)) {
+        const ul = el("ul", { class: "zf-small", id: "zf-paysizes" });
+        for (const z of pay.q.sizes) ul.append(el("li", { text: "Up to " + fmtN(z.games) + " people: " + moneyText(cur, z.amountMinor) }));
+        box.append(el("p", { class: "zf-small", text: "Price per game, by size:" }), ul);
+      }
+    }
     const row = el("p", { class: "zf-btnrow" });
     const dis = pay.busyBtn || pay.waiting ? { disabled: "" } : {};
     if (pay.q.enough) row.append(el("button", { type: "button", class: "zf-go", id: "zf-payprimary", ...dis, onclick: () => payClick("pay") }, L.primary));
