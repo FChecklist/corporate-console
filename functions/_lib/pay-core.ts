@@ -16,6 +16,7 @@ import { sessionOf, unsealText, sealText, sha256hex, bump, type Env } from "./au
 import { tables } from "./tables";
 import { signAssertion, b64uEncode, type Payload } from "../../packages/bridge/src/assertion";
 import { returnCancelled, creditView } from "./cancel-credit";
+import { RETENTION, DAY_MS } from "./retention";
 
 export type Mnp = { get(path: string): Promise<{ status: number; body: any }>; post(path: string, body: unknown, o?: { fresh?: boolean }): Promise<{ status: number; body: any }> };
 export interface PayDeps { mnp?: Mnp; fetch?: typeof fetch; assets?: (path: string) => Promise<Response> }
@@ -126,9 +127,10 @@ export async function tellGamePaid(env: Env, doFetch: typeof fetch, now: number,
   throw new Error("game_unclear_" + r.status);
 }
 
-async function purgeOld(env: Env, now: number) {
-  // an unpaid note goes after 90 days; a note of a game that WAS paid ('told') stays 400 days, so a paid game booked months ahead and cancelled before its start still gets its credits back (cancel-credit.ts)
-  await tables(env).prepare("DELETE FROM pay_order WHERE created_ms<? AND (state<>'told' OR created_ms<?)").bind(now - 90 * 86400_000, now - 400 * 86400_000).run();
+/** Payment notes are kept for ever (owner decision, 5 Dec 2026): a note of a PAID game ('told') is never deleted, nor one that has a credits-back row (pay_refund, itself never deleted).
+ *  Only a note of a game that was never paid (a pay step started and left) goes, RETENTION.unpaidPayNoteDays after it was made. */
+export async function purgeOld(env: Env, now: number) {
+  await tables(env).prepare("DELETE FROM pay_order WHERE created_ms<? AND state<>'told' AND NOT EXISTS (SELECT 1 FROM pay_refund r WHERE r.order_ref=pay_order.order_ref)").bind(now - RETENTION.unpaidPayNoteDays * DAY_MS).run();
 }
 
 /** The console's own note of a game being paid for: who (sealed e-mail), which game, and whether the game has been told. */

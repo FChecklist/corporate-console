@@ -33,7 +33,7 @@ test("CHANGELOG.md, docs/KNOWLEDGE.md, CONSOLE_DECISIONS.md and SUITE_RULES.md c
   expect(at).toBeLessThan(c.indexOf("## 0.4.6 "));
   const entry = c.slice(at, c.indexOf("## 0.4.6 "));
   expect(entry.slice(0, entry.indexOf("\n"))).toContain("not deployed");
-  for (const g of ["(1)", "(2)", "(3)", "(4)", "(5)", "(6)", S, "0005_pay_refund.sql", "/v1/refund", "IT Services by Rajat Agarwal -> Razorpay"]) expect([g, entry.includes(g)]).toEqual([g, true]);
+  for (const g of ["(1)", "(2)", "(3)", "(4)", "(5)", "(6)", S, "0005_pay_refund.sql", "/v1/refund", "IT Services by Rajat Agarwal -> Razorpay", "payment notes are kept for ever"]) expect([g, entry.includes(g)]).toEqual([g, true]);
   const k = read("docs/KNOWLEDGE.md");
   expect(k).toContain("## 2k. What 0.4.7 added");
   expect(k).toContain("for version 0.4.7,");

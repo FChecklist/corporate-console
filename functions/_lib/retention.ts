@@ -17,6 +17,10 @@ export const RETENTION = Object.freeze({
   organizerHostEmails: "for invoices",
   /** tax records (invoices, payment ledger) are never deleted by the system */
   taxRecords: "never deleted by the system",
+  /** the console's payment notes (owner decision 5 Dec 2026, "for ever"): a note of a PAID game (pay_order state 'told') and every credits-back row (pay_refund) are never deleted by the system.
+   *  A note of a game that was never paid (a pay step started and left) keeps its old rule: deleted 90 days after it was made. */
+  paidPayNotes: "kept for ever",
+  unpaidPayNoteDays: 90,
   /** a saved people list does not exist anywhere */
   savedPeopleList: false,
   /** the end-of-game PDF is not stored. Only a report whose e-mail bounced is held, encrypted, apart from game data: resend after 24 h, 36 h, 72 h, gone by about 96 h. */

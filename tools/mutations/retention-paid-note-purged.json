@@ -1,0 +1,1 @@
+{"id": "retention-paid-note-purged", "repo": ".", "file": "functions/_lib/pay-core.ts", "find": "WHERE created_ms<? AND state<>'told' AND NOT EXISTS", "replace": "WHERE created_ms<? AND NOT EXISTS", "test": "tests/rules-410/retention-wording.test.ts", "note": "a purge deletes the note of a PAID game (owner: payment notes are kept for ever)"}
