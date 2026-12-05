@@ -1,7 +1,7 @@
 [
  {
   "version": "0.4.8",
-  "releasedAt": "2026-12-06T12:00:00.000Z",
+  "releasedAt": "2026-12-05T19:34:52.435Z",
   "note": "console 0.4.8 (CON-CRON-1, not deployed): the scheduled credits-back check runs inside the console. New route POST /cron/sweep runs the already-audited returnCancelled (and on the 00:00 IST run purgeExpired + purgeOld) with the console's own settings. It is shut (503) until CRON_SWEEP_TOKEN (at least 32 characters) is set on the Pages project; a wrong or missing Bearer token gets 401 before anything runs; at most 6 accepted calls an hour (429). The cron Worker apps/cron (corporate-console-cron) now holds NO console key and NO database: only CRON_SWEEP_TOKEN, and it POSTs CONSOLE_ORIGIN/cron/sweep. Deploy order: one token piped to both (never printed), deploy Pages, then the Worker.",
   "userNote": "When you cancel a paid game before it starts, your Moneypenny Credits now come back on time even when nobody has the console open."
  },
