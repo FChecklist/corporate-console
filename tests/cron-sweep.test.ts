@@ -147,3 +147,25 @@ test("CC-7 the cron Worker holds no console secret and no database, and drives t
     expect(w.refundCalls()).toBe(1);
   } finally { w.stop(); }
 });
+
+test("CC-8 a game already 'returned' is skipped by the sweep itself: no second Moneypenny call, no new claim, and a reopen is a fault", async () => {
+  const w = await world();
+  try {
+    await w.payWait(); w.cancel("WAIT001");
+    expect((await (await w.hit()).json() as any).cancelCredit.returned).toBe(1);
+    const calls = w.fake.state.calls.length;
+    // make its note due again at once, so the sweep must look at the 'returned' row (not just skip it by time)
+    w.h.clock.ms += 60 * 60_000; w.raw.run("UPDATE pay_check SET next_ms=?", [w.h.clock.ms]);
+    const b = await (await w.hit()).json() as any;
+    expect([b.cancelCredit.returned, b.cancelCredit.due, b.cancelCredit.faults]).toEqual([0, 0, 0]); // the 'returned' branch, not the claim, decided it
+    expect(w.fake.state.calls.length).toBe(calls); // no Moneypenny call of any kind
+    expect(w.raw.query("SELECT state, next_ms > ? AS later FROM pay_refund").all(w.h.clock.ms + 60 * 60_000)).toEqual([{ state: "returned", later: 1 }]);
+    // the game is on again after its credits came back: recorded as a fault, still no call
+    w.h.raw.run("UPDATE engagement SET status='scheduled' WHERE id='WAIT001'");
+    w.h.clock.ms += 60 * 60_000; w.raw.run("UPDATE pay_check SET next_ms=?", [w.h.clock.ms]);
+    const c = await (await w.hit()).json() as any;
+    expect(c.cancelCredit.faults).toBe(1);
+    expect(w.refundCalls()).toBe(1);
+    expect((w.raw.query("SELECT state FROM pay_refund").get() as any).state).toBe("reopened_after_return");
+  } finally { w.stop(); }
+});

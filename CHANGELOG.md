@@ -3,6 +3,17 @@
 Newest first. Rule: every deploy bumps the version and adds an entry here (standard of 20 Nov 2026).
 Numbering: 0.4.0 = `GET /api/me` for Home and the games. 0.3.2 = the line before it (audit fixes for 0.3.1: the one-time sign-in code survives a reload; the offline worker in browsers without `cookieStore`). 0.3.1 = audit fixes for 0.3.0: a decline ends the worker and cache on every page. 0.3.0 = consent order, step banner text, forms, 404 (the same branch; it was audited FAIL on its first head and is not deployed). 0.2.2 = banners, SEO, plain errors (live). 0.1.1 = PR #4 (bridge tests, no code change). 0.2.0 and 0.2.1 = PR #2 (these entries). They deploy together; the build carries 0.2.1.
 
+## 0.4.8 - 6 Dec 2026 (not deployed)
+In plain words: the credits-back check and the daily clean-up run on time even when nobody has the console open, and the cron Worker no longer holds any console key (CON-CRON-1). Branch `con-cron-1`, from the 0.4.7 head 7d4eb03. Not deployed.
+### Added
+- **`POST /cron/sweep`** (`functions/cron/sweep.ts` -> `functions/_lib/cron-core.ts`): runs the already-audited `returnCancelled` and, on the daily run (`{"daily":true}`), `purgeExpired` + `purgeOld`, with the console's own settings and database. Answers counts only.
+- **`CRON_SWEEP_TOKEN`**: the route's one key (Pages secret, at least 32 characters). Unset or short -> **503** (the route is shut, the default until deploy); missing or wrong `Authorization: Bearer` -> 401 before anything runs (constant-time compare); POST only (405); at most 6 accepted calls an hour (429). Wrong-token attempts are not rate-counted (audit A-L2, noted: a 256-bit token cannot be guessed, and the existing rate pattern counts per accepted caller).
+### Changed
+- **The cron Worker `apps/cron` (`corporate-console-cron`)** now has NO D1 binding, imports nothing and holds NO console key (no `CONSOLE_SIGNING_KEY`, `SESSION_PEPPER`, `MNP_KEY`, `MNP_SECRET`); it only POSTs `CONSOLE_ORIGIN/cron/sweep` with the token (00:00 IST daily, and every 30 minutes).
+- **New deploy order** (`docs/GO_LIVE_RUNBOOK.md` 2.8): make ONE token at deploy (`openssl rand -hex 32`), pipe it from stdin into the Pages project and the Worker (`wrangler ... secret put CRON_SWEEP_TOKEN`), never print it; deploy Pages first, then the Worker. The runbook no longer copies console keys into the Worker or a database id into `apps/cron/wrangler.toml`.
+### Tests
+- `tests/cron-sweep.test.ts` CC-1 to CC-8 (CC-8, audit A-L1: a game already `returned` is skipped by the sweep's own branch: no second Moneypenny call, no new claim, a reopen recorded as a fault). `tests/release-0-4-8.test.ts`.
+
 ## 0.4.7 - 5 Dec 2026 (not deployed)
 In plain words: a paid game cancelled before it starts gets its payment back as Moneypenny Credits (owner ruling of 5 Dec 2026, priority 1). Branch `console-cancel-credit`, from the live 0.4.6 stamp cdb136b. Not deployed.
 ### Owner ruling (recorded in `docs/CONSOLE_DECISIONS.md` and `docs/SUITE_RULES.md`)
