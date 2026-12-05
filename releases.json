@@ -1,7 +1,7 @@
 [
  {
   "version": "0.4.6",
-  "releasedAt": "2026-12-04T00:00:00.000Z",
+  "releasedAt": "2026-12-05T04:12:11.457Z",
   "note": "console 0.4.6 (ops-register CONSOLE-0.4.6 / CL-CONSOLE-07, owner orders of 4 Dec 2026): the pay step opens behind PAY_VIA_MONEYPENNY = 1 with MNP_URL (the console calls only Moneypenny; Moneypenny opens the credit order at IT Services, which opens the Razorpay order; the console never calls IT Services or Razorpay); tested end to end against fakes, with IT Services' own credit-order.js run as it is. The customer-text guard now also reads one-word labels, server replies, mail text and the shared game screens; the only free wording is Free up to 10 people; the Publish step no longer mentions payment; one legal line for participant details, winners and billing records; the payment-not-available message says what is happening and what to do; the Games bar test compares with a copy kept in this repo. Runtime: the setup screens shared by the games (packages/game-pack) and the pay messages changed. No price number, refund wording or seller identity touched. Dated 4 Dec 2026; not deployed; the release time is stamped again at a deploy.",
   "userNote": "The pay step now opens here: you choose your credits, pay in a secure window, and your game opens when the credits arrive. A game for up to 10 people never asks you to pay. What is kept, and for how long, is now said the same way on every page: participant details are deleted within 24 hours of the game, winners and the result record are kept 365 days, and billing records are kept as the law requires. If payment is not available, the message tells you what is happening and what to do."
  },
