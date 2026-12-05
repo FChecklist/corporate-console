@@ -5,7 +5,7 @@ import { withColor, button, whenText, openGame, emptyNote, copyText, toast } fro
 import { gamesFailedLine } from "../core/errors.js";
 
 /** the owner's one sentence on a cancelled paid game (5 Dec 2026); functions/_lib/cancel-credit.ts holds the same words */
-export const NO_REFUND = "If you cancel a paid game before it starts, your payment comes back as Moneypenny games credit, valid for 365 days. Unused credit ends at the end of the 365th day.";
+export const NO_REFUND = "If you cancel a paid game before it starts, your payment comes back as Moneypenny Credits, valid for 365 days. Unused credits end at the end of the 365th day.";
 export const PAYEE = "Payment is taken by IT Services by Rajat Agarwal through Razorpay. Invoices and receipts name IT Services by Rajat Agarwal as the seller.";
 export const CREDIT_WORDS = "Credit is used automatically when you pay for a game: the payment step shows it and takes it off the price.";
 const SYMBOL = { INR: "₹", USD: "US$ " };
@@ -69,7 +69,7 @@ export async function renderBilling(outlet, ctx) {
   if (!bill.credits.length && !mc) body.append(emptyNote("No credit.", "Credit appears here when a paid game is cancelled."));
   else body.append(el("p", { class: "hintline", id: "bill-credit-words", text: CREDIT_WORDS }), el("ul", { class: "list", id: "bill-credit" }, [
     ...(mc ? [el("li", { id: "bill-mnp-credit", dataset: { game: "moneypenny" } },
-      el("div", { class: "what" }, el("b", { text: "Your Moneypenny games credit" }), el("span", { text: [mc.expiresMs ? `Valid until ${dayText(mc.expiresMs)}` : "", back.length ? `Came back from ${back.length} cancelled game${back.length === 1 ? "" : "s"}` : ""].filter(Boolean).join(" · ") })),
+      el("div", { class: "what" }, el("b", { text: "Your Moneypenny Credits" }), el("span", { text: [mc.expiresMs ? `Valid until ${dayText(mc.expiresMs)}` : "", back.length ? `Came back from ${back.length} cancelled game${back.length === 1 ? "" : "s"}` : ""].filter(Boolean).join(" · ") })),
       el("span", { class: "amt", text: money(mc.inrMinor, "INR") }),
       el("a", { class: "btn sm", href: "#/create", text: "Use it for a new game" }))] : []),
     ...bill.credits.map((c) => el("li", { dataset: { game: c.game } },

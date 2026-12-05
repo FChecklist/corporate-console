@@ -1,6 +1,6 @@
 // Cron Worker for the console (Cloudflare cron triggers):
 //  - "30 18 * * *" (00:00 IST): the daily clean-up: old codes, sessions, rate counters, and e-mails past day 365.
-//  - "*/30 * * * *": a paid game cancelled before its start gets its payment back as Moneypenny games credit (functions/_lib/cancel-credit.ts); Moneypenny down -> tried again on the next run.
+//  - "*/30 * * * *": a paid game cancelled before its start gets its payment back as Moneypenny Credits (functions/_lib/cancel-credit.ts); Moneypenny down -> tried again on the next run.
 import { purgeExpired } from "../../../functions/_lib/purge";
 import { returnCancelled } from "../../../functions/_lib/cancel-credit";
 import type { Env } from "../../../functions/_lib/auth-core";

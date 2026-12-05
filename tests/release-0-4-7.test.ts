@@ -1,5 +1,5 @@
 // FALSIFIED BY: release47-version-not-bumped, release47-sentence-changed
-// Release 0.4.7 (owner ruling of 5 Dec 2026: a paid game cancelled before it starts gets its payment back as Moneypenny games credit): the version is bumped everywhere the owner's rule names
+// Release 0.4.7 (owner ruling of 5 Dec 2026: a paid game cancelled before it starts gets its payment back as Moneypenny Credits): the version is bumped everywhere the owner's rule names
 // (releases.json that makes version.json, package.json, CHANGELOG.md, docs/KNOWLEDGE.md), the ruling is in the console's own notes, and nothing claims it is live.
 import { test, expect } from "bun:test";
 import { readFileSync, mkdtempSync } from "node:fs";
@@ -10,7 +10,7 @@ import { build } from "../build.mjs";
 const root = join(import.meta.dir, "..");
 const read = (p: string) => readFileSync(join(root, p), "utf8");
 const releases = JSON.parse(read("releases.json"));
-const S = "If you cancel a paid game before it starts, your payment comes back as Moneypenny games credit, valid for 365 days. Unused credit ends at the end of the 365th day.";
+const S = "If you cancel a paid game before it starts, your payment comes back as Moneypenny Credits, valid for 365 days. Unused credits end at the end of the 365th day.";
 
 test("the newest release is 0.4.7, dated 5 Dec 2026, not deployed, with the owner's sentence for /changes", () => {
   const r = releases[0];

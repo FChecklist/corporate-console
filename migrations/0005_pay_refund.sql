@@ -1,4 +1,4 @@
--- A paid game cancelled before its start: its payment comes back as Moneypenny games credit (owner ruling, 5 Dec 2026; functions/_lib/cancel-credit.ts).
+-- A paid game cancelled before its start: its payment comes back as Moneypenny Credits (owner ruling, 5 Dec 2026; functions/_lib/cancel-credit.ts).
 -- pay_refund: ONE row per game whose credits the console asked Moneypenny to return. No money and no e-mail here: the game, the hold Moneypenny captured for it, and how far the return got.
 CREATE TABLE IF NOT EXISTS pay_refund (
   order_ref TEXT PRIMARY KEY,   -- GAME-<game>-<game id>, the same id as pay_order

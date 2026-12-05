@@ -9,7 +9,7 @@
 //   GET  /pay/link/info, POST /pay/link/start, /pay/link/confirm   the payee's page (no sign-in; sees only an amount due)
 //   POST /pay/check                    asks Moneypenny whether this game is paid (a closed tab, a missed notice)
 //   POST /pay/event                    Moneypenny's signed "game.paid" notice; the console then tells the game (act 'paid', once per order id)
-//   POST /pay/credits                  Billing "Your credit": first returns the credits of this person's paid games cancelled before their start (cancel-credit.ts), then lists them and the Moneypenny games credit
+//   POST /pay/credits                  Billing "Your credit": first returns the credits of this person's paid games cancelled before their start (cancel-credit.ts), then lists them and the Moneypenny Credits
 // Dark by default: PAY_VIA_MONEYPENNY must be "1". Voice: 'you', polite, simple English, no threats.
 import type { D1 } from "../../packages/bridge/src/d1";
 import { sessionOf, unsealText, sealText, sha256hex, bump, type Env } from "./auth-core";
@@ -297,7 +297,7 @@ export async function handlePay(req: Request, env: Env, now: number, deps: PayDe
       return reply(json(200, { ok: true, url: `${env.CONSOLE_ORIGIN}/pay/${l.body.token}`, expiresMs: Number(l.body.expires_at) || null }));
     }
 
-    if (req.method === "POST" && path === "/pay/credits") { // a paid game cancelled before its start: its payment comes back as Moneypenny games credit (owner ruling, 5 Dec 2026)
+    if (req.method === "POST" && path === "/pay/credits") { // a paid game cancelled before its start: its payment comes back as Moneypenny Credits (owner ruling, 5 Dec 2026)
       if (!(await bump(env, "pay:credits:" + me.emailHash, CREDITS_PER_HOUR, now)).ok) return reply(fail(429, "slow", MSG.slow));
       await returnCancelled(env, now, { mnp, fetch: doFetch }, { emailHash: me.emailHash, max: 20 });
       return reply(json(200, { ok: true, ...(await creditView(env, mnp, me.emailHash, me.email)) }));

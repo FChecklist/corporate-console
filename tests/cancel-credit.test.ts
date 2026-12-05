@@ -1,5 +1,5 @@
 // FALSIFIED BY: cancel-credit-no-refund-call, cancel-credit-twice, cancel-credit-after-start, cancel-credit-unpaid, cancel-credit-lost-when-down, cancel-credit-not-shown, cancel-credit-starves, cancel-credit-no-recheck, cancel-credit-fault-silent, cancel-credit-orphan-due, cancel-credit-no-rate-limit, cancel-credit-part-paid
-// Owner ruling of 5 Dec 2026: a paid game cancelled BEFORE it starts gets its payment back as Moneypenny games credit (365 days, ending at the end of the 365th day).
+// Owner ruling of 5 Dec 2026: a paid game cancelled BEFORE it starts gets its payment back as Moneypenny Credits (365 days, ending at the end of the 365th day).
 // The real console routes (pay-core.ts, cancel-credit.ts), the real bridge of a game behind a real port (fake-host), a fake Moneypenny (no money).
 import { test, expect } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
@@ -17,7 +17,7 @@ import { sealText, sha256hex, type Env } from "../functions/_lib/auth-core";
 const CONSOLE = "https://console.test";
 const MIGRATIONS = readdirSync(new URL("../migrations/", import.meta.url)).filter((f) => f.endsWith(".sql")).sort().map((f) => "migrations/" + f);
 const SID = "a".repeat(64);
-const OWNER = "If you cancel a paid game before it starts, your payment comes back as Moneypenny games credit, valid for 365 days. Unused credit ends at the end of the 365th day.";
+const OWNER = "If you cancel a paid game before it starts, your payment comes back as Moneypenny Credits, valid for 365 days. Unused credits end at the end of the 365th day.";
 const ASK = { game: "bingo", eid: "WAIT001", item: "250", price: 5000 };
 
 async function world() {
@@ -165,12 +165,12 @@ test("one sentence everywhere on this path: the owner's words, in Billing, the c
   expect(NO_REFUND).toBe(OWNER);
   expect(bannerFor("cancelled", { role: "organizer" }, "")).toContain(OWNER);
   expect(readFileSync(new URL("../packages/game-pack/zc-flow.js", import.meta.url), "utf8")).toContain(OWNER);
-  // Billing "Your credit" shows the Moneypenny games credit (rupee sign, its expiry)
+  // Billing "Your credit" shows the Moneypenny Credits (rupee sign, its expiry)
   const o = win.document.createElement("div"); win.document.body.replaceChildren(o);
   const api = { listGames: async () => ({ rows: [], failed: [] }), billing: async () => ({ rows: [], credits: [], failed: [] }), payCredits: async () => ({ ok: true, returned: [{ game: "bingo", eid: "WAIT001", credits: 5000, returnedMs: 1 }], credit: { credits: 5000, usd: "50.00", inrMinor: 350000, expiresMs: Date.UTC(2027, 11, 5, 18, 29, 59) } }), byId: {} };
   await renderBilling(o as any, { api, names: { bingo: "Bingo" }, colors: {} });
   const li = o.querySelector("#bill-mnp-credit")!;
-  expect(li.textContent).toContain("Your Moneypenny games credit"); // the whole Moneypenny games credit, labelled as such (audit 047-A L5)
+  expect(li.textContent).toContain("Your Moneypenny Credits"); // the whole Moneypenny Credits, labelled as such (audit 047-A L5)
   expect(li.textContent).toContain("₹3,500");
   expect(li.textContent).toContain("Valid until 5 Dec 2027");
   expect(li.textContent).toContain("Came back from 1 cancelled game");

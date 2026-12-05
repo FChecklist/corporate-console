@@ -1,4 +1,4 @@
-// A paid game cancelled BEFORE it starts: its payment comes back as Moneypenny games credit (owner ruling of 5 Dec 2026).
+// A paid game cancelled BEFORE it starts: its payment comes back as Moneypenny Credits (owner ruling of 5 Dec 2026).
 // The chain is always: any website or product -> this console -> Moneypenny -> IT Services by Rajat Agarwal -> Razorpay. A refund never goes back down that chain as money:
 // the console asks Moneypenny to return the game's credits (POST /v1/refund, type 'order', the hold Moneypenny captured for the game). Moneypenny puts them back on the
 // payer's account with the expiry they were bought with (bought credits: 365 days, ending at the end of the 365th day).
@@ -19,7 +19,7 @@ import { tables } from "./tables";
 import { signAssertion, b64uEncode, type Payload } from "../../packages/bridge/src/assertion";
 
 /** The one sentence on this path, the owner's own words (5 Dec 2026). The Billing screen shows the same sentence (public/screens/billing.js, NO_REFUND). */
-export const CANCEL_CREDIT_WORDS = "If you cancel a paid game before it starts, your payment comes back as Moneypenny games credit, valid for 365 days. Unused credit ends at the end of the 365th day.";
+export const CANCEL_CREDIT_WORDS = "If you cancel a paid game before it starts, your payment comes back as Moneypenny Credits, valid for 365 days. Unused credits end at the end of the 365th day.";
 const DAY = 86400_000;
 const LEASE_MS = 60_000; // a row being worked on is not taken by a second run for a minute
 const MAX_TRIES_BEFORE_SLOW = 12; // after this many failed tries the retry is once a day (never given up)
@@ -175,7 +175,7 @@ export async function payFaults(env: Env) {
     .map((r) => ({ game: String(r.game), eid: String(r.eid), credits: r.credits == null ? null : Number(r.credits), returnedMs: Number(r.returned_ms), faultMs: Number(r.fault_ms) }));
 }
 
-/** What the Billing screen shows under "Your credit" for Moneypenny: the games whose payment came back, and the Moneypenny games credit now on the account (every figure from Moneypenny). */
+/** What the Billing screen shows under "Your credit" for Moneypenny: the games whose payment came back, and the Moneypenny Credits now on the account (every figure from Moneypenny). */
 export async function creditView(env: Env, mnp: Mnp, emailHash: string, email: string) {
   const back = (await tables(env).prepare("SELECT game, eid, credits, returned_ms, expires_ms FROM pay_refund WHERE email_hash=? AND state IN ('returned','reopened_after_return') ORDER BY returned_ms DESC LIMIT 50").bind(emailHash).all<any>()).results
     .map((r) => ({ game: String(r.game), eid: String(r.eid), credits: r.credits == null ? null : Number(r.credits), returnedMs: Number(r.returned_ms), validUntilMs: r.expires_ms == null ? null : Number(r.expires_ms) }));

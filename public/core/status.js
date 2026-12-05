@@ -41,7 +41,7 @@ export function bannerFor(status, g, when) {
     case "overdue": return helper ? "Payment is pending and the start time has passed, so the game has not started. The organizer decides what to do." : "Payment is pending and the start time has passed, so the game has not started. Pay now, change the date, or cancel it.";
     case "live": return "The game is live now. The participants are playing.";
     case "completed": return "Thank you for playing! The report was also sent to the organizer’s email. It can be downloaded within 24 hours.";
-    case "cancelled": return "This game was cancelled. If you cancel a paid game before it starts, your payment comes back as Moneypenny games credit, valid for 365 days. Unused credit ends at the end of the 365th day.";
+    case "cancelled": return "This game was cancelled. If you cancel a paid game before it starts, your payment comes back as Moneypenny Credits, valid for 365 days. Unused credits end at the end of the 365th day.";
     case "deleted": return "The details of this game's participants have been deleted. The Game ID, the winners and the result record stay for 365 days, and billing records stay as the law requires.";
     default: return "";
   }
