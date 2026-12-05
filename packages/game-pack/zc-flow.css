@@ -155,3 +155,10 @@ a.zf-add { display: inline-flex; align-items: center; text-decoration: none; }
 .zf-payframe iframe { flex: 1; width: 100%; border: 0; border-radius: 8px; background: #fff; }
 .zf-payframe button { align-self: flex-end; }
 @media (prefers-color-scheme: dark) { .zf-payframe { background: #1c2230; } }
+/* question marks (owner, 5 Dec 2026): dark blue Completed, maroon Please recheck with one line saying what to fix */
+.zf-qhead { display: flex; align-items: center; gap: 8px; }
+.zf-qhead .zc-qm { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; color: #fff; white-space: nowrap; }
+.zf-qhead .zc-qm-ok { background: #0B2F6B; }
+.zf-qhead .zc-qm-bad { background: #7A1F2B; }
+.zc-qbad { margin: 0 0 6px; font-size: 13px; color: #7A1F2B; }
+@media (prefers-color-scheme: dark) { .zc-qbad { color: #ffb3b3; } .zf-qhead .zc-qm-ok { background: #0B2F6B; box-shadow: 0 0 0 1px #8fb3ff; } .zf-qhead .zc-qm-bad { box-shadow: 0 0 0 1px #ffb3b3; } }
