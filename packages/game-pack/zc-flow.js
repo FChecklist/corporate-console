@@ -863,7 +863,7 @@
     if (pay.q.currency) {
       const cur = pay.q.currency;
       const sw = el("p", { class: "zf-btnrow", id: "zf-paycur", role: "group", "aria-label": "Currency" }, el("span", { class: "zf-small", text: "Prices in: " }));
-      for (const [c, label] of [["INR", "₹ Indian rupees"], ["USD", "US$ US dollars"]]) sw.append(el("button", { type: "button", class: c === cur ? "zf-go" : "zf-add", id: "zf-cur-" + c.toLowerCase(), "aria-pressed": c === cur ? "true" : "false", onclick: () => paySetCur(c) }, label), " ");
+      for (const [c, label] of [["INR", "₹ INR"], ["USD", "US$ USD"]]) sw.append(el("button", { type: "button", class: c === cur ? "zf-go" : "zf-add", id: "zf-cur-" + c.toLowerCase(), "aria-pressed": c === cur ? "true" : "false", onclick: () => paySetCur(c) }, label), " ");
       box.append(sw);
       if (Array.isArray(pay.q.sizes)) {
         const ul = el("ul", { class: "zf-small", id: "zf-paysizes" });
