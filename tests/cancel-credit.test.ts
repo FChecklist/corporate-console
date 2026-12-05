@@ -251,6 +251,7 @@ test("H2: a game back on AFTER its credits came back is a fault row the owner se
     expect(f.faults).toEqual([expect.objectContaining({ game: "bingo", eid: "WAIT001", credits: 5000 })]);
     expect(JSON.stringify(f)).not.toContain(w.alice.email);
     expect(readFileSync(new URL("../apps/cron/src/index.ts", import.meta.url), "utf8")).toMatch(/r\.faults > 0\) console\.error/);
+    expect(readFileSync(new URL("../functions/_lib/cron-core.ts", import.meta.url), "utf8")).toMatch(/cancelCredit\.faults > 0\) console\.error/);
   } finally { w.stop(); }
 });
 

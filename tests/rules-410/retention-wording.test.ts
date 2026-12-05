@@ -54,7 +54,7 @@ test("R10 payment notes: a PAID note and every credits-back row are kept for eve
     expect([prefix, left]).toEqual([prefix, ["GAME-bingo-OPENBCK", "GAME-bingo-OPENNEW", "GAME-bingo-OPENPAY", "GAME-bingo-PAIDNEW", "GAME-bingo-PAIDOLD"]]);
     expect([prefix, (raw.query(`SELECT COUNT(*) n FROM ${prefix}pay_refund`).get() as any).n]).toEqual([prefix, 1]);
   }
-  for (const f of ["functions/_lib/purge.ts", "apps/cron/src/index.ts", "functions/_lib/cancel-credit.ts"]) expect([f, /DELETE FROM pay_(order|refund)/.test(readFileSync(join(root, f), "utf8"))]).toEqual([f, false]); // no other purge touches the payment notes
+  for (const f of ["functions/_lib/purge.ts", "apps/cron/src/index.ts", "functions/_lib/cron-core.ts", "functions/_lib/cancel-credit.ts"]) expect([f, /DELETE FROM pay_(order|refund)/.test(readFileSync(join(root, f), "utf8"))]).toEqual([f, false]); // no other purge touches the payment notes
 });
 
 test("R13 the on-screen retention line is exactly the owner's words", () => {
