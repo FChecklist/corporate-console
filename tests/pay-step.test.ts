@@ -183,3 +183,38 @@ test("C-10: while the console has not opened paying, the game's own Pay now link
   t.F.state.info = { published: true, paid: false, payPage: "/pay.html?e=WAIT001" };
   try { await tick(); t.F.draw(); await tick(); expect(t.d.getElementById("zf-payold").getAttribute("href")).toBe("/pay.html?e=WAIT001"); expect(t.d.getElementById("zf-payclosed").textContent).toContain("not open yet"); expect(t.d.getElementById("zf-buynow")).toBe(null); } finally { t.stop(); }
 });
+
+// ---- INR + US$ (owner decisions 6 Dec 2026) ----
+const SIZES = (cur: string, list: number[]) => [100, 250, 500, 750, 1000, 2500, 5000, 10000].map((games, i) => ({ games, currency: cur, amountMinor: list[i] }));
+const USD_Q = { ...Q_SHORT, currency: "USD", sizes: SIZES("USD", [3400, 5100, 6700, 8400, 10100, 16900, 25300, 42100]) };
+const INR_Q = { ...Q_SHORT, currency: "INR", sizes: SIZES("INR", [239900, 349900, 469900, 589900, 709900, 1179900, 1769900, 2949900]) };
+
+test("CUR-UI-1: US$ screen: US$ figures only, the eight sizes at table prices, no GST line", async () => {
+  const t = boot(quoteOk(USD_Q));
+  try {
+    await tick();
+    expect(t.d.getElementById("zf-paycost").textContent).toBe("5,000 Moneypenny credits (= US$ 50.00)");
+    expect([...t.d.querySelectorAll("#zf-paysizes li")].map((li: any) => li.textContent)).toEqual(["Up to 100 people: US$34", "Up to 250 people: US$51", "Up to 500 people: US$67", "Up to 750 people: US$84", "Up to 1,000 people: US$101", "Up to 2,500 people: US$169", "Up to 5,000 people: US$253", "Up to 10,000 people: US$421"]);
+    expect(t.text()).not.toMatch(/GST/);
+    expect(t.text()).not.toMatch(/\b(we|our|us)\b/i);
+  } finally { t.stop(); }
+});
+
+test("CUR-UI-2: the host switches to INR: remembered for the session, asked again in INR, and Buy now carries the currency", async () => {
+  let cur = "USD";
+  const t = boot({ "GET /pay/quote": () => ({ status: 200, body: cur === "USD" ? USD_Q : INR_Q }), "POST /pay/buy": () => ({ status: 200, body: { ok: true, frame: FRAME } }) });
+  try {
+    await tick();
+    cur = "INR";
+    t.d.getElementById("zf-cur-inr").click();
+    await tick();
+    expect(t.win.sessionStorage.getItem("zf-paycur")).toBe("INR");
+    expect(t.F.pay.cur).toBe("INR");
+    expect(t.d.getElementById("zf-cur-inr").getAttribute("aria-pressed")).toBe("true");
+    expect([...t.d.querySelectorAll("#zf-paysizes li")].map((li: any) => li.textContent)[0]).toBe("Up to 100 people: ₹2,399");
+    expect(t.d.getElementById("zf-paycost").textContent).toBe("5,000 Moneypenny credits (= ₹3,500)");
+    const buy = [...t.d.querySelectorAll("button")].find((b: any) => b.textContent === "Buy now") as any;
+    buy.click(); await tick();
+    expect(t.log.filter((l) => l.url.endsWith("/pay/buy")).at(-1)!.body.currency).toBe("INR");
+  } finally { t.stop(); }
+});
