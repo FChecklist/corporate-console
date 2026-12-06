@@ -102,7 +102,8 @@ test("My games: the seven status words are exactly the console's, each card has 
     const tam = cards.filter((c) => c.dataset.game === "tambola");
     const word = (eid: string) => (o.querySelector(`[data-game="tambola"][data-eid="${eid}"] .statusword`) as any)?.textContent; // one plain status word on every card that is not a completed line
     expect(word("DRAFT01")).toBe("Draft"); expect(word("WAIT001")).toBe("Payment waiting"); expect(word("READY01")).toBe("Ready"); expect(word("PLAY001")).toBe("Live");
-    for (const e of ["DONE001", "CANC001", "NOST001"]) expect([e, o.querySelector(`[data-section="mg-h-done"] .doneline[data-eid="${e}"]`) !== null]).toEqual([e, true]); // completed ones are one line, last
+    expect(o.querySelector('[data-section="mg-h-done"] [data-eid="NOST001"]')).toBe(null); // a game that did not start is not a completed one
+    for (const e of ["DONE001", "CANC001"]) expect([e, o.querySelector(`[data-section="mg-h-done"] .doneline[data-eid="${e}"]`) !== null]).toEqual([e, true]); // completed ones are one line, last
     const longChip = (eid: string) => (o.querySelector(`.gcard[data-game="tambola"][data-eid="${eid}"] .chip[data-status]`) as any)?.textContent; // the long words live in Details
     expect(longChip("DRAFT01")).toBe("Draft");
     expect(Object.values(STATUS_TEXT)).toEqual(["Draft", "Waiting for payment", "Ready", "Playing now", "Finished", "Cancelled", "Did not start"]); // the console's own words are kept for the filters

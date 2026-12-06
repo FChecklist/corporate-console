@@ -8,7 +8,7 @@ import { LOGOS, FALLBACK_LOGO } from "./create.js";
 /** the one plain word a card shows (the long banner and the other badges go in Details) */
 export const STATUS_WORD = { draft: "Draft", pending: "Payment waiting", overdue: "Payment waiting", paid: "Ready", free: "Ready", live: "Live", completed: "Completed", cancelled: "Cancelled", deleted: "Data deleted" };
 export const statusWord = (g, now = Date.now()) => (g.nextAction === "accept" ? "Invitation" : STATUS_WORD[rowStatus(g, now)] || "Draft");
-const OVER = new Set(["finished", "cancelled", "not_started"]);
+const OVER = new Set(["finished", "cancelled"]); // a game that did not start is still a game to deal with, not a completed one
 /** "next" = coming up or playing, "draft" = not published, "completed" = over (finished, cancelled, never started, erased) */
 export const groupOf = (g, now = Date.now()) => (OVER.has(g.status) || g.erased === true ? "completed" : rowStatus(g, now) === "draft" ? "draft" : "next");
 /** the game "Your next game" shows: the live game first, otherwise the nearest upcoming one. An invitation not yet answered is never picked (nothing to control yet). */

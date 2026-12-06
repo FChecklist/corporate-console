@@ -1,1 +1,1 @@
-{"id": "c0412-credit-always-inr", "repo": ".", "file": "public/screens/billing.js", "find": "const cur = mc.currency || (chosen === \"USD\" ? \"USD\" : \"INR\");", "replace": "const cur = \"INR\";", "test": "tests/release-0-4-12.test.ts", "note": "a returned credit is always shown in rupees"}
+{"id": "c0412-credit-always-inr", "repo": ".", "test": "tests/release-0-4-12.test.ts", "file": "public/screens/billing.js", "find": "money(mc.inrMinor, \"INR\") + (Number.isFinite", "replace": "\"\" + (Number.isFinite", "note": "the credit's rupee amount is missing"}

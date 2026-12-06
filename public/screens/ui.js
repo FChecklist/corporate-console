@@ -52,7 +52,7 @@ export async function openGame(ctx, g, target) {
   try { return target === "pay" ? await payGame(ctx, g) : await openGameOnce(ctx, g, target); } finally { opening.delete(g); }
 }
 /** 0.4.11: Pay never goes to the game (the game only sends the person back to the console, so the two pages sent each other round in a circle, and the game has no payment window of its own).
- *  The console makes its own payment page for this game (the same page "Copy link for finance" gives) and opens it here: the secure payment window opens on top of that console page. */
+ *  The console makes its own payment page for this game (the same page "Copy Payment Link" gives) and opens it here: the secure payment window opens on top of that console page. */
 export const PAY_EMAIL_KEY = "cg-pay-email"; // the organizer's own sign-in e-mail, kept for this tab so the payment page can fill it in (never in the address)
 async function payGame(ctx, g) {
   const r = await ctx.api.payLink(g.game, g.eid, { item: String(g.cap || ""), currency: savedCurrency() || "" });

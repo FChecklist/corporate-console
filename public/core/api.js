@@ -174,9 +174,9 @@ export function createApi({ games, consoleOrigin = "", fetchFn = (...a) => fetch
     async payCredits() {
       const r = await own("/pay/credits", {});
       if (!r.ok || !r.json) return { ok: false, returned: [], credit: null };
-      return { ok: true, returned: Array.isArray(r.json.returned) ? r.json.returned : [], credit: r.json.credit && Number.isFinite(r.json.credit.inrMinor) ? { ...r.json.credit, currency: r.json.credit.currency === "USD" ? "USD" : r.json.credit.currency === "INR" ? "INR" : undefined } : null };
+      return { ok: true, returned: Array.isArray(r.json.returned) ? r.json.returned : [], credit: r.json.credit && Number.isFinite(r.json.credit.inrMinor) ? r.json.credit : null };
     },
-    /** a pay link anyone can open: the console's OWN route /pay/link (0.4.11). It serves "Copy link for finance" and the organizer's own Pay: both end on the console page /pay/<token>, where the secure payment window opens on top of the page.
+    /** a pay link anyone can open: the console's OWN route /pay/link (0.4.11). It serves "Copy Payment Link" and the organizer's own Pay: both end on the console page /pay/<token>, where the secure payment window opens on top of the page.
      *  The game's own paylink route answers 410 once payments are console-only, so it is never asked. `item` is the game's size (its row's `cap`); `currency` (INR or USD) is added only when the person chose one, otherwise the country decides. */
     async payLink(game, eid, { item = "", currency = "" } = {}) {
       if (!byId[game]) return { ok: false, error: "unknown-game" };

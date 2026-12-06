@@ -1,4 +1,4 @@
-// FALSIFIED BY: c0412-preselected-radio, c0412-continue-enabled, c0412-server-accepts-empty, c0412-picker-below-steps, c0412-forced-continue-silent, c0412-forced-continue-no-focus, c0412-no-aria-required, c0412-order-swapped, c0412-card-no-image, c0412-client-accepts-empty, c0412-forced-continue-goes-on, c0412-pay-double-tap, c0412-credit-always-inr, c0412-credit-sentence-missing, c0412-sw-cache-old, c0412-mygames-filters-old, c0412-mygames-next-not-first, c0412-mygames-no-control-room, c0412-mygames-completed-expanded, c0412-mygames-no-details, c0412-mygames-create-button-missing, c0412-mygames-id-outside-details, c0412-nav-create-old, c0412-home-no-next-card, c0412-home-todo-unlimited, c0412-home-no-create-button, c0412-home-next-no-pay, c0412-billing-paid-expanded, c0412-billing-status-word, c0412-billing-no-details, c0412-paylink-button-text, c0412-paylink-missing-billing, c0412-paylink-missing-card, c0412-paylink-missing-mygames, c0412-paylink-missing-home-row, c0412-paylink-not-paylink, c0412-paylink-no-currency, c0412-paylink-double-tap, c0412-paylink-no-fallback, screens-helper-asked-to-pay
+// FALSIFIED BY: c0412-preselected-radio, c0412-continue-enabled, c0412-server-accepts-empty, c0412-picker-below-steps, c0412-forced-continue-silent, c0412-forced-continue-no-focus, c0412-no-aria-required, c0412-order-swapped, c0412-card-no-image, c0412-client-accepts-empty, c0412-forced-continue-goes-on, c0412-pay-double-tap, c0412-credit-always-inr, c0412-credit-sentence-missing, c0412-notstarted-completed, c0412-sw-cache-old, c0412-mygames-filters-old, c0412-mygames-next-not-first, c0412-mygames-no-control-room, c0412-mygames-completed-expanded, c0412-mygames-no-details, c0412-mygames-create-button-missing, c0412-mygames-id-outside-details, c0412-nav-create-old, c0412-home-no-next-card, c0412-home-todo-unlimited, c0412-home-no-create-button, c0412-home-next-no-pay, c0412-billing-paid-expanded, c0412-billing-status-word, c0412-billing-no-details, c0412-paylink-button-text, c0412-paylink-missing-billing, c0412-paylink-missing-card, c0412-paylink-missing-mygames, c0412-paylink-missing-home-row, c0412-paylink-not-paylink, c0412-paylink-no-currency, c0412-paylink-double-tap, c0412-paylink-no-fallback, screens-helper-asked-to-pay
 // Release 0.4.12 (6 Dec 2026, clubbed with 0.4.11 as one deploy): the Create page starts with Step 1, Choose your game, as radio cards (logo + name + radio) for Corporate Housie (Tambola),
 // Corporate Bingo, Corporate Lucky Draw; nothing ticked on load; Continue off until a game is chosen; a forced continue says so kindly and focuses the group; the console's server refuses a new game
 // without a valid game id. Also: a second tap on Pay makes one payment link; a Moneypenny credit shows in its own currency. Each test fails on the old behaviour (tools/mutations/c0412-*.json put it back).
@@ -152,17 +152,26 @@ test("P1: a second tap on Pay while the first is still opening makes ONE payment
   await openGame(ctx, g, "pay"); expect(n).toBe(2); // once the first has finished a new tap works again
 });
 
-test("B1: a returned Moneypenny credit shows in its own currency (INR or US$) with the sentence that a credit stays in the currency you paid in", async () => {
-  expect(creditShown({ inrMinor: 349900, usd: "51.00", currency: "USD" }, "")).toBe("US$ 51");
-  expect(creditShown({ inrMinor: 349900, usd: "51.00", currency: "INR" }, "USD")).toBe("₹3,499");
-  expect(creditShown({ inrMinor: 349900, usd: "51.00" }, "USD")).toBe("US$ 51"); // no word from the credit: the currency chosen on the page
-  expect(creditShown({ inrMinor: 349900, usd: "51.00" }, "")).toBe("₹3,499");
-  const api: any = { listGames: async () => ({ rows: [], failed: [], off: [] }), billing: async () => ({ rows: [], credits: [], failed: [], off: [] }), capabilities: async () => [], byId: {}, payCredits: async () => ({ ok: true, returned: [{ game: "tambola", eid: "X", validUntilMs: Date.now() + 86400_000 }], credit: { credits: 5, usd: "51.00", inrMinor: 349900, currency: "USD" } }) };
-  const o = fresh(); await renderBilling(o, { api, names: { tambola: "Housie" }, colors: {}, games, email: "demo7@demo-test.invalid", go: () => {} });
-  expect(o.querySelector("#bill-mnp-credit .amt").textContent).toBe("US$ 51");
+test("B1: a returned Moneypenny credit (the shape the real server sends: credits, usd, inrMinor, no currency word) shows its worth in rupees and in US$, claims no currency it does not know, and the sentence stays true", async () => {
+  expect(creditShown({ credits: 5, inrMinor: 349900, usd: "51.00" })).toBe("₹3,499 (US$ 51)");
+  expect(creditShown({ credits: 5, inrMinor: 349900, usd: "51.00", currency: "INR" })).toBe("₹3,499 (US$ 51)"); // a currency word, if one ever came, is not used to claim anything
+  const api: any = { listGames: async () => ({ rows: [], failed: [], off: [] }), billing: async () => ({ rows: [], credits: [], failed: [], off: [] }), capabilities: async () => [], byId: {}, payCredits: async () => ({ ok: true, returned: [{ game: "tambola", eid: "X", validUntilMs: Date.now() + 86400_000 }], credit: { credits: 5, usd: "51.00", inrMinor: 349900 } }) };
+  const o = fresh(); await renderBilling(o, { api, names, colors: {}, games, email: "demo7@demo-test.invalid", go: () => {} });
+  expect(o.querySelector("#bill-mnp-credit .amt").textContent).toBe("₹3,499 (US$ 51)");
   expect(o.querySelector("#bill-credit-words").textContent).toContain(CREDIT_CURRENCY);
-  expect(CREDIT_CURRENCY).toMatch(/same currency you paid in/);
+  expect(CREDIT_CURRENCY).toBe("The amount is shown in rupees and in US$.");
+  expect(CREDIT_CURRENCY).not.toMatch(/same currency/);
   expect(o.textContent).not.toMatch(/USD/); // the person reads US$, never USD
+});
+
+test("G1: a game that did not start (not_started) is NOT grouped as Completed: it is a game to deal with, in Other coming-up games, with its own Open button", async () => {
+  const rows = [grow("NOST001", { status: "not_started", startMs: Date.now() - 2 * H }), grow("DONE002", { status: "finished", startMs: Date.now() - 48 * H })];
+  const o = fresh(); await renderMyGames(o, myCtx(rows));
+  expect(o.querySelector('[data-section="mg-h-done"] [data-eid="NOST001"]')).toBe(null);
+  expect(o.querySelector('[data-section="mg-h-done"] [data-eid="DONE002"]')).toBeTruthy();
+  expect(o.querySelector('[data-eid="NOST001"]')).toBeTruthy(); // still shown, in the coming-up part
+  const pick = (v: string) => (([...o.querySelectorAll('input[name="mf"]')].find((x: any) => x.value === v)) as any).click();
+  pick("completed"); expect([...o.querySelectorAll("[data-eid]")].map((x: any) => x.dataset.eid)).toEqual(["DONE002"]);
 });
 
 test("V1: version 0.4.12 is the newest release (clubbed with 0.4.11), dated 6 Dec 2026 after 0.4.11's stamp and already past, with a plain sentence; package.json, CHANGELOG, KNOWLEDGE and the offline worker cache agree", () => {
@@ -331,7 +340,7 @@ test("L1: every Pay has a small 'copy payment link' beside it: the Home next-gam
   expect([...slim.querySelectorAll(":scope > .btns button")].map((b: any) => b.textContent)).toEqual(["Open control room", "Pay now", "copy payment link"]);
   const ob = fresh(); await renderBilling(ob, ctx);
   for (const li of ob.querySelectorAll("#bill-topay li")) { expect(linkBtns(li).length).toBe(1); expect([...li.querySelectorAll("button")].map((b: any) => b.textContent)).toContain("Copy Payment Link"); }
-  expect(ob.textContent).not.toContain("Copy link for finance");
+  expect(ob.textContent).not.toContain("Copy link for " + "finance");
   expect(read("public/core/app.css")).toMatch(/\.linklike \{[^}]*font-size: 13px;[^}]*text-decoration: underline/); // small, hyperlink-style
 });
 

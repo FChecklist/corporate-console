@@ -10,10 +10,10 @@ import { savedCurrency, saveCurrency } from "../core/currency.js";
 export const NO_REFUND = "If you cancel a paid game before it starts, your payment comes back as Moneypenny Credits, valid for 365 days. Unused credits end at the end of the 365th day.";
 export const PAYEE = "Payment is taken by IT Services by Rajat Agarwal through Razorpay. Invoices and receipts name IT Services by Rajat Agarwal as the seller.";
 export const CREDIT_WORDS = "Credit is used automatically when you pay for a game: the payment step shows it and takes it off the price.";
-/** 0.4.12: a credit comes back in the currency the game was paid in (refund = credit, 365 days); the page says so */
-export const CREDIT_CURRENCY = "A credit comes back in the same currency you paid in (₹ or US$), and stays in that currency.";
-/** the Moneypenny credit in its own currency: the credit's own word, else the currency chosen on this page, else rupees; US$ comes from the cents-exact usd text */
-export const creditShown = (mc, chosen) => { const cur = mc.currency || (chosen === "USD" ? "USD" : "INR"); return cur === "USD" && Number.isFinite(Number(mc.usd)) ? money(Math.round(Number(mc.usd) * 100), "USD") : money(mc.inrMinor, "INR"); };
+/** 0.4.12: the console's server tells only the credit's worth in rupees and in US$ (Moneypenny's quote); it holds no word for the currency the game was paid in, so none is claimed */
+export const CREDIT_CURRENCY = "The amount is shown in rupees and in US$.";
+/** the Moneypenny credit as the real server sends it: { credits, usd: "51.00", inrMinor } */
+export const creditShown = (mc) => money(mc.inrMinor, "INR") + (Number.isFinite(Number(mc.usd)) ? ` (${money(Math.round(Number(mc.usd) * 100), "USD")})` : "");
 const SYMBOL = { INR: "₹", USD: "US$ " };
 const PAYER = { organizer: "you", host: "a Host", cohost: "a Co-host", link: "a finance link" };
 export const money = (minor, currency) => (SYMBOL[currency] || currency + " ") + Math.round(minor / 100).toLocaleString("en-IN");
@@ -34,7 +34,7 @@ export function downloadCsv(name, text) {
   document.body.append(a); a.click(); a.remove();
 }
 
-/** 0.4.11: INR or US$ for the payment page that Pay (and Copy link for finance) opens. Nothing chosen = the visitor's country decides (₹ in India, US$ elsewhere). The choice is kept for this browser session. */
+/** 0.4.11: INR or US$ for the payment page that Pay (and Copy Payment Link) opens. Nothing chosen = the visitor's country decides (₹ in India, US$ elsewhere). The choice is kept for this browser session. */
 function currencySwitch() {
   const wrap = el("p", { class: "hintline", id: "bill-cur", role: "group", "aria-label": "Currency for the payment" }, "Pay in: ");
   const mk = (code, label) => { const btn = button(label, { sm: true, label: `Pay in ${label}`, onclick: () => { if (saveCurrency(code)) mark(); } }); btn.dataset.cur = code; return btn; };
@@ -85,7 +85,7 @@ export async function renderBilling(outlet, ctx) {
     ...(mc ? [el("li", { id: "bill-mnp-credit", dataset: { game: "moneypenny" } },
       el("div", { class: "what" }, el("b", { text: "Your Moneypenny Credits" }), el("span", { text: back.length ? `Came back from ${back.length} cancelled game${back.length === 1 ? "" : "s"}` : "" }),
         ...back.map((r) => el("span", { class: "backline", text: `${names[r.game] || r.game}: ${r.validUntilMs ? `valid until ${dayText(r.validUntilMs)}` : "valid for 365 days from the cancellation date"}` }))), // the returned credit's own date from Moneypenny, never the account's soonest date (audit 047-B M2)
-      el("span", { class: "amt", text: creditShown(mc, savedCurrency()) }),
+      el("span", { class: "amt", text: creditShown(mc) }),
       el("a", { class: "btn sm", href: "#/create", text: "Use it for a new game" }))] : []),
     ...bill.credits.map((c) => el("li", { dataset: { game: c.game } },
     el("div", { class: "what" }, el("b", { text: names[c.game] || c.game }), el("span", { text: `Valid until ${dayText(c.expiresMs)}` })),
