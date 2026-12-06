@@ -42,27 +42,30 @@ test("MC-11 the bridge hands over to 'pay' and 'publish' (the address says which
   } finally { server.stop(true); }
 });
 
-test("MC-11/16 Home: a draft that starts within a day is on the attention strip with Publish (opens the publish step), a waiting game has Pay (opens the payment step)", async () => {
-  const seen: any[] = [];
-  const api: any = { listGames: async () => ({ rows: [row("DRAFT001", { status: "draft", startMs: Date.now() + 3 * 3600_000, nextAction: "publish" }), row("WAIT0001", { status: "waiting_payment", nextAction: "pay" }), row("FAR00001", { status: "draft", startMs: Date.now() + 9 * 86400_000 })], failed: [], off: [] }), handoff: async (g: string, o: any) => { seen.push(o); return { ok: true, url: "https://bingo.test/signin.html?t=" + "0".repeat(48) + "&go=console&e=" + o.eid }; } };
+test("MC-11/16 Home: a draft that starts within a day is on the attention strip with Publish (opens the publish step), a waiting game has Pay (0.4.11: opens the console's own payment page, never the game)", async () => {
+  const seen: any[] = [], pays: any[] = [];
+  const api: any = { listGames: async () => ({ rows: [row("DRAFT001", { status: "draft", startMs: Date.now() + 3 * 3600_000, nextAction: "publish" }), row("WAIT0001", { status: "waiting_payment", nextAction: "pay" }), row("FAR00001", { status: "draft", startMs: Date.now() + 9 * 86400_000 })], failed: [], off: [] }), payLink: async (...a: any[]) => { pays.push(a); return { ok: true, url: "https://console.test/pay/" + "T".repeat(40) }; }, handoff: async (g: string, o: any) => { seen.push(o); return { ok: true, url: "https://bingo.test/signin.html?t=" + "0".repeat(48) + "&go=console&e=" + o.eid }; } };
   const o = fresh();
   await renderHome(o, { api, names: { bingo: "Bingo" }, colors: {}, email: "demo6@demo-test.invalid", go: () => {} });
   expect([...o.querySelectorAll(".row")].map((r: any) => r.dataset.eid).sort()).toEqual(["DRAFT001", "WAIT0001"]); // the draft 9 days away is not nagging yet
   expect(o.querySelector('[data-eid="DRAFT001"]')!.textContent).toContain("Not published yet");
   click(byText(o.querySelector('[data-eid="DRAFT001"]')!, "button", "Publish"));
   click(byText(o.querySelector('[data-eid="WAIT0001"]')!, "button", "Pay"));
-  await until(() => seen.length === 2);
-  expect(seen.map((s) => s.target).sort()).toEqual(["pay", "publish"]);
+  await until(() => seen.length === 1 && pays.length === 1);
+  expect(seen.map((s) => s.target)).toEqual(["publish"]);
+  expect(pays[0][1]).toBe("WAIT0001");
 });
 
-test("MC-11 Billing: Pay opens the game's payment step (target pay), not step one", async () => {
-  const seen: any[] = [];
-  const api: any = { byId: {}, listGames: async () => ({ rows: [row("WAIT0001", { status: "waiting_payment", nextAction: "pay" })], failed: [], off: [] }), billing: async () => ({ rows: [], credits: [], failed: [], off: [] }), handoff: async (g: string, o: any) => { seen.push(o); return { ok: true, url: "https://bingo.test/signin.html?t=" + "0".repeat(48) + "&go=console&e=" + o.eid }; } };
+test("MC-11 Billing: Pay opens the console's own payment page (0.4.11), never a hand-over to the game", async () => {
+  const seen: any[] = [], pays: any[] = [], gone: string[] = [];
+  const api: any = { byId: {}, listGames: async () => ({ rows: [row("WAIT0001", { status: "waiting_payment", nextAction: "pay" })], failed: [], off: [] }), billing: async () => ({ rows: [], credits: [], failed: [], off: [] }), payLink: async (...a: any[]) => { pays.push(a); return { ok: true, url: "https://console.test/pay/" + "T".repeat(40) }; }, handoff: async (g: string, o: any) => { seen.push(o); return { ok: true, url: "https://bingo.test/signin.html?t=" + "0".repeat(48) + "&go=console&e=" + o.eid }; } };
   const o = fresh();
-  await renderBilling(o, { api, names: { bingo: "Bingo" }, colors: {}, email: "demo6@demo-test.invalid", go: () => {} });
+  await renderBilling(o, { api, names: { bingo: "Bingo" }, colors: {}, email: "demo6@demo-test.invalid", go: (u: string) => gone.push(u) });
   click(byText(o, "button", "Pay"));
-  await until(() => seen.length === 1);
-  expect(seen[0].target).toBe("pay");
+  await until(() => gone.length === 1);
+  expect(seen).toEqual([]);
+  expect(pays.length).toBe(1);
+  expect(gone[0]).toBe("https://console.test/pay/" + "T".repeat(40));
 });
 
 test("MC-29 Create: every open game also has 'Try a free game' (a new game with the free 10-person size chosen)", async () => {

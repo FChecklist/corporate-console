@@ -42,7 +42,7 @@ test("CHANGELOG.md and docs/KNOWLEDGE.md say what 0.4.6 changed (items 1 to 7) a
 test("a build carries 0.4.6 in version.json", () => {
   const v = JSON.parse(readFileSync(join(out, "version.json"), "utf8"));
   expect([v.version, v.consoleVersion, v.product]).toEqual(["0.4.6", "0.4.6", "corporate-console"]);
-  expect(v.changes[4]).toMatchObject({ version: "0.4.6" });
+  expect(v.changes[5]).toMatchObject({ version: "0.4.6" });
 });
 
 test("the pay settings: MNP_URL is Moneypenny, PAY_VIA_MONEYPENNY is 1, secrets are never written in wrangler.toml, and the console has no PAY_VIA_CONSOLE setting", () => {

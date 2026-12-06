@@ -42,7 +42,7 @@ const spyApi = (rows: any[], pay: any = async () => ({ ok: true, url: PAGE })) =
   };
   return { api, calls };
 };
-const ctxOf = (api: any, gone: string[]) => ({ api, names: { tambola: "Housie" }, colors: {}, games: [{ id: "tambola", name: "Housie", status: "live", ready: true }], email: "organizer@demo-test.invalid", go: (u: string) => gone.push(u) });
+const ctxOf = (api: any, gone: string[]) => ({ api, names: { tambola: "Housie" }, colors: {}, games: [{ id: "tambola", name: "Housie", status: "live", ready: true }], email: "demo7@demo-test.invalid", go: (u: string) => gone.push(u) });
 const reset = () => { sessionStorage.clear(); document.body.replaceChildren(); };
 
 test("PAY1: openGame(ctx, g, 'pay') makes the console's own payment page and goes there; the game's hand-over is never asked", async () => {
@@ -53,8 +53,8 @@ test("PAY1: openGame(ctx, g, 'pay') makes the console's own payment page and goe
   expect(calls.payLink).toEqual([["tambola", "WAIT001", { item: "250", currency: "" }]]); // the game's size (its row's cap); no currency chosen = the country decides
   expect(calls.handoff).toEqual([]); // the old behaviour: handoff(game, {eid, target: "pay"}) -> the game's sign-in -> "Open my console" -> round and round
   expect(gone).toEqual([PAGE]);
-  expect(sessionStorage.getItem(PAY_EMAIL_KEY)).toBe("organizer@demo-test.invalid"); // for the payment page's e-mail box; never in the address
-  expect(gone[0]).not.toContain("organizer@");
+  expect(sessionStorage.getItem(PAY_EMAIL_KEY)).toBe("demo7@demo-test.invalid"); // for the payment page's e-mail box; never in the address
+  expect(gone[0]).not.toContain("demo7@");
 });
 
 test("PAY2: Billing > To pay > Pay opens the console payment page (no hand-over to the game, nothing about the game's sign-in)", async () => {
@@ -142,8 +142,8 @@ test("PAY7: the payment page fills in the organizer's own e-mail once (from this
   expect(html).toMatch(/<a href="\/" id="backconsole">Back to your console<\/a>/);
   // run the page's own script against a stub page, in its own process (tests/support/run-pay-link.mjs)
   const run = (kept: string) => { const r = spawnSync(process.execPath, [join(root, "tests/support/run-pay-link.mjs"), kept], { encoding: "utf8", timeout: 50_000 }); expect([r.status, r.stderr.slice(0, 300)]).toEqual([0, ""]); return JSON.parse(r.stdout.trim().split("\n").pop()!); };
-  const mine = run("organizer@demo-test.invalid");
-  expect(mine).toMatchObject({ shown: true, mail: "organizer@demo-test.invalid", left: null, title: "Pay for WAIT party" }); // filled once and the kept copy is gone
+  const mine = run("demo7@demo-test.invalid");
+  expect(mine).toMatchObject({ shown: true, mail: "demo7@demo-test.invalid", left: null, title: "Pay for WAIT party" }); // filled once and the kept copy is gone
   expect(mine.due).toContain("3,499");
   expect(run("-")).toMatchObject({ shown: true, mail: "", left: null }); // a finance link opened in another browser: nothing to fill, the person types it
 });

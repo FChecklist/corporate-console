@@ -232,8 +232,8 @@ test("Billing: To pay, Paid and Your credit; the no-refund sentence once; a slow
     expect(o.querySelector("#bill-credit")!.textContent).toMatch(/₹[\d,]+/);
     expect(o.textContent).toContain("Tic-Tac-Toe is slow, try again.");
     click(byText(o.querySelector("#bill-topay li")!, "button", "Pay"));
-    await until(() => went.length === 1);
-    expect(went[0]).toContain("/signin.html?t=");
+    await until(() => !!document.querySelector(".toast")); // 0.4.11: Pay is the console's own payment page (this fake world's console has no pay routes, so it says so calmly); it is never a hand-over to a game
+    expect(went).toEqual([]);
   } finally { w.stop(); }
 });
 
