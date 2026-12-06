@@ -1,0 +1,1 @@
+{"id": "c0414-paidnow-covered", "repo": ".", "file": "public/pay-link.js", "find": "if (r.j && r.j.ok && r.j.paid === true) paidNow();", "replace": "if (r.j && r.j.ok && r.j.covered) paidNow();", "test": "tests/release-0-4-14.test.ts", "note": "the watch poll decides Paid on covered alone again"}

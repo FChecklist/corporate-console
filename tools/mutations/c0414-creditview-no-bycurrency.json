@@ -1,0 +1,1 @@
+{"id": "c0414-creditview-no-bycurrency", "repo": ".", "file": "functions/_lib/cancel-credit.ts", "find": "...(byCurrency && Object.keys(byCurrency).length ? { byCurrency } : {})", "replace": "", "test": "tests/release-0-4-14.test.ts", "note": "the server drops the per-currency split"}

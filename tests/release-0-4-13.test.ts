@@ -93,20 +93,20 @@ test("N5: the code never hands a possibly missing part to append(): a source sca
 });
 
 test("V1: version 0.4.13 is the newest release, dated 6 Dec 2026 after 0.4.12's stamp (07:31 UTC) and already past, with a plain sentence; package.json, CHANGELOG, KNOWLEDGE and the offline worker cache agree", () => {
-  const r = releases[0];
+  const r = releases[1];
   expect(r.version).toBe("0.4.13");
-  expect(releases[1].version).toBe("0.4.12");
+  expect(releases[2].version).toBe("0.4.12");
   expect(Date.parse(r.releasedAt)).toBeGreaterThan(Date.parse("2026-12-06T07:31:00Z"));
   expect(Date.parse(r.releasedAt)).toBeLessThan(Date.now());
   expect(r.releasedAt.slice(0, 10)).toBe("2026-12-06");
   expect(r.note).toContain("Not deployed");
   expect(r.userNote).toMatch(/\byou\b/i);
   expect(/\b(we|our|us)\b/i.test(r.userNote)).toBe(false);
-  expect(JSON.parse(read("package.json")).version).toBe("0.4.13");
+  expect(JSON.parse(read("package.json")).version).toBe(releases[0].version); // 0.4.14 now sits above it (hotfix)
   const c = read("CHANGELOG.md");
   expect(c.indexOf("## 0.4.13 ")).toBeGreaterThan(-1);
   expect(c.indexOf("## 0.4.13 ")).toBeLessThan(c.indexOf("## 0.4.12 ")); // the earlier entries are kept, 0.4.13 on top
   expect(c.indexOf("## 0.4.12 ")).toBeLessThan(c.indexOf("## 0.4.11 "));
   expect(read("docs/KNOWLEDGE.md")).toContain("## 2q. What 0.4.13 changed");
-  expect(read("public/sw.js")).toContain('const CACHE = "console-shell-v5"');
+  expect(read("public/sw.js")).toContain('const CACHE = "console-shell-v6"');
 });

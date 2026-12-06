@@ -1,0 +1,1 @@
+{"id": "c0414-credit-usd-as-rupees", "repo": ".", "file": "public/screens/billing.js", "find": "if (usd > 0 && inr <= 0) return money(usd, \"USD\");", "replace": "if (false) return money(usd, \"USD\");", "test": "tests/release-0-4-14.test.ts", "note": "a US$ credit is printed as converted rupees again"}

@@ -1,0 +1,1 @@
+{"id": "c0414-csv-zero-amount", "repo": ".", "file": "public/screens/billing.js", "find": "Number(r.amountMinor) === 0 ? \"\" : (r.amountMinor / 100).toFixed(2), Number(r.amountMinor) === 0 ? \"Credits\" : r.currency", "replace": "(r.amountMinor / 100).toFixed(2), r.currency", "test": "tests/release-0-4-14.test.ts", "note": "the CSV writes 0.00 INR again"}

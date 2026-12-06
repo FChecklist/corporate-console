@@ -1,0 +1,1 @@
+{"id": "c0414-paylink-covered-means-paid", "repo": ".", "file": "public/pay-link.js", "find": "if (r.j.covered && r.j.paid === true) {", "replace": "if (r.j.covered) {", "test": "tests/release-0-4-14.test.ts", "note": "covered alone prints Paid again"}

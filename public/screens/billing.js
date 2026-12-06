@@ -11,9 +11,18 @@ export const NO_REFUND = "If you cancel a paid game before it starts, your payme
 export const PAYEE = "Payment is taken by IT Services by Rajat Agarwal through Razorpay. Invoices and receipts name IT Services by Rajat Agarwal as the seller.";
 export const CREDIT_WORDS = "Credit is used automatically when you pay for a game: the payment step shows it and takes it off the price.";
 /** 0.4.12: the console's server tells only the credit's worth in rupees and in US$ (Moneypenny's quote); it holds no word for the currency the game was paid in, so none is claimed */
-export const CREDIT_CURRENCY = "The amount is shown in rupees and in US$.";
+export const CREDIT_CURRENCY = "A US$ credit is shown in US$ and a rupee credit in rupees. Credit is valid for 365 days, only in the currency it was paid in.";
 /** the Moneypenny credit as the real server sends it: { credits, usd: "51.00", inrMinor } */
-export const creditShown = (mc) => money(mc.inrMinor, "INR") + (Number.isFinite(Number(mc.usd)) ? ` (${money(Math.round(Number(mc.usd) * 100), "USD")})` : "");
+export const creditShown = (mc) => {
+  const bc = mc.byCurrency; // 0.4.14: only when Moneypenny told how the credits split by currency; then a US$ credit is never printed as rupees
+  if (bc && typeof bc === "object") {
+    const usd = Number(bc.USD) || 0, inr = (Number(bc.INR) || 0) + (Number(bc.none) || 0);
+    if (usd > 0 && inr <= 0) return money(usd, "USD"); // US$ credits are US cents-of-credit: 4300 credits = US$ 43
+    if (usd > 0) return money(usd, "USD") + ` and ${inr.toLocaleString("en-IN")} credits in rupees`;
+    return money(mc.inrMinor, "INR"); // only rupee credits: rupees, no US$ figure
+  }
+  return money(mc.inrMinor, "INR") + (Number.isFinite(Number(mc.usd)) && !(bc && Number(bc.USD) > 0) ? ` (${money(Math.round(Number(mc.usd) * 100), "USD")})` : "");
+};
 const SYMBOL = { INR: "₹", USD: "US$ " };
 const PAYER = { organizer: "you", host: "a Host", cohost: "a Co-host", link: "a finance link" };
 export const money = (minor, currency) => (SYMBOL[currency] || currency + " ") + Math.round(minor / 100).toLocaleString("en-IN");
@@ -21,11 +30,14 @@ const dayText = (ms) => new Date(ms).toLocaleDateString("en-GB", { timeZone: "As
 /** the number printed on an invoice link: the last 8 letters of its id */
 export const invoiceNo = (path) => "inv_" + String(path || "").slice(-8);
 
+/** 0.4.14: a game paid through the console with Moneypenny Credits has no money amount in the game's own books (0): say how it was paid, never "Rs 0" */
+export const PAID_WITH_CREDITS = "Paid with Moneypenny Credits";
+export const paidAmountText = (r) => (Number(r.amountMinor) === 0 ? PAID_WITH_CREDITS : money(r.amountMinor, r.currency));
 const csvCell = (v) => { const s = String(v ?? ""); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
 /** the paid list as a CSV text for the finance team (game, date, what, amount, currency, paid by, invoice number) */
 export function billingCsv(rows, names = {}) {
   const head = ["Game", "Game name", "Date", "What", "Amount", "Currency", "Status", "Paid by", "Invoice"];
-  const lines = rows.map((r) => [names[r.game] || r.game, r.gameName, new Date(r.tsMs).toISOString().slice(0, 10), r.what, (r.amountMinor / 100).toFixed(2), r.currency, r.status, PAYER[r.paidBy] || r.paidBy, r.invoice ? invoiceNo(r.invoice) : ""]);
+  const lines = rows.map((r) => [names[r.game] || r.game, r.gameName, new Date(r.tsMs).toISOString().slice(0, 10), r.what, Number(r.amountMinor) === 0 ? "" : (r.amountMinor / 100).toFixed(2), Number(r.amountMinor) === 0 ? "Credits" : r.currency, r.status, PAYER[r.paidBy] || r.paidBy, r.invoice ? invoiceNo(r.invoice) : ""]);
   return [head, ...lines].map((l) => l.map(csvCell).join(",")).join("\r\n") + "\r\n";
 }
 export function downloadCsv(name, text) {
@@ -72,7 +84,7 @@ export async function renderBilling(outlet, ctx) {
       const good = r.invoice && origin && /^\/api\/invoice\/inv_[0-9a-f]{32}$/.test(r.invoice);
       return el("li", { dataset: { game: r.game, eid: r.eid } },
         el("div", { class: "what" }, el("b", { text: r.gameName }), el("span", { text: `${names[r.game] || r.game} · ${dayText(r.tsMs)} · paid by ${PAYER[r.paidBy] || r.paidBy}${good ? " · " + invoiceNo(r.invoice) : ""}` })),
-        el("span", { class: "amt", text: money(r.amountMinor, r.currency) }),
+        el("span", { class: "amt", text: paidAmountText(r) }),
         good ? el("a", { class: "btn sm", href: origin + r.invoice, target: "_blank", rel: "noopener", "aria-label": `Download the invoice for ${r.gameName}`, text: "Download invoice" }) : null);
     }))));
     body.append(el("p", {}, button("Download the list as CSV", { sm: true, onclick: () => downloadCsv("payments.csv", billingCsv(paid, names)) })));

@@ -1,0 +1,1 @@
+{"id": "c0414-billing-zero-rupee", "repo": ".", "file": "public/screens/billing.js", "find": "export const paidAmountText = (r) => (Number(r.amountMinor) === 0 ?", "replace": "export const paidAmountText = (r) => (Number(r.amountMinor) === -1 ?", "test": "tests/release-0-4-14.test.ts", "note": "a paid row with amount 0 prints the money again"}

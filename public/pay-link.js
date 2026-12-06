@@ -17,7 +17,7 @@ const paidNow = () => { if (timer) clearInterval(timer); closeFrame(); $("go")?.
 const POLL_MS = 20000; // the console limits each address to a few hundred looks an hour: an open tab must stay far below that (a test checks)
 const watch = () => {
   if (timer) clearInterval(timer); let n = 0;
-  timer = setInterval(async () => { if (++n > 180) { clearInterval(timer); return; } const r = await call("GET", "/pay/link/info?t=" + encodeURIComponent(t)); if (r.j && r.j.ok && r.j.covered) paidNow(); }, POLL_MS);
+  timer = setInterval(async () => { if (++n > 180) { clearInterval(timer); return; } const r = await call("GET", "/pay/link/info?t=" + encodeURIComponent(t)); if (r.j && r.j.ok && r.j.paid === true) paidNow(); }, POLL_MS); // 0.4.14: only paid === true is paid; covered alone is not
 };
 const openFrame = (frame) => {
   closeFrame();
@@ -45,7 +45,8 @@ const openFrame = (frame) => {
   const r = await call("GET", "/pay/link/info?t=" + encodeURIComponent(t));
   if (!r.j.ok) { $("msg").textContent = (r.j.message || BUSY) + " Press Try again, or ask the person who sent you this link for a new one."; const rt = $("retry"); rt.hidden = false; rt.addEventListener("click", () => location.reload()); return; }
   $("title").textContent = "Pay for " + (r.j.gameName || "a game");
-  if (r.j.covered) { $("title").textContent = "Paid"; $("msg").textContent = "This game is already paid for. Thank you."; return; }
+  if (r.j.covered && r.j.paid === true) { $("title").textContent = "Paid"; $("msg").textContent = "This game is already paid for. Thank you."; return; }
+  if (r.j.covered) { $("msg").textContent = "Nothing is due on this link yet. Please ask the organizer to press Pay in their console."; return; } // 0.4.14: covered but not paid (the answer says nothing_due): never "already paid for"
   $("msg").textContent = "The organizer asked you to pay for this game. The game starts as soon as the payment is done.";
   $("due").textContent = "Amount due: " + money(r.j.due);
   $("mailrow").hidden = false;
@@ -60,7 +61,7 @@ const openFrame = (frame) => {
     const s = await call("POST", "/pay/link/start", { t, email });
     go.disabled = false;
     if (s.j.ok && s.j.frame) { last = s.j.frame; $("msg").textContent = "Your secure payment window is open. This page updates by itself when the payment arrives."; openFrame(last); watch(); go.textContent = "Open the payment window again"; return; }
-    if (s.j.ok && s.j.covered) return paidNow();
+    if (s.j.ok && s.j.covered) { if (s.j.paid === true) return paidNow(); $("msg").textContent = "Nothing is due on this link yet. Please ask the organizer to press Pay in their console."; return; } // 0.4.14: covered but not paid is never "Paid"
     $("msg").textContent = s.j.message || BUSY;
   };
   go.addEventListener("click", () => { if (last && $("mail").value.trim() === (last.opts.prefill && last.opts.prefill.email)) openFrame(last); else start(); });

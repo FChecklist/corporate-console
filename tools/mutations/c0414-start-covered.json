@@ -1,0 +1,1 @@
+{"id": "c0414-start-covered", "repo": ".", "file": "public/pay-link.js", "find": "if (s.j.ok && s.j.covered) { if (s.j.paid === true) return paidNow();", "replace": "if (s.j.ok && s.j.covered) { if (true) return paidNow();", "test": "tests/release-0-4-14.test.ts", "note": "start() decides Paid on covered alone again"}

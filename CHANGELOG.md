@@ -3,6 +3,18 @@
 Newest first. Rule: every deploy bumps the version and adds an entry here (standard of 20 Nov 2026).
 Numbering: 0.4.0 = `GET /api/me` for Home and the games. 0.3.2 = the line before it (audit fixes for 0.3.1: the one-time sign-in code survives a reload; the offline worker in browsers without `cookieStore`). 0.3.1 = audit fixes for 0.3.0: a decline ends the worker and cache on every page. 0.3.0 = consent order, step banner text, forms, 404 (the same branch; it was audited FAIL on its first head and is not deployed). 0.2.2 = banners, SEO, plain errors (live). 0.1.1 = PR #4 (bridge tests, no code change). 0.2.0 and 0.2.1 = PR #2 (these entries). They deploy together; the build carries 0.2.1.
 
+## 0.4.14 - 6 Dec 2026 (not deployed; hotfix on 0.4.13, stacks on PR 25)
+In plain words: Billing shows a US$ credit in US$ (not as rupees), a game paid with credits says so instead of showing 0, and a payment link with nothing due no longer says "already paid".
+### Fixed
+- F1 wording (`public/pay-link.js`): "Paid / This game is already paid for" only when the console's answer has `paid: true` (`functions/_lib/pay-core.ts` answers `covered:true, paid:false` for a Moneypenny `nothing_due` link). Otherwise the page says nothing is due on this link yet and the organizer should press Pay in the console. UI only: the console has no amount for a `nothing_due` link, so it does not invent one (the root cause, a US$ credit counted on an INR game, is fixed in Moneypenny 0.5.1).
+- F2 (`functions/_lib/cancel-credit.ts` `creditView`, `public/screens/billing.js` `creditShown`, `CREDIT_CURRENCY`): the credit answer carries Moneypenny's `by_currency`; a US$ credit prints as "US$ 43", never as converted rupees; a rupee credit as rupees; both kinds: "US$ 43 and 3,400 credits in rupees". Sentence: valid for 365 days, only in the currency it was paid in. An answer without `by_currency` prints as before.
+- F3 (`public/screens/billing.js`): a Paid row with amount 0 prints "Paid with Moneypenny Credits"; the CSV leaves Amount empty and writes Credits as Currency for it.
+### Tests
+- `tests/release-0-4-14.test.ts` (real handlePay / creditView answers). Mutations `tools/mutations/c0414-*.json`. `tests/support/run-pay-link.mjs` can serve a given info answer.
+### Other
+- Offline worker cache `console-shell-v6` (screens changed). Older release tests: `releases.json` indexes moved up by one; 0.4.10-0.4.13 tests and `c0411-c0413-sw-cache-old` mutations point at cache v6; the 0.4.12 test's credit sentence follows the new wording.
+- No change to Pay, payments, prices, hand-off, or server money logic.
+
 ## 0.4.13 - 6 Dec 2026 (not deployed; hotfix for 0.4.12)
 In plain words: My games no longer shows a stray "nullnullnull" for someone who has only finished games.
 ### Fixed
