@@ -1,0 +1,1 @@
+{"id": "c0412-no-aria-required", "repo": ".", "file": "public/screens/create.js", "find": "\"aria-required\": \"true\", ", "replace": "", "test": "tests/release-0-4-12.test.ts", "note": "the radio group is not marked required"}

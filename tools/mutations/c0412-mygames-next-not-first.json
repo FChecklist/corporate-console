@@ -1,0 +1,1 @@
+{"id": "c0412-mygames-next-not-first", "repo": ".", "file": "public/screens/nextgame.js", "find": "if (live.length) return live[0];", "replace": "if (false) return live[0];", "test": "tests/release-0-4-12.test.ts", "note": "the live game is not put first as the next game"}

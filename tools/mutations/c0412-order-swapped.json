@@ -1,0 +1,1 @@
+{"id": "c0412-order-swapped", "repo": ".", "file": "public/screens/create.js", "find": "export const GAME_ORDER = [\"tambola\", \"bingo\", \"luckydraw\"];", "replace": "export const GAME_ORDER = [\"bingo\", \"tambola\", \"luckydraw\"];", "test": "tests/release-0-4-12.test.ts", "note": "the cards are in another order"}

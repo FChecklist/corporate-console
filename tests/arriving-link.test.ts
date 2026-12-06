@@ -26,15 +26,16 @@ test("a demo link: that game's free button has the focus and a line says what to
   const o = fresh(); let started = 0;
   const api = { startNew: async () => { started++; return { ok: false }; }, capabilities: async () => [] };
   await renderCreate(o, { api, names, colors: {}, games }, { pick: "luckydraw", free: true });
-  const tile = o.querySelector('.tile[data-game="luckydraw"]')!;
+  const tile = o.querySelector('.gamecard[data-game="luckydraw"]')!; // 0.4.12: a card with a radio; the link marks it and puts the focus on its radio, but ticks NOTHING (the person chooses)
   expect(tile.className).toContain("picked");
-  expect((document.activeElement as any).textContent).toBe("Free up to 10 people");
+  expect((document.activeElement as any).value).toBe("luckydraw");
   expect(tile.contains(document.activeElement as any)).toBe(true);
+  expect(o.querySelectorAll('input[type="radio"]:checked').length).toBe(0);
   expect(o.querySelector('[data-free-for="luckydraw"]')!.textContent).toContain("up to 10 people");
   expect(started).toBe(0);
 });
 
-test("a demo link for a hidden game offers no way to start it; an ordinary pick still focuses Start", async () => {
+test("a demo link for a hidden game offers no way to start it; an ordinary pick still focuses that game's radio (and ticks nothing)", async () => {
   const api = { capabilities: async () => [] };
   const o = fresh();
   await renderCreate(o, { api, names, colors: {}, games }, { pick: "tictactoe", free: true });
@@ -42,7 +43,8 @@ test("a demo link for a hidden game offers no way to start it; an ordinary pick 
   expect(o.querySelector('[data-coming-soon="tictactoe"]')).not.toBe(null);
   const o2 = fresh();
   await renderCreate(o2, { api, names, colors: {}, games }, { pick: "bingo" });
-  expect((document.activeElement as any).textContent).toBe("Start");
+  expect((document.activeElement as any).value).toBe("bingo");
+  expect(o2.querySelectorAll('input[type="radio"]:checked').length).toBe(0);
   expect(o2.querySelector("[data-free-for]")).toBe(null);
 });
 

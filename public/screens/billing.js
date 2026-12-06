@@ -3,12 +3,17 @@
 import { el, clear } from "../core/dom.js";
 import { withColor, button, whenText, openGame, emptyNote, copyText, toast } from "./ui.js";
 import { gamesFailedLine, payError } from "../core/errors.js";
+import { detailsFold } from "./nextgame.js";
 import { savedCurrency, saveCurrency } from "../core/currency.js";
 
 /** the owner's one sentence on a cancelled paid game (5 Dec 2026); functions/_lib/cancel-credit.ts holds the same words */
 export const NO_REFUND = "If you cancel a paid game before it starts, your payment comes back as Moneypenny Credits, valid for 365 days. Unused credits end at the end of the 365th day.";
 export const PAYEE = "Payment is taken by IT Services by Rajat Agarwal through Razorpay. Invoices and receipts name IT Services by Rajat Agarwal as the seller.";
 export const CREDIT_WORDS = "Credit is used automatically when you pay for a game: the payment step shows it and takes it off the price.";
+/** 0.4.12: a credit comes back in the currency the game was paid in (refund = credit, 365 days); the page says so */
+export const CREDIT_CURRENCY = "A credit comes back in the same currency you paid in (₹ or US$), and stays in that currency.";
+/** the Moneypenny credit in its own currency: the credit's own word, else the currency chosen on this page, else rupees; US$ comes from the cents-exact usd text */
+export const creditShown = (mc, chosen) => { const cur = mc.currency || (chosen === "USD" ? "USD" : "INR"); return cur === "USD" && Number.isFinite(Number(mc.usd)) ? money(Math.round(Number(mc.usd) * 100), "USD") : money(mc.inrMinor, "INR"); };
 const SYMBOL = { INR: "₹", USD: "US$ " };
 const PAYER = { organizer: "you", host: "a Host", cohost: "a Co-host", link: "a finance link" };
 export const money = (minor, currency) => (SYMBOL[currency] || currency + " ") + Math.round(minor / 100).toLocaleString("en-IN");
@@ -53,7 +58,9 @@ export async function renderBilling(outlet, ctx) {
   body.append(el("h2", { class: "sechead", text: "To pay" }));
   if (!toPay.length) body.append(emptyNote("Nothing to pay.", "A game that waits for payment shows here."));
   else body.append(currencySwitch(), el("ul", { class: "list", id: "bill-topay" }, toPay.map((g) => withColor(el("li", { dataset: { game: g.game, eid: g.eid } }, el("div", { class: "what" }, el("b", { text: g.name }), el("span", { text: `${names[g.game] || g.game} · ${whenText(g.startMs)}` })),
-    el("div", { class: "btns" }, button("Pay", { main: true, sm: true, label: `Pay for ${g.name}`, onclick: () => openGame(ctx, g, "pay") }),
+    el("span", { class: "statusword", dataset: { status: "pending" }, text: "Payment waiting" }),
+    el("div", { class: "btns" }, button("Pay", { main: true, sm: true, label: `Pay for ${g.name}`, onclick: () => openGame(ctx, g, "pay") })),
+    detailsFold(el("p", { class: "gid", text: "Game ID " + g.eid }),
       button("Copy link for finance", { sm: true, label: `Copy a payment link for ${g.name} to send to your finance team`, onclick: async () => {
         const r = await api.payLink(g.game, g.eid, { item: String(g.cap || ""), currency: savedCurrency() || "" });
         if (!r.ok) return toast(r.message || (r.error === "no-key" ? payError(r) : "The system could not make the link just now. Please try again."));
@@ -64,25 +71,25 @@ export async function renderBilling(outlet, ctx) {
   body.append(el("h2", { class: "sechead", text: "Paid" }));
   if (!paid.length) body.append(emptyNote("No payments yet.", "Your receipts and invoices will show here."));
   else {
-    body.append(el("ul", { class: "list", id: "bill-paid" }, paid.map((r) => {
+    body.append(el("details", { class: "donebox", dataset: { collapsed: "paid" } }, el("summary", { text: `Paid (${paid.length}): show` }), el("ul", { class: "list", id: "bill-paid" }, paid.map((r) => {
       const origin = api.byId[r.game]?.origin;
       const good = r.invoice && origin && /^\/api\/invoice\/inv_[0-9a-f]{32}$/.test(r.invoice);
       return el("li", { dataset: { game: r.game, eid: r.eid } },
         el("div", { class: "what" }, el("b", { text: r.gameName }), el("span", { text: `${names[r.game] || r.game} · ${dayText(r.tsMs)} · paid by ${PAYER[r.paidBy] || r.paidBy}${good ? " · " + invoiceNo(r.invoice) : ""}` })),
         el("span", { class: "amt", text: money(r.amountMinor, r.currency) }),
         good ? el("a", { class: "btn sm", href: origin + r.invoice, target: "_blank", rel: "noopener", "aria-label": `Download the invoice for ${r.gameName}`, text: "Download invoice" }) : null);
-    })));
+    }))));
     body.append(el("p", {}, button("Download the list as CSV", { sm: true, onclick: () => downloadCsv("payments.csv", billingCsv(paid, names)) })));
   }
 
   body.append(el("h2", { class: "sechead", text: "Your credit" }));
   const mc = mnp && mnp.ok ? mnp.credit : null, back = mnp && mnp.ok ? mnp.returned : [];
   if (!bill.credits.length && !mc) body.append(emptyNote("No credit.", "Credit appears here when a paid game is cancelled."));
-  else body.append(el("p", { class: "hintline", id: "bill-credit-words", text: CREDIT_WORDS }), el("ul", { class: "list", id: "bill-credit" }, [
+  else body.append(el("p", { class: "hintline", id: "bill-credit-words", text: CREDIT_WORDS + " " + CREDIT_CURRENCY }), el("ul", { class: "list", id: "bill-credit" }, [
     ...(mc ? [el("li", { id: "bill-mnp-credit", dataset: { game: "moneypenny" } },
       el("div", { class: "what" }, el("b", { text: "Your Moneypenny Credits" }), el("span", { text: back.length ? `Came back from ${back.length} cancelled game${back.length === 1 ? "" : "s"}` : "" }),
         ...back.map((r) => el("span", { class: "backline", text: `${names[r.game] || r.game}: ${r.validUntilMs ? `valid until ${dayText(r.validUntilMs)}` : "valid for 365 days from the cancellation date"}` }))), // the returned credit's own date from Moneypenny, never the account's soonest date (audit 047-B M2)
-      el("span", { class: "amt", text: money(mc.inrMinor, "INR") }),
+      el("span", { class: "amt", text: creditShown(mc, savedCurrency()) }),
       el("a", { class: "btn sm", href: "#/create", text: "Use it for a new game" }))] : []),
     ...bill.credits.map((c) => el("li", { dataset: { game: c.game } },
     el("div", { class: "what" }, el("b", { text: names[c.game] || c.game }), el("span", { text: `Valid until ${dayText(c.expiresMs)}` })),

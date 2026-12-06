@@ -1,0 +1,1 @@
+{"id": "c0412-mygames-filters-old", "repo": ".", "file": "public/screens/mygames.js", "find": "[\"next\", \"Next and Current\"]", "replace": "[\"next\", \"Coming up\"]", "test": "tests/release-0-4-12.test.ts", "note": "the filter chip says Coming up"}

@@ -1,0 +1,1 @@
+{"id": "c0412-nav-create-old", "repo": ".", "file": "public/copy/en.json", "find": "  \"menu\": {\n    \"home\": \"Home\",\n    \"mygames\": \"My games\",\n    \"create\": \"Create New\",", "replace": "  \"menu\": {\n    \"home\": \"Home\",\n    \"mygames\": \"My games\",\n    \"create\": \"Create\",", "test": "tests/release-0-4-12.test.ts", "note": "the menu says Create"}

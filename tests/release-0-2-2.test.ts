@@ -13,7 +13,7 @@ const win: any = new Window({ url: "https://console.corporatetambola.com/" });
 Object.assign(globalThis, { window: win, document: win.document, CustomEvent: win.CustomEvent });
 
 test("0.2.2 is still in the release list (0.3.0 to 0.4.7 sit above it) and every row has a version, a time, a technical note and a plain-words sentence for /changes", () => {
-  expect(releases.map((r: any) => r.version)).toEqual(["0.4.11", "0.4.10", "0.4.9", "0.4.8", "0.4.7", "0.4.6", "0.4.5", "0.4.4", "0.4.3", "0.4.2", "0.4.1", "0.4.0", "0.3.2", "0.3.1", "0.3.0", "0.2.2", "0.2.1", "0.2.0", "0.1.0"]);
+  expect(releases.map((r: any) => r.version)).toEqual(["0.4.12", "0.4.11", "0.4.10", "0.4.9", "0.4.8", "0.4.7", "0.4.6", "0.4.5", "0.4.4", "0.4.3", "0.4.2", "0.4.1", "0.4.0", "0.3.2", "0.3.1", "0.3.0", "0.2.2", "0.2.1", "0.2.0", "0.1.0"]);
   for (const r of releases) {
     expect([r.version, /^\d+\.\d+\.\d+$/.test(r.version), /^\d{4}-\d{2}-\d{2}T/.test(r.releasedAt) || (r.version === releases[5].version && r.releasedAt === ""), r.note.length > 20, r.userNote.length > 20]).toEqual([r.version, true, true, true, true]);
     expect([r.version, /audit|commit|rollback|bridge|re-vendor|token|secret/i.test(r.userNote)]).toEqual([r.version, false]); // no security detail or internal word in what the public reads

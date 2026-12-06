@@ -1,0 +1,1 @@
+{"id": "c0412-home-no-create-button", "repo": ".", "file": "public/screens/home.js", "find": "text: \"Create a new game\" })", "replace": "text: \"Create\" })", "test": "tests/release-0-4-12.test.ts", "note": "Home has no big Create a new game button"}

@@ -42,7 +42,7 @@ test("a build carries 0.3.0 in version.json, and every page's footer shows it wi
   build({ env: "live", out, version: releases[14].version, commit: "0123456789ab", releasedAt: releases[14].releasedAt }); // the 0.3.0 build
   const v = JSON.parse(readFileSync(join(out, "version.json"), "utf8"));
   expect([v.version, v.consoleVersion, v.product]).toEqual(["0.3.0", "0.3.0", "corporate-console"]);
-  expect(v.changes.map((c: any) => c.version).slice(0, 15)).toEqual(["0.4.11", "0.4.10", "0.4.9", "0.4.8", "0.4.7", "0.4.6", "0.4.5", "0.4.4", "0.4.3", "0.4.2", "0.4.1", "0.4.0", "0.3.2", "0.3.1", "0.3.0"]);
+  expect(v.changes.map((c: any) => c.version).slice(0, 16)).toEqual(["0.4.12", "0.4.11", "0.4.10", "0.4.9", "0.4.8", "0.4.7", "0.4.6", "0.4.5", "0.4.4", "0.4.3", "0.4.2", "0.4.1", "0.4.0", "0.3.2", "0.3.1", "0.3.0"]);
   expect(v.releasedAtIST).toMatch(/^\d{2} \w{3} \d{4}, \d{2}:\d{2} IST$/);
   const { showVersion } = await import("../public/core/version.js");
   const doc: any = new Window({ url: "https://console.corporatetambola.com/" }).document;

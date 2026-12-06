@@ -128,7 +128,10 @@ export function createApi({ games, consoleOrigin = "", fetchFn = (...a) => fetch
     },
     /** "Start a new game": make the person's account in THAT game if it is the first time, then hand over to the game's own Step 1 */
     async startNew(game, { free = false } = {}) {
+      if (typeof game !== "string" || !game || !byId[game]) return { ok: false, error: "no-game", message: "Please choose a game to go on." }; // 0.4.12: a new game always starts from a chosen game
       if (byId[game] && byId[game].hidden) return { ok: false, error: "game-hidden" }; // a hidden game cannot be started from the console (existing games stay reachable)
+      const begin = await own("/auth/begin", { game }); // 0.4.12: the console's own server checks it too (no game or an unknown game is refused there with a kind line)
+      if (!begin.ok) return { ok: false, error: begin.status === 401 ? "no-key" : begin.status === 400 ? "no-game" : begin.unreachable ? "unreachable" : "refused", message: begin.json?.message };
       if (!vault.keyFor(game, null, now())) {
         const c = await connect({ create: true, only: [game] });
         if (!c.ok || !c.results[0]?.ok) return { ok: false, error: c.results?.[0]?.error || "no-account" };
@@ -171,7 +174,7 @@ export function createApi({ games, consoleOrigin = "", fetchFn = (...a) => fetch
     async payCredits() {
       const r = await own("/pay/credits", {});
       if (!r.ok || !r.json) return { ok: false, returned: [], credit: null };
-      return { ok: true, returned: Array.isArray(r.json.returned) ? r.json.returned : [], credit: r.json.credit && Number.isFinite(r.json.credit.inrMinor) ? r.json.credit : null };
+      return { ok: true, returned: Array.isArray(r.json.returned) ? r.json.returned : [], credit: r.json.credit && Number.isFinite(r.json.credit.inrMinor) ? { ...r.json.credit, currency: r.json.credit.currency === "USD" ? "USD" : r.json.credit.currency === "INR" ? "INR" : undefined } : null };
     },
     /** a pay link anyone can open: the console's OWN route /pay/link (0.4.11). It serves "Copy link for finance" and the organizer's own Pay: both end on the console page /pay/<token>, where the secure payment window opens on top of the page.
      *  The game's own paylink route answers 410 once payments are console-only, so it is never asked. `item` is the game's size (its row's `cap`); `currency` (INR or USD) is added only when the person chose one, otherwise the country decides. */

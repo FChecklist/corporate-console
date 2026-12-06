@@ -2,14 +2,14 @@
   "menu": {
     "home": "Home",
     "mygames": "My games",
-    "create": "Create",
+    "create": "Create New",
     "billing": "Billing",
     "account": "Account"
   },
   "mobileBar": {
     "home": "Home",
     "mygames": "My games",
-    "create": "Create",
+    "create": "Create New",
     "billing": "Billing",
     "account": "Account"
   },

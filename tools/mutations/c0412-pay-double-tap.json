@@ -1,0 +1,1 @@
+{"id": "c0412-pay-double-tap", "repo": ".", "file": "public/screens/ui.js", "find": "  if (opening.has(g)) return false;\n", "replace": "", "test": "tests/release-0-4-12.test.ts", "note": "a second tap on Pay makes a second payment link"}

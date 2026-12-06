@@ -82,7 +82,7 @@ test("switch OFF ([]): every hidden game is back in every place, and the pages r
   expect(hideInGamesBar(read(root, "public/gamesbar.js"), [])).toBe(read(root, "public/gamesbar.js"));
 });
 
-test("Create screen: ON shows three tiles and no hidden game; OFF shows six tiles", async () => {
+test("Create screen: ON shows three game cards (radios) and no hidden game; OFF shows six, the first three in the owner's order", async () => {
   const win = new Window({ url: "http://localhost/" });
   Object.assign(globalThis, { window: win, document: win.document, location: win.location, innerWidth: 1280 });
   const { renderCreate } = await import("../public/screens/create.js");
@@ -91,10 +91,11 @@ test("Create screen: ON shows three tiles and no hidden game; OFF shows six tile
     const o = document.createElement("div"); document.body.replaceChildren(o);
     const gs = games(hiddenOn);
     await renderCreate(o, { api: { capabilities: async () => [], startNew: async () => ({ ok: true, url: "#" }) }, games: gs, names: Object.fromEntries(gs.map((g: any) => [g.id, g.name])), colors: {} } as any);
-    return [...o.querySelectorAll(".tile")].map((t: any) => t.dataset.game);
+    return [...o.querySelectorAll(".gamecard")].map((t: any) => t.dataset.game);
   };
   expect(await tilesOf(true)).toEqual(SHOWN);
-  expect(await tilesOf(false)).toEqual(cfg.games.map((g: any) => g.id));
+  const ORDER = ["tambola", "bingo", "luckydraw"]; // 0.4.12: the owner's order first, any other game after, in the order of config/games.json
+  expect(await tilesOf(false)).toEqual([...ORDER, ...cfg.games.map((g: any) => g.id).filter((id: string) => !ORDER.includes(id))]);
 });
 
 test("api.startNew refuses a hidden game without asking any game server", async () => {

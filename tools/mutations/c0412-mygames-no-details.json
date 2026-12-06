@@ -1,0 +1,1 @@
+{"id": "c0412-mygames-no-details", "repo": ".", "file": "public/screens/nextgame.js", "find": "el(\"summary\", { text: \"Details\" })", "replace": "el(\"summary\", { text: \"More\" })", "test": "tests/release-0-4-12.test.ts", "note": "the Details fold-out is called something else"}

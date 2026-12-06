@@ -21,6 +21,7 @@ const upTo = (k, v, rest = "") => Object.fromEntries(STEPS.map((s) => [s.n, s.n 
  */
 export function stepsFor(stage) {
   switch (stage) {
+    case "choose": return { states: Object.fromEntries(STEPS7.map((s) => [s.n, s.n === 1 ? "now" : ""])), now: 1, caption: "Choose your game first. After you choose, the game's own screen takes you through the steps that come next. It may count them its own way for now." };
     case "create": return { states: { ...all(""), 1: "now" }, now: 1, caption: "Choose a game below. Its own screen then takes you through these six steps." };
     case "draft": return { states: { ...all(""), 5: "now" }, now: 5, caption: "This game is a draft. Open it, check everything and press Publish (step 5)." };
     case "pending": case "overdue": return { states: { ...upTo(5, "done"), 6: "now" }, now: 6, caption: "Your game is published. The last step is to pay. The game starts only after you pay." };
@@ -32,12 +33,21 @@ export function stepsFor(stage) {
 export const TOTAL = STEPS.length;
 
 /**
+ * 0.4.12: on the Create screen choosing the game is Step 1, and the six steps the game's own screen takes you through come after it (numbered 2 to 7 here).
+ * The games' own screens still count their steps 1 to 6 (they change in a later release), so the Create screen says so plainly and every other screen keeps the six-step numbering.
+ */
+export const CHOOSE = { n: 1, id: "choose", name: "Choose your game", plain: "Choose the game you want to run." };
+export const STEPS7 = [CHOOSE, ...STEPS.map((s) => ({ ...s, n: s.n + 1 }))];
+export const TOTAL7 = STEPS7.length;
+
+/**
  * The two plain lines at the top of the banner (0.3.0): where you are, and what is next.
  *   now:  "Step 5 of 6: Check and publish."   (on the Create screen: "Step 1 of 6: Date and time. It starts when you choose a game below.")
  *   next: "Next: Step 6 of 6: Pay."          (on the last step: "Next: nothing more to do here. The game starts after you pay.")
  * Both lines are empty when the game is not on a step (cancelled, deleted, unknown): nothing is claimed.
  */
 export function stepSummary(stage) {
+  if (stage === "choose") return { now: `Step 1 of ${TOTAL7}: ${CHOOSE.name}.`, next: `Next: Step 2 of ${TOTAL7}: ${STEPS7[1].name}.` };
   const { now, states } = stepsFor(stage);
   if (!now) {
     if (!STEPS.every((s) => states[s.n] === "done")) return { now: "", next: "" };
@@ -64,10 +74,11 @@ export function stepLine(stage) {
 export function stepBanner(doc, stage, opts = {}) {
   const { states, now, caption } = stepsFor(stage);
   const make = (tag, attrs = {}, text) => { const n = doc.createElement(tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); if (text != null) n.textContent = text; return n; };
-  const nav = make("nav", { class: "stepbanner", "aria-label": "The six steps to run a game", "data-stage": stage, ...(opts.id ? { id: opts.id } : {}) });
-  if (opts.title !== false) nav.append(make("h2", { class: "steptitle" }, opts.title || "Six steps to run your game"));
+  const seven = stage === "choose", list = seven ? STEPS7 : STEPS;
+  const nav = make("nav", { class: "stepbanner", "aria-label": seven ? "The seven steps to run a game" : "The six steps to run a game", "data-stage": stage, ...(opts.id ? { id: opts.id } : {}) });
+  if (opts.title !== false) nav.append(make("h2", { class: "steptitle" }, opts.title || (seven ? "Seven steps to run your game" : "Six steps to run your game")));
   const ol = make("ol", { class: "steplist" });
-  for (const s of STEPS) {
+  for (const s of list) {
     const st = states[s.n] || "";
     const li = make("li", { class: "step" + (st ? " " + st : ""), "data-step": String(s.n), ...(st === "now" ? { "aria-current": "step" } : {}) });
     li.append(make("span", { class: "stepno", "aria-hidden": "true" }, st === "done" ? "✔" : String(s.n)));
@@ -80,7 +91,7 @@ export function stepBanner(doc, stage, opts = {}) {
   }
   const sum = stepSummary(stage);
   if (sum.now) { // the two lines a person reads first: where you are and what is next (also set as the banner's own description for screen readers)
-    const box = make("div", { class: "stepsum", role: "group", "aria-label": "Your place in the six steps" });
+    const box = make("div", { class: "stepsum", role: "group", "aria-label": seven ? "Your place in the seven steps" : "Your place in the six steps" });
     box.append(make("p", { class: "stepnow" }, sum.now), make("p", { class: "stepnext" }, sum.next));
     nav.append(box);
   }

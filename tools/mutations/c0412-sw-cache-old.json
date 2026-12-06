@@ -1,0 +1,1 @@
+{"id": "c0412-sw-cache-old", "repo": ".", "file": "public/sw.js", "find": "const CACHE = \"console-shell-v4\"", "replace": "const CACHE = \"console-shell-v3\"", "test": "tests/release-0-4-12.test.ts", "note": "the offline worker keeps the old cache name"}
