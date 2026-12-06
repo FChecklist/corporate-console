@@ -3,6 +3,13 @@
 Newest first. Rule: every deploy bumps the version and adds an entry here (standard of 20 Nov 2026).
 Numbering: 0.4.0 = `GET /api/me` for Home and the games. 0.3.2 = the line before it (audit fixes for 0.3.1: the one-time sign-in code survives a reload; the offline worker in browsers without `cookieStore`). 0.3.1 = audit fixes for 0.3.0: a decline ends the worker and cache on every page. 0.3.0 = consent order, step banner text, forms, 404 (the same branch; it was audited FAIL on its first head and is not deployed). 0.2.2 = banners, SEO, plain errors (live). 0.1.1 = PR #4 (bridge tests, no code change). 0.2.0 and 0.2.1 = PR #2 (these entries). They deploy together; the build carries 0.2.1.
 
+## 0.4.15 - 6 Dec 2026 (copy only; owner order)
+In plain words: the sign-in page says email instead of work e-mail, and the email box shows the word email.
+### Changed
+- `public/screens/signin.js`, `public/index.html`, `public/pay-link.html`, `public/pay-link.js`, `seo.mjs`: wording only. No validation, behaviour or money change.
+### Tests
+- `tests/release-0-4-15.test.ts`.
+
 ## 0.4.14 - 6 Dec 2026 (not deployed; hotfix on 0.4.13, stacks on PR 25)
 In plain words: Billing shows a US$ credit in US$ (not as rupees), a game paid with credits says so instead of showing 0, and a payment link with nothing due no longer says "already paid".
 ### Fixed

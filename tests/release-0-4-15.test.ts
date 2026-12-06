@@ -14,3 +14,10 @@ test("sign-in intro, label and placeholder are as ordered", () => {
   expect(read("public/index.html")).toContain("Sign in with your email. There is no password to remember.");
   expect(read("public/pay-link.html")).toContain('placeholder="email"');
 });
+test("V1: 0.4.15 is the newest release; package.json, CHANGELOG and the offline worker cache agree", () => {
+  const rel = JSON.parse(read("releases.json"));
+  expect(rel[0].version).toBe("0.4.15");
+  expect(JSON.parse(read("package.json")).version).toBe("0.4.15");
+  expect(read("CHANGELOG.md").indexOf("## 0.4.15 ")).toBeLessThan(read("CHANGELOG.md").indexOf("## 0.4.14 "));
+  expect(read("public/sw.js")).toContain('const CACHE = "console-shell-v7"');
+});
