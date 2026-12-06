@@ -1,0 +1,1 @@
+{"id": "c0412-continue-enabled", "repo": ".", "file": "public/screens/create.js", "find": "cont.disabled = !g; freeBtn.disabled = !g;", "replace": "cont.disabled = false; freeBtn.disabled = !g;", "test": "tests/release-0-4-12.test.ts", "note": "Continue is on before a game is chosen"}

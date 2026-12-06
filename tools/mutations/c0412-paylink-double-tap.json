@@ -1,0 +1,1 @@
+{"id": "c0412-paylink-double-tap", "repo": ".", "file": "public/screens/ui.js", "find": "  if (copying.has(g)) return false;\n", "replace": "", "test": "tests/release-0-4-12.test.ts", "note": "a second tap makes a second link"}

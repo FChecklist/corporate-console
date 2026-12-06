@@ -1,0 +1,1 @@
+{"id": "c0412-credit-always-inr", "repo": ".", "test": "tests/release-0-4-12.test.ts", "file": "public/screens/billing.js", "find": "money(mc.inrMinor, \"INR\") + (Number.isFinite", "replace": "\"\" + (Number.isFinite", "note": "the credit's rupee amount is missing"}

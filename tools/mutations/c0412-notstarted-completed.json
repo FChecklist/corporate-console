@@ -1,0 +1,1 @@
+{"id": "c0412-notstarted-completed", "repo": ".", "test": "tests/release-0-4-12.test.ts", "file": "public/screens/nextgame.js", "find": "const OVER = new Set([\"finished\", \"cancelled\"]);", "replace": "const OVER = new Set([\"finished\", \"cancelled\", \"not_started\"]);", "note": "a game that did not start is wrongly grouped as Completed"}

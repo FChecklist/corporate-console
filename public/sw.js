@@ -5,7 +5,7 @@
 // already-open page is still controlled by it: it re-reads the answer before every write, and it obeys the page's "stop" message (which also clears its cache). Where the browser
 // cannot show a worker the cookie (no cookieStore: Firefox, older Safari), it writes only after the page has said "go", and never after "stop". 0.3.2: the page's "go" is remembered across worker restarts
 // by a marker cache (console-shell-grant, removed together with the other console caches by a decline), so a restarted worker keeps serving the saved pages; and the install step copies nothing there until "go".
-const CACHE = "console-shell-v2", GRANT = "console-shell-grant";
+const CACHE = "console-shell-v4", GRANT = "console-shell-grant";
 const SHELL = ["/", "/index.html", "/core/tokens.css", "/core/boot.js", "/manifest.webmanifest"];
 const COOKIE = "cg_consent", PREFS = "v1.prefs";
 let stopped = false, granted = false;
@@ -44,7 +44,7 @@ self.addEventListener("fetch", (e) => {
     const keep = await mayKeep();
     if (!keep) return fetch(req); // declined (or stopped): the page is served straight from the network and nothing is written
     // 0.4.10: network first. The kept copy is used ONLY when the network does not answer (offline). Before, a kept page or script was shown first, so a browser kept
-    // running an older console (old games.config.js: "could not open that game") until a hard reload. v2 of the cache name also drops every copy the v1 worker kept.
+    // running an older console (old games.config.js: "could not open that game") until a hard reload. the cache name is bumped on a release that changes shipped code (v2 dropped the v1 copies; v3 the old Pay code; v4 the new Create page), so a returning browser drops the copies of the older worker.
     try {
       const res = await fetch(req);
       if (res.ok && res.type === "basic" && (await mayKeep())) (await caches.open(CACHE)).put(req, res.clone());

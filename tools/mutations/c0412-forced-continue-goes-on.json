@@ -1,0 +1,1 @@
+{"id": "c0412-forced-continue-goes-on", "repo": ".", "file": "public/screens/create.js", "find": "if (!game || !live.some((g) => g.id === game)) {", "replace": "if (false) {", "test": "tests/release-0-4-12.test.ts", "note": "Continue goes on with no game chosen"}

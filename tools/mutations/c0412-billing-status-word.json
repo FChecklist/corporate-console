@@ -1,0 +1,1 @@
+{"id": "c0412-billing-status-word", "repo": ".", "file": "public/screens/billing.js", "find": "text: \"Payment waiting\" })", "replace": "text: \"Waiting\" })", "test": "tests/release-0-4-12.test.ts", "note": "the To pay row has another status word"}

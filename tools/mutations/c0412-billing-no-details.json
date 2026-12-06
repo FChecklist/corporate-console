@@ -1,0 +1,1 @@
+{"id": "c0412-billing-no-details", "repo": ".", "file": "public/screens/billing.js", "find": "detailsFold(el(\"p\", { class: \"gid\", text: \"Game ID \" + g.eid }),", "replace": "el(\"div\", {}, el(\"p\", { class: \"gid\", text: \"Game ID \" + g.eid }),", "test": "tests/release-0-4-12.test.ts", "note": "the To pay row has no Details fold-out"}

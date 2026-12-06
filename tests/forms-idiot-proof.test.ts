@@ -65,15 +65,16 @@ test("sign-in: pressing 'Get your code' twice sends ONE e-mail; a code that is n
   expect(o.querySelector("#si-code").getAttribute("aria-invalid")).toBe("true");
 });
 
-test("Create: one tap on Start, or Start then 'Try a free game', makes ONE draft; every button is locked meanwhile and free again if it failed", async () => {
+test("Create: one tap on Continue, or Continue then 'Free up to 10 people', makes ONE draft; every button is locked meanwhile and free again if it failed", async () => {
   const { renderCreate } = await import("../public/screens/create.js");
   let made = 0; let release: any; const gate = new Promise((r) => (release = r)); let result: any = { ok: false, error: "unreachable" };
   const games = [{ id: "bingo", name: "Bingo", accent: "#2D3FE0", status: "live", ready: true }, { id: "tambola", name: "Tambola", accent: "#B3261E", status: "live", ready: true }];
   const o: any = document.createElement("div"); document.body.replaceChildren(o);
   await renderCreate(o, { api: { capabilities: async () => [], startNew: async () => { made++; await gate; return result; } }, names: { bingo: "Bingo", tambola: "Tambola" }, colors: {}, games, go: () => {} });
-  const btns = [...o.querySelectorAll(".tile button")] as any[];
-  expect(btns.length).toBe(4);
-  btns[0].click(); btns[0].click(); btns[1].click(); btns[2].click(); await wait(5);
+  o.querySelector('input[value="bingo"]').click(); // 0.4.12: the game is chosen first (a radio), then Continue
+  const btns = [...o.querySelectorAll(".gamepick-form button")] as any[];
+  expect(btns.length).toBe(2); // Continue and the free button, one pair for the chosen game
+  btns[0].click(); btns[0].click(); btns[1].click(); btns[0].click(); await wait(5);
   expect(made).toBe(1);
   expect(btns.every((b) => b.disabled)).toBe(true);
   release(); await wait(20);

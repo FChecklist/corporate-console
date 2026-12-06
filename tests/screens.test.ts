@@ -48,29 +48,29 @@ test("signed out: only the sign-in form; there is no agree box; the code form ap
   } finally { w.stop(); }
 });
 
-test("Home: exactly three doors and NO input of any kind; the strips show what needs attention and what is playing, a game that is slow is named", async () => {
+test("Home: Your next game, a short To do list and one big Create a new game button, NO input of any kind; a game that is slow is named", async () => {
   const w = await world({ slowMs: 0 }); spies();
   try {
     await w.signIn(); await w.api.connect();
     const o = fresh();
     await renderHome(o, ctxOf(w));
-    expect([...o.querySelectorAll(".doors .door")].map((t: any) => t.querySelector("b").textContent)).toEqual(["Create a new game", "My games", "Billing"]);
-    expect([...o.querySelectorAll(".doors .door")].map((t: any) => t.getAttribute("href"))).toEqual(["#/create", "#/mygames", "#/billing"]);
+    expect([...o.querySelectorAll("a.createbig, .createbig a")].map((t: any) => [t.textContent, t.getAttribute("href")])).toEqual([["Create a new game", "#/create"]]);
     expect(o.querySelectorAll("input, textarea, select").length).toBe(0);
     const attn = [...o.querySelectorAll('section[aria-labelledby="h-attn"] .row')].map((r: any) => r.textContent);
+    expect(attn.length).toBeLessThanOrEqual(3); // at most three things to do
     expect(attn.some((t: string) => /Waiting for payment/.test(t))).toBe(true);
     expect(attn.some((t: string) => /Invitation/.test(t))).toBe(true);
-    expect(o.querySelector("#h-live")!.parentElement!.textContent).toContain("PLAY001");
+    expect(o.querySelector(".nextcard")!.dataset.eid).toBe("PLAY001"); // the live game is Your next game
     expect(o.textContent).toContain("Tic-Tac-Toe is slow, try again."); // the one game that is down is named; the rest still show
   } finally { w.stop(); }
 });
 
-test("Home: with nothing to show there is no \"needs attention\" or \"playing now\" strip, only the three doors and one calm first-game line", async () => {
+test("Home: with nothing to show there is no next game and no To do list, only the big Create button and one calm first-game line", async () => {
   const api: any = { listGames: async () => ({ rows: [], failed: [] }) };
   const o = fresh();
   await renderHome(o, { api, names: {}, colors: {}, email: "demo6@demo-test.invalid" });
   expect([...o.querySelector("#home-strips")!.children].map((c: any) => c.id)).toEqual(["first-game"]);
-  expect(o.querySelectorAll(".door").length).toBe(3);
+  expect(o.querySelectorAll(".createbig a").length).toBe(1);
 });
 
 test("Home: an invitation is accepted or declined with one tap, and the row goes away", async () => {
@@ -98,11 +98,14 @@ test("My games: the seven status words are exactly the console's, each card has 
     const o = fresh();
     await renderMyGames(o, ctxOf(w));
     const cards = [...o.querySelectorAll(".gcard")] as any[];
-    expect(cards.length).toBeGreaterThan(9);
+    expect(cards.length).toBeGreaterThan(3); // 0.4.12: the next game is a big card and completed games are one line each, so fewer .gcard cards
     const tam = cards.filter((c) => c.dataset.game === "tambola");
-    const statusOf = (eid: string) => tam.find((c) => c.dataset.eid === eid).querySelector(".chip").textContent;
-    expect(statusOf("DRAFT01")).toBe("Draft"); expect(statusOf("WAIT001")).toMatch(/^Published, payment pending|Payment pending, start time passed$/); expect(statusOf("READY01")).toMatch(/^Published and paid|Published, free game$/); expect(statusOf("PLAY001")).toBe("Live now");
-    expect(statusOf("DONE001")).toBe("Completed"); expect(statusOf("CANC001")).toBe("Cancelled"); expect(statusOf("NOST001")).toBe("Payment pending, start time passed");
+    const word = (eid: string) => (o.querySelector(`[data-game="tambola"][data-eid="${eid}"] .statusword`) as any)?.textContent; // one plain status word on every card that is not a completed line
+    expect(word("DRAFT01")).toBe("Draft"); expect(word("WAIT001")).toBe("Payment waiting"); expect(word("READY01")).toBe("Ready"); expect(word("PLAY001")).toBe("Live");
+    expect(o.querySelector('[data-section="mg-h-done"] [data-eid="NOST001"]')).toBe(null); // a game that did not start is not a completed one
+    for (const e of ["DONE001", "CANC001"]) expect([e, o.querySelector(`[data-section="mg-h-done"] .doneline[data-eid="${e}"]`) !== null]).toEqual([e, true]); // completed ones are one line, last
+    const longChip = (eid: string) => (o.querySelector(`.gcard[data-game="tambola"][data-eid="${eid}"] .chip[data-status]`) as any)?.textContent; // the long words live in Details
+    expect(longChip("DRAFT01")).toBe("Draft");
     expect(Object.values(STATUS_TEXT)).toEqual(["Draft", "Waiting for payment", "Ready", "Playing now", "Finished", "Cancelled", "Did not start"]); // the console's own words are kept for the filters
     for (const c of cards) expect(c.querySelector(".role")!.textContent).toMatch(/^(Organizer|Host|Co-host)$/);
     for (const c of cards) { // the Game ID, the role line, and (unless it is an invitation) ONE pill with its plain banner
@@ -114,15 +117,15 @@ test("My games: the seven status words are exactly the console's, each card has 
     expect(o.querySelector("#approval-note")!.textContent).toContain("Corporate Tambola:");
     const names = (eid: string) => [...tam.find((c) => c.dataset.eid === eid).querySelectorAll("button, a.btn")].map((b: any) => b.textContent);
     expect(names("DRAFT01")).toEqual(["Open", "Publish", "See what players see", "Make a copy", "Delete draft"]);
-    expect(names("READY01")).toEqual(["Open", "See what players see", "Make a copy"]);
+    expect(names("READY01")).toEqual(["Open control room", "See what players see", "Make a copy"]);
     expect(tam.find((c) => c.dataset.eid === "BOBS001").querySelector(".role")!.textContent).toBe("Host");
-    expect(names("BOBS001")).toEqual(["Open", "See what players see"]); // a Host cannot copy the organizer's game
+    expect(names("BOBS001")).toEqual(["Open control room", "See what players see"]); // a Host cannot copy the organizer's game
     expect(tam.find((c) => c.dataset.eid === "BOBS001").textContent).toContain("Invited by Bob Industries");
     expect(o.textContent).toContain("Tic-Tac-Toe is slow, try again.");
   } finally { w.stop(); }
 });
 
-test("My games: Delete draft asks Yes/No first, then really deletes in the game; the filter shows Coming up or Finished only", async () => {
+test("My games: Delete draft asks Yes/No first, then really deletes in the game; the filters show Next and Current, Completed or Draft only", async () => {
   const w = await world({ slowMs: 0 }); spies();
   try {
     await w.signIn(); await w.api.connect();
@@ -141,13 +144,16 @@ test("My games: Delete draft asks Yes/No first, then really deletes in the game;
     await until(() => !eids().includes("tambola/DRAFT01"));
     expect(w.states.tambola.games.some((g: any) => g.eid === "DRAFT01")).toBe(false);
     const pick = (v: string) => { const i = [...o.querySelectorAll('input[name="mf"]')].find((x: any) => x.value === v) as any; i.checked = true; i.dispatchEvent(new win.Event("change", { bubbles: true })); };
-    pick("finished");
-    await until(() => [...o.querySelectorAll(".gcard .chip")].every((c: any) => ["Completed", "Cancelled", "Payment pending, start time passed"].includes(c.textContent)));
-    expect(o.querySelectorAll(".gcard").length).toBeGreaterThan(0);
-    pick("coming");
-    await until(() => [...o.querySelectorAll(".gcard .chip")].every((c: any) => !["Completed", "Cancelled", "Payment pending, start time passed"].includes(c.textContent)));
+    pick("completed");
+    await until(() => o.querySelectorAll(".doneline").length > 0 && o.querySelectorAll(".gcard, .nextcard").length === 0);
+    pick("next");
+    await until(() => o.querySelectorAll(".doneline").length === 0 && o.querySelectorAll(".nextcard").length === 1);
+    pick("draft");
+    await until(() => o.querySelectorAll(".gcard").length > 0 && [...o.querySelectorAll(".gcard")].every((c: any) => c.dataset.group === "draft") && o.querySelectorAll(".nextcard").length === 0);
     const g = (status: string) => ({ status });
-    expect(filterGames([g("draft"), g("finished"), g("playing"), g("cancelled")], "coming").map((x: any) => x.status)).toEqual(["draft", "playing"]);
+    expect(filterGames([g("draft"), g("finished"), g("playing"), g("cancelled")], "next").map((x: any) => x.status)).toEqual(["playing"]);
+    expect(filterGames([g("draft"), g("finished"), g("playing"), g("cancelled")], "draft").map((x: any) => x.status)).toEqual(["draft"]);
+    expect(filterGames([g("draft"), g("finished"), g("playing"), g("cancelled")], "completed").map((x: any) => x.status)).toEqual(["finished", "cancelled"]);
   } finally { w.stop(); }
 });
 
@@ -157,7 +163,7 @@ test("My games: Open hands over to the game's own sign-in address and nowhere el
     await w.signIn(); await w.api.connect();
     const o = fresh(); const went: string[] = [];
     await renderMyGames(o, ctxOf(w, { go: (u: string) => went.push(u) }));
-    click(byText(o.querySelector('[data-eid="READY01"][data-game="tambola"]')!, "button", "Open"));
+    click(byText(o.querySelector('[data-eid="READY01"][data-game="tambola"]')!, "button", "Open control room"));
     await until(() => went.length === 1);
     expect(went[0]).toMatch(new RegExp("^" + w.states.tambola.origin.replace(/[.]/g, "\\.") + "/signin\\.html\\?t=[0-9a-f]{48}&go=console&e=READY01(&to=organizer)?$"));
     // a game that answers with an address that is not its own is refused: the page never goes there
@@ -167,41 +173,43 @@ test("My games: Open hands over to the game's own sign-in address and nowhere el
   } finally { w.stop(); }
 });
 
-test("Create: a Start button only on games that are live; 'Opening soon' (test mode) and 'Coming soon' (not built) tiles have no button and no link; live tiles show the game's own price line", async () => {
+test("Create: a radio card only for games that are live; 'Opening soon' (test mode) and 'Coming soon' (not built) tiles have no radio, no button and no link; the chosen game shows the game's own price line", async () => {
   const w = await world({ slowMs: 0 }); spies();
   try {
     await w.signIn(); await w.api.connect();
     const o = fresh();
     await renderCreate(o, ctxOf(w));
+    const cards = [...o.querySelectorAll(".gamecard")] as any[];
+    expect(cards.map((t) => t.dataset.game)).toEqual(["tambola", "bingo", "tictactoe", "snakesladders", "luckbychance"]); // 0.4.12: radio cards (the owner's order first); a game not live has no card
+    for (const c of cards) expect([c.querySelectorAll('input[type="radio"]').length, c.querySelectorAll("img").length]).toEqual([1, 1]);
+    expect([...o.querySelectorAll(".gamepick-form button")].map((b: any) => [b.textContent, b.disabled])).toEqual([["Continue", true], ["Free up to 10 people", true]]); // nothing chosen: nothing to press
     const tiles = [...o.querySelectorAll(".tile")] as any[];
-    expect(tiles.map((t) => t.dataset.game)).toEqual(["tambola", "bingo", "tictactoe", "snakesladders", "luckbychance", "luckydraw"]);
-    expect(tiles.filter((t) => t.classList.contains("soon")).map((t) => t.dataset.game)).toEqual(["luckydraw"]);
-    const soon = tiles[5];
+    expect(tiles.map((t) => t.dataset.game)).toEqual(["luckydraw"]);
+    const soon = tiles[0];
     expect(soon.querySelector(".soonword")!.textContent).toBe("Coming soon");
     expect(soon.querySelector("a")).toBe(null);
     expect(soon.querySelector("button")).toBe(null);
-    for (const t of tiles.slice(0, 5)) expect([...t.querySelectorAll("button")].map((b: any) => b.textContent)).toEqual(["Start", "Free up to 10 people"]);
     // games still in test mode: "Opening soon", nothing to press
     const o2 = fresh();
     const games2 = w.games.map((g: any) => (["tictactoe", "snakesladders", "luckbychance"].includes(g.id) ? { ...g, ready: false, status: "opening" } : g));
     await renderCreate(o2, ctxOf(w, { games: games2 }));
     const t2 = [...o2.querySelectorAll(".tile")] as any[];
     expect(t2.filter((t) => t.dataset.status === "opening").map((t) => t.dataset.game)).toEqual(["tictactoe", "snakesladders", "luckbychance"]);
-    for (const t of t2.filter((t) => t.classList.contains("soon"))) { expect(t.querySelectorAll("button, a").length).toBe(0); expect(t.querySelector(".soonword")!.textContent).toMatch(/^(Opening|Coming) soon$/); }
-    expect(t2.filter((t) => !t.classList.contains("soon")).map((t) => t.dataset.game)).toEqual(["tambola", "bingo"]);
+    for (const t of t2.filter((t) => t.classList.contains("soon"))) { expect(t.querySelectorAll("button, a, input").length).toBe(0); expect(t.querySelector(".soonword")!.textContent).toMatch(/^(Opening|Coming) soon$/); }
+    expect([...o2.querySelectorAll(".gamecard")].map((t: any) => t.dataset.game)).toEqual(["tambola", "bingo"]);
     await until(() => !!(o.querySelector('[data-price="tambola"]') as any).textContent);
     expect((o.querySelector('[data-price="tambola"]') as any).textContent).toBe("From ₹2,399 for up to 100 people, one game. Free up to 10 people.");
   } finally { w.stop(); }
 });
 
-test("Create: a tile hands over to that game's Step 1 (target new) and makes an account ONLY in that game, only the first time", async () => {
+test("Create: Continue hands over to the chosen game's Step 1 (target new) and makes an account ONLY in that game, only the first time", async () => {
   const w = await world({ slowMs: 0 }); spies();
   try {
     await w.signIn("demo12@demo-test.invalid"); await w.api.connect();
     expect(w.api.vault.size).toBe(0); // a brand-new person has no key anywhere
     const o = fresh(); const went: string[] = [];
     await renderCreate(o, ctxOf(w, { go: (u: string) => went.push(u), email: "demo12@demo-test.invalid" }));
-    click(byText(o.querySelector('[data-game="tambola"]')!, "button", "Start"));
+    click(o.querySelector('input[value="tambola"]')!); click(byText(o, "button", "Continue")); // 0.4.12: choose the game (radio), then Continue
     await until(() => went.length === 1);
     expect(went[0]).toBe(w.states.tambola.origin + "/signin.html?t=" + /t=([0-9a-f]{48})/.exec(went[0])![1] + "&go=console&e=_new_");
     const me = await emailHash("demo12@demo-test.invalid");
@@ -211,7 +219,7 @@ test("Create: a tile hands over to that game's Step 1 (target new) and makes an 
     // the second time no new account is made
     const sessions = () => w.states.tambola.calls.filter((c: string) => c === "POST /api/console/session").length;
     const before = sessions();
-    click(byText(o.querySelector('[data-game="tambola"]')!, "button", "Start"));
+    click(o.querySelector('input[value="tambola"]')!); click(byText(o, "button", "Continue")); // 0.4.12: choose the game (radio), then Continue
     await until(() => went.length === 2);
     expect(sessions()).toBe(before);
   } finally { w.stop(); }
@@ -232,8 +240,8 @@ test("Billing: To pay, Paid and Your credit; the no-refund sentence once; a slow
     expect(o.querySelector("#bill-credit")!.textContent).toMatch(/₹[\d,]+/);
     expect(o.textContent).toContain("Tic-Tac-Toe is slow, try again.");
     click(byText(o.querySelector("#bill-topay li")!, "button", "Pay"));
-    await until(() => went.length === 1);
-    expect(went[0]).toContain("/signin.html?t=");
+    await until(() => !!document.querySelector(".toast")); // 0.4.11: Pay is the console's own payment page (this fake world's console has no pay routes, so it says so calmly); it is never a hand-over to a game
+    expect(went).toEqual([]);
   } finally { w.stop(); }
 });
 

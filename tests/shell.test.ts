@@ -46,11 +46,11 @@ test("the page itself has no inline script, no inline style and no inline event 
   for (const f of ["core/dom.js", "core/boot.js", "view-laptop/shell.js", "view-mobile/shell.js"]) expect([f, /["'`]\s*style\s*=/.test(read(f))]).toEqual([f, false]);
 });
 
-test("the menu is exactly Home, My games, Create, Billing, Account (no game names), and no brand word appears in it, the page title or the app name", async () => {
+test("the menu is exactly Home, My games, Create New, Billing, Account (no game names), and no brand word appears in it, the page title or the app name", async () => {
   const boot = await import(join(out, "core/boot.js").replace(/\\/g, "/"));
   const labels = boot.menuItems(copy).map((i: any) => i.label);
-  expect(labels).toEqual(["Home", "My games", "Create", "Billing", "Account"]);
-  expect(copy.mobileBar).toEqual({ home: "Home", mygames: "My games", create: "Create", billing: "Billing", account: "Account" });
+  expect(labels).toEqual(["Home", "My games", "Create New", "Billing", "Account"]);
+  expect(copy.mobileBar).toEqual({ home: "Home", mygames: "My games", create: "Create New", billing: "Billing", account: "Account" });
   for (const l of labels) expect(/corporate|console/i.test(l)).toBe(false);
   expect(/<title>([^<]*)<\/title>/.exec(read("index.html"))![1]).toBe("Corporate Games console: set up and run your team game"); // each page has its own title (0.2.2); the menu and the app name stay brand-free
 });

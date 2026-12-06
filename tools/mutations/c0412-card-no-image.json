@@ -1,0 +1,1 @@
+{"id": "c0412-card-no-image", "repo": ".", "file": "public/screens/create.js", "find": "el(\"img\", { class: \"gamelogo\", src: LOGOS[g.id] || FALLBACK_LOGO, alt: \"\", width: \"64\", height: \"64\" }), ", "replace": "", "test": "tests/release-0-4-12.test.ts", "note": "a card has no logo"}

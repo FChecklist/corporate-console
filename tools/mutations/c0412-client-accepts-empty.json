@@ -1,0 +1,1 @@
+{"id": "c0412-client-accepts-empty", "repo": ".", "file": "public/core/api.js", "find": "if (typeof game !== \"string\" || !game || !byId[game]) return", "replace": "if (false) return", "test": "tests/release-0-4-12.test.ts", "note": "startNew does not refuse a missing game"}

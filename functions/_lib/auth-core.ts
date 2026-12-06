@@ -294,6 +294,18 @@ export async function handleAuth(req: Request, env: Env, now: number): Promise<R
     return json(200, { ok: true, assertions: out });
   }
 
+  if (post && path === "/auth/begin") { // 0.4.12: starting a NEW game needs a real game id. The console asks here first; no game, an unknown game, or a game this console does not talk to is refused with a kind line (opening a game that already exists never comes here).
+    const s = await sessionOf(req, env, now);
+    if (!s) return fail(401, "signed_out", "Please sign in again.");
+    if (!(await bump(env, "begin:" + s.sidHash, 120, now)).ok) return fail(429, "rate_limited", "Too many requests. Please wait a minute.");
+    const b = await readJson(req);
+    let origins: Record<string, string>;
+    try { origins = JSON.parse(env.GAME_ORIGINS); } catch { return fail(500, "config", "The console is not set up yet."); }
+    const game = b && typeof b.game === "string" ? b.game : "";
+    if (!game || !Object.prototype.hasOwnProperty.call(origins, game)) return fail(400, "choose_game", "Please choose a game to go on.");
+    return json(200, { ok: true, game });
+  }
+
   if (req.method === "GET" && path === "/auth/pubkey") { // public information: what a game needs to check the console's signatures. No sign-in, no database.
     const line = await publicKeyLine(env);
     return line ? new Response(line, { status: 200, headers: { ...HEAD, "content-type": "text/plain; charset=utf-8" } }) : fail(500, "config", "The console is not set up yet.");

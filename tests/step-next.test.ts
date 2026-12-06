@@ -51,15 +51,15 @@ test("the banner shows the two lines above the list of six steps, as one named g
   expect(/\sstyle=|<script|<img|onclick/i.test(nav.outerHTML)).toBe(false);
 });
 
-test("Create shows 'Step 1 of 6' with what is next above the game tiles; 'Start from an earlier game' shows the same banner", async () => {
+test("Create shows 'Step 1 of 7: Choose your game' with what is next above the game cards; 'Start from an earlier game' shows the same banner", async () => {
   const { renderCreate } = await import("../public/screens/create.js");
   const { renderCreateFrom } = await import("../public/screens/createfrom.js");
   const games = [{ id: "bingo", name: "Bingo", accent: "#2D3FE0", status: "live", ready: true }];
   const o: any = document.createElement("div"); document.body.replaceChildren(o);
   await renderCreate(o, { api: { capabilities: async () => [], startNew: async () => ({ ok: false }) }, names: { bingo: "Bingo" }, colors: {}, games });
-  expect(o.querySelector(".stepnow").textContent).toMatch(/^Step 1 of 6: Date and time/);
-  expect(o.querySelector(".stepnext").textContent).toBe("Next: Step 2 of 6: Who is this game for.");
-  expect(o.querySelector(".stepbanner").compareDocumentPosition(o.querySelector(".tiles")) & 4).toBeTruthy();
+  expect(o.querySelector(".stepnow").textContent).toBe("Step 1 of 7: Choose your game.");
+  expect(o.querySelector(".stepnext").textContent).toBe("Next: Step 2 of 7: Date and time.");
+  expect(o.querySelector(".stepbanner").compareDocumentPosition(o.querySelector(".gamepick")) & 4).toBeTruthy();
   const o2: any = document.createElement("div"); document.body.replaceChildren(o2);
   const p = renderCreateFrom(o2, { api: { listGames: async () => ({ rows: [], failed: [], off: [] }) }, names: {}, colors: {}, games });
   expect(o2.querySelector(".stepbanner .stepnow").textContent).toMatch(/^Step 1 of 6/);

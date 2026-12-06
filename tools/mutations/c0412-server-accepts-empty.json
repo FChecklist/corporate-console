@@ -1,0 +1,1 @@
+{"id": "c0412-server-accepts-empty", "repo": ".", "file": "functions/_lib/auth-core.ts", "find": "if (!game || !Object.prototype.hasOwnProperty.call(origins, game))", "replace": "if (false)", "test": "tests/release-0-4-12.test.ts", "note": "the server accepts a new game with no valid game id"}

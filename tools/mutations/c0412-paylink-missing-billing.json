@@ -1,0 +1,1 @@
+{"id": "c0412-paylink-missing-billing", "repo": ".", "file": "public/screens/billing.js", "find": ", payLinkText(ctx, g)),", "replace": "),", "test": "tests/release-0-4-12.test.ts", "note": "a Billing Pay row has no copy payment link"}

@@ -1,0 +1,1 @@
+{"id": "c0412-credit-sentence-missing", "repo": ".", "test": "tests/release-0-4-12.test.ts", "file": "public/screens/billing.js", "find": "text: CREDIT_WORDS + \" \" + CREDIT_CURRENCY })", "replace": "text: CREDIT_WORDS })", "note": "the amount sentence is missing"}

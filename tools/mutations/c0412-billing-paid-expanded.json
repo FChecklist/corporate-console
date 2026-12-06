@@ -1,0 +1,1 @@
+{"id": "c0412-billing-paid-expanded", "repo": ".", "file": "public/screens/billing.js", "find": "class: \"donebox\", dataset: { collapsed: \"paid\" } }", "replace": "class: \"donebox\", open: true, dataset: { collapsed: \"paid\" } }", "test": "tests/release-0-4-12.test.ts", "note": "paid items are shown open"}
