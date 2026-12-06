@@ -54,6 +54,26 @@ test("P2: a link Moneypenny calls paid (covered AND paid) still says Paid, game 
   expect(page.msg).toMatch(/already paid/i);
 });
 
+// ---- the page's own start() and watch poll (audit B step 4): covered alone is never "Paid" ----
+const OPEN = { ok: true, covered: false, gameName: "WAIT party", due: { currency: "INR", amountMinor: 239900 } };
+const FRAME = { ok: true, frame: { url: "about:blank", origin: "https://pay.test", opts: {}, orderId: "o1" } };
+const NOT_PAID = { ok: true, covered: true, paid: false, gameName: "WAIT party" }; // the real server answer for a Moneypenny nothing_due link
+const PAID = { ok: true, covered: true, paid: true, gameName: "WAIT party" };      // the real server answer for a Moneypenny paid link
+
+test("P3: start() on a link the server answers covered:true, paid:false never shows Paid; {paid:true} does", () => {
+  const a = runPage({ scenario: { info: [OPEN], start: NOT_PAID, click: true } });
+  expect(a.title).not.toBe("Paid"); expect(a.msg).not.toMatch(/paid and ready|already paid/i); expect(a.msg).toMatch(/Nothing is due/);
+  const b = runPage({ scenario: { info: [OPEN], start: PAID, click: true } });
+  expect(b.title).toBe("Paid");
+});
+
+test("P4: the watch poll after the payment window opens: covered:true, paid:false keeps waiting (never Paid); {paid:true} shows Paid", () => {
+  const a = runPage({ scenario: { info: [OPEN, NOT_PAID], start: FRAME, click: true } });
+  expect(a.title).not.toBe("Paid"); expect(a.msg).not.toMatch(/paid and ready/i);
+  const b = runPage({ scenario: { info: [OPEN, PAID], start: FRAME, click: true } });
+  expect(b.title).toBe("Paid"); expect(b.msg).toMatch(/paid and ready/i);
+});
+
 // ---- (b) F2: a US$ credit is printed in US$ only ----
 async function creditOf(by_currency: any, balance: number, usd: string, inr_minor: number) {
   const { db } = makeD1(MIGRATIONS);
