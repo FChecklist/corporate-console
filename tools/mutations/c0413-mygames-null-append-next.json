@@ -1,0 +1,1 @@
+{"id": "c0413-mygames-null-append-next", "repo": ".", "file": "public/screens/mygames.js", "find": ".filter(Boolean));\n    }", "replace": ".filter((x) => x !== undefined));\n    }", "test": "tests/release-0-4-13.test.ts", "note": "the filter only drops undefined, so a missing part (null) is still printed as the word null"}

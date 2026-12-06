@@ -3,6 +3,16 @@
 Newest first. Rule: every deploy bumps the version and adds an entry here (standard of 20 Nov 2026).
 Numbering: 0.4.0 = `GET /api/me` for Home and the games. 0.3.2 = the line before it (audit fixes for 0.3.1: the one-time sign-in code survives a reload; the offline worker in browsers without `cookieStore`). 0.3.1 = audit fixes for 0.3.0: a decline ends the worker and cache on every page. 0.3.0 = consent order, step banner text, forms, 404 (the same branch; it was audited FAIL on its first head and is not deployed). 0.2.2 = banners, SEO, plain errors (live). 0.1.1 = PR #4 (bridge tests, no code change). 0.2.0 and 0.2.1 = PR #2 (these entries). They deploy together; the build carries 0.2.1.
 
+## 0.4.13 - 6 Dec 2026 (not deployed; hotfix for 0.4.12)
+In plain words: My games no longer shows a stray "nullnullnull" for someone who has only finished games.
+### Fixed
+- `public/screens/mygames.js`: the parts of the page (Your next game, Other coming-up games, Drafts, Completed) are filtered before `append()`; a missing part was handed over as `null`, which the DOM writes as the text "null" (three missing parts, "nullnullnull"). Found by the replica tests (group A, case R12). Every other `append`/`appendChild`/`replaceChildren`/`el()` call in `public/` was checked; this was the only real spot.
+### Tests
+- `tests/release-0-4-13.test.ts`: the five shapes (only completed, no games, only drafts, only a live game, only a not_started game) on My games, Home and Billing never show null, undefined or NaN. Mutations `tools/mutations/c0413-*.json`.
+### Other
+- Offline worker cache `console-shell-v5` (screens changed). Older release tests: `releases.json` indexes moved up by one.
+- No change to Pay, payments, prices, hand-off or server code.
+
 ## 0.4.12 - 6 Dec 2026 (not deployed; clubbed with 0.4.11, deployed together as ONE deploy at version 0.4.12)
 In plain words: creating a game starts with choosing the game, on three picture cards with a radio each; nothing is chosen for you.
 ### Changed
