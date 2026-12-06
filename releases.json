@@ -1,7 +1,7 @@
 [
  {
   "version": "0.4.14",
-  "releasedAt": "2026-12-06T08:40:00.000Z",
+  "releasedAt": "2026-12-06T12:40:41.591Z",
   "note": "console 0.4.14 (hotfix on 0.4.13, UAT money oddities F1 wording, F2, F3; owner order 6 Dec 2026): (a) the payment link page says Paid, already paid for, ONLY when the console's answer has paid true; a link Moneypenny calls nothing_due (covered but not paid, e.g. a credit in the other currency) now says that nothing is due yet and the organizer should press Pay in the console, never already paid (public/pay-link.js). (b) Billing shows a Moneypenny credit held in US$ as US$ only (for example US$ 43), never converted to rupees; a rupee credit shows rupees; the console reads Moneypenny's per-currency balance (by_currency) in functions/_lib/cancel-credit.ts creditView and the sentence says credit is valid for 365 days only in the currency it was paid in. (c) A paid game whose own books hold amount 0 (paid with Moneypenny Credits through the console) says Paid with Moneypenny Credits instead of 0, and the CSV leaves Amount empty with Currency Credits. Display only: no new money logic, no price, fx, refund or payment-chain change. Offline worker cache console-shell-v6. Not deployed.",
   "userNote": "In Billing, a credit in dollars now shows in dollars and a credit in rupees in rupees, a game you paid with credits says so instead of showing 0, and a payment link that has nothing due no longer says the game is already paid."
  },
