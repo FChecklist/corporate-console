@@ -3,6 +3,18 @@
 Newest first. Rule: every deploy bumps the version and adds an entry here (standard of 20 Nov 2026).
 Numbering: 0.4.0 = `GET /api/me` for Home and the games. 0.3.2 = the line before it (audit fixes for 0.3.1: the one-time sign-in code survives a reload; the offline worker in browsers without `cookieStore`). 0.3.1 = audit fixes for 0.3.0: a decline ends the worker and cache on every page. 0.3.0 = consent order, step banner text, forms, 404 (the same branch; it was audited FAIL on its first head and is not deployed). 0.2.2 = banners, SEO, plain errors (live). 0.1.1 = PR #4 (bridge tests, no code change). 0.2.0 and 0.2.1 = PR #2 (these entries). They deploy together; the build carries 0.2.1.
 
+## 0.4.10 - 6 Dec 2026 (not deployed)
+In plain words: a browser that held an older console now picks up the new one on its next normal load, so Start opens the game again; a link can pick rupees or US$ for the pay step.
+### Fixed
+- Cache: `tools/cache-bust.mjs` `versionImports` gives every local module address inside the shipped scripts `?v=<commit>` (static and dynamic imports, `/copy/en.json`; never `/sw.js`). `_headers`: `Cache-Control: no-cache` on every page and `/copy/*`. `public/sw.js`: network first (the kept copy only when offline), cache `console-shell-v2` (v1 copies dropped on activate).
+- Build guard: `node build.mjs` refuses without `--env live|preview|test`; new `tools/deploy/deploy.mjs` refuses a dist/ that is not a live build for branch `main` (then runs wrangler). Lucky Draw preview origin `corporate-luckydraw.pages.dev`.
+- `public/core/errors.js`: `wrong-address` has its own sentence (reload, Start again, help address).
+### Added
+- `public/core/currency.js`: `?currency=INR|USD` on entry kept for the session (`cg-currency`) and added to the game's one-time sign-in address; the pay step (`packages/game-pack/zc-flow.js`) preselects `?currency=` from its own address. The person reads "US$", never "USD".
+- Tests: `tests/release-0-4-10.test.ts` (C1-C3, G1-G3, E1, CY1-CY3, V1), each with a mutation in `tools/mutations/c0410-*.json`.
+### Needs
+- The games pick up the pay-step change only when they vendor this game-pack, and their sign-in page must keep `currency` on the way to the setup page.
+
 ## 0.4.9 - 6 Dec 2026 (not deployed)
 Numbering: rebased onto live 0.4.8 (CON-CRON-1, PR #19 + release stamp 3fc869b); 0.4.8 stays the previous release, the /cron/sweep code is unchanged.
 In plain words: prices in Indian rupees in India and in US dollars elsewhere, with a switch on the pay screen.

@@ -1,0 +1,1 @@
+{"id": "c0410-js-imports-unversioned", "repo": ".", "file": "build.mjs", "find": "versionRefs(out, commit); versionImports(out, commit); }", "replace": "versionRefs(out, commit); }", "test": "tests/release-0-4-10.test.ts", "note": "the shipped scripts import games.config.js at its plain address again: an old cached copy keeps running"}

@@ -751,7 +751,9 @@
 
   /* ---- Step 6: Pay. The page asks the console; the console asks Moneypenny. This page never talks to a payment company. ---- */
   const CUR_KEY = "zf-paycur"; // the host's INR / US$ choice, kept for this browser session (and sent with every order)
-  const savedCur = () => { try { const c = window.sessionStorage.getItem(CUR_KEY); return c === "INR" || c === "USD" ? c : null; } catch { return null; } };
+  /** 0.4.10: the currency the console passed on (?currency=INR|USD on this page's address, from a console link that asked for it) preselects the switch when the host has not chosen yet */
+  const entryCur = () => { try { const v = String(new URLSearchParams(location.search).get("currency") || "").toUpperCase(); const c = v === "US$" ? "USD" : v; if (c === "INR" || c === "USD") { try { window.sessionStorage.setItem(CUR_KEY, c); } catch { /* this tab only */ } return c; } } catch { /* no address to read */ } return null; };
+  const savedCur = () => { const e = entryCur(); if (e) return e; try { const c = window.sessionStorage.getItem(CUR_KEY); return c === "INR" || c === "USD" ? c : null; } catch { return null; } }; // the link's word first, then the host's earlier choice
   const pay = { cur: savedCur(), closed: false, q: null, loading: false, loaded: false, err: "", signIn: "", note: "", waiting: false, frame: null, link: "", busyBtn: "", timer: null };
   api.pay = pay;
   const payBase = () => consoleBase(G, location.search, location.hostname);

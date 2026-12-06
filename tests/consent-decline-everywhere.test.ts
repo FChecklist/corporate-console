@@ -13,7 +13,7 @@ const SW = readFileSync(join(root, "public/sw.js"), "utf8");
 const tick = (ms = 15) => new Promise((r) => setTimeout(r, ms));
 
 /** runs public/sw.js exactly as written, with a fake `self`, a fake cache store and a fake network; returns handles to fire its events */
-function worker(o: { cookie?: string | null; cookieStore?: boolean; gpc?: boolean; cached?: string[]; store?: Map<string, Map<string, number>> } = {}) {
+function worker(o: { offline?: boolean; cookie?: string | null; cookieStore?: boolean; gpc?: boolean; cached?: string[]; store?: Map<string, Map<string, number>> } = {}) {
   const handlers: Record<string, (e: any) => void> = {};
   const store = o.store || new Map<string, Map<string, number>>(); // `store`: the same browser cache storage, kept when a worker is stopped and started again
   for (const k of o.cached || []) store.set(k, new Map([["/", 1]]));
@@ -29,7 +29,7 @@ function worker(o: { cookie?: string | null; cookieStore?: boolean; gpc?: boolea
     registration: { unregister: async () => { unregistered++; return true; } }, navigator: { globalPrivacyControl: o.gpc ? true : undefined },
     ...(o.cookieStore === false ? {} : { cookieStore: { get: async () => (cookie ? { name: "cg_consent", value: cookie } : null) } }),
   };
-  const net = async (req: any) => ({ ok: true, type: "basic", url: req.url, clone() { return this; } });
+  const net = async (req: any) => { if (o.offline) throw new Error("offline"); return ({ ok: true, type: "basic", url: req.url, clone() { return this; } }); }; // offline: the network does not answer (0.4.10: the worker is network-first, a kept copy is used only then)
   new Function("self", "caches", "fetch", "URL", SW)(self, fakeCaches, net, URL);
   return {
     store, writes, setCookie: (v: string | null) => { cookie = v; }, unregistered: () => unregistered,
@@ -79,7 +79,7 @@ test("M1 (0.3.2): without cookieStore a RESTARTED worker still serves the saved 
   await first.fire("message", { data: "go" });
   await first.get("/core/app.css");
   expect(first.cacheFiles()).toBe(6);
-  const again = worker({ cookieStore: false, store: first.store }); // the browser stopped the worker and started it again: its variables are new, the browser's cache storage is the same
+  const again = worker({ cookieStore: false, store: first.store, offline: true }); // (offline since 0.4.10: network first) the browser stopped the worker and started it again: its variables are new, the browser's cache storage is the same
   const hit = await again.get("/core/app.css");
   expect(hit && hit.fromCache).toBe(true); // served from the saved copy (works offline)
   const shell = await again.get("/index.html");

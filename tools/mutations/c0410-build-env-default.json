@@ -1,0 +1,1 @@
+{"id": "c0410-build-env-default", "repo": ".", "file": "build.mjs", "find": "  if (envProblem) { console.error(envProblem); process.exit(1); }", "replace": "", "test": "tests/release-0-4-10.test.ts", "note": "the command line no longer checks --env: a build with no --env falls back to the old preview default"}

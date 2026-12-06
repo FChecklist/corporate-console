@@ -1,0 +1,1 @@
+{"id": "c0410-deploy-preview-main", "repo": ".", "file": "tools/deploy/deploy.mjs", "find": "if (branch === PRODUCTION_BRANCH && env !== \"live\")", "replace": "if (false)", "test": "tests/release-0-4-10.test.ts", "note": "a preview build may go to main"}

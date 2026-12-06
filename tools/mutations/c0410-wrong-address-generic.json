@@ -1,0 +1,1 @@
+{"id": "c0410-wrong-address-generic", "repo": ".", "file": "public/core/errors.js", "find": " : r && r.error === \"wrong-address\" ? wrongAddress(name) : OPEN_FAILED);", "replace": " : OPEN_FAILED);", "test": "tests/release-0-4-10.test.ts", "note": "wrong-address falls back to the generic message"}
