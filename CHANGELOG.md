@@ -11,6 +11,7 @@ In plain words: Pay in Billing opens the payment window instead of sending the o
 - `public/core/api.js` `payLink(game, eid, {item, currency})` now calls `POST /pay/link` on the console (it asked the game's own `/api/z/<id>/paylink`, which answers 410 since payments are console-only, so "Copy link for finance" could never make a link). The answer must be a console `/pay/<token>` address. `item` is the game row's `cap` (the same size the shared pay step sends).
 - Currency: Billing has an INR / US$ switch (kept for the browser session with the choice a link made on entry); nothing chosen = the visitor's country decides (the route's existing rule). The chosen currency travels with the link.
 - `public/pay-link.html` / `.js`: a Back to your console link; the e-mail box is filled for the organizer who pressed Pay.
+- Cache: `public/sw.js` cache name `console-shell-v3` (was v2) and the Games bar address `?v=4` (was 3) in `public/index.html` / `public/signin.html`, so a browser that held the old shell fetches the new Pay code. Every module address inside the shipped scripts already gets `?v=<commit>` at build (`tools/cache-bust.mjs`), so billing.js, ui.js, api.js and pay-link.js change address with the commit.
 ### Not changed
 - The games (Housie 1.17.8, Bingo 1.8.4, Lucky Draw 1.6.5): no game-side Razorpay call, no new route, game CSP unchanged. The `to=pay` word of the hand-over contract is simply no longer used by the console.
 - No price, seller identity, brand or MNP_MASTER_SECRET.

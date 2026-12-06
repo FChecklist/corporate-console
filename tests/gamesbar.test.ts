@@ -20,8 +20,8 @@ describe("the shared Corporate Games bar", () => {
   test("both pages of the console load the bar, and the bar needs no inline script or style", () => {
     for (const page of ["index.html", "signin.html"]) {
       const html = readFileSync(new URL("../public/" + page, import.meta.url), "utf8");
-      expect(html).toContain('<link rel="stylesheet" href="/gamesbar.css?v=3">');
-      expect(html).toContain('<script src="/gamesbar.js?v=3" defer></script>');
+      expect(html).toContain('<link rel="stylesheet" href="/gamesbar.css?v=4">');
+      expect(html).toContain('<script src="/gamesbar.js?v=4" defer></script>');
     }
     const js = readFileSync(new URL("../public/gamesbar.js", import.meta.url), "utf8");
     expect(js).not.toMatch(/setAttribute\(\s*["']style["']|\.cssText|innerHTML\s*=\s*["'`]<style/);

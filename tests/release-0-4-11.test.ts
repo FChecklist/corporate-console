@@ -1,4 +1,4 @@
-// FALSIFIED BY: c0411-pay-goes-to-game, c0411-paylink-asks-game, c0411-paylink-no-currency, c0411-pay-error-silent, c0411-pay-email-not-filled, c0411-currency-not-saved
+// FALSIFIED BY: c0411-pay-goes-to-game, c0411-paylink-asks-game, c0411-paylink-no-currency, c0411-pay-error-silent, c0411-pay-email-not-filled, c0411-currency-not-saved, c0411-sw-cache-old
 // Release 0.4.11 (6 Dec 2026, live bug on a real phone, Housie 1.17.8 + console 0.4.10): Pay in Billing sent the organizer to the game, the game's unpaid-game screen sent the organizer
 // back to the console ("The Organizer pays in the console" + Open my console), and the payment window never opened. All three games ignore the &to=pay word of the hand-over
 // and none has a payment window of its own, so Pay now stays in the console: it makes the console's own payment page (POST /pay/link, the page "Copy link for finance" gives)
@@ -155,6 +155,17 @@ test("PAY8: the pay pages of the game are not used and the console stays the onl
   const pl = api.slice(api.indexOf("async payLink"), api.indexOf("async preview"));
   expect(pl).not.toMatch(/g\.origin|\/api\/z\/|razorpay/i);
   expect(pl).toContain('own("/pay/link"');
+});
+
+test("SW1: returning browsers pick up the new Pay code: the offline worker's cache name moved to v3 (the v2 copies of the old Pay are dropped) and the shared Games bar address carries ?v=4 on every page that loads it", () => {
+  expect(read("public/sw.js")).toContain('const CACHE = "console-shell-v3"');
+  expect(read("public/sw.js")).not.toContain("console-shell-v2");
+  for (const f of ["public/index.html", "public/signin.html"]) {
+    const h = read(f);
+    expect([f, h.includes("/gamesbar.css?v=4"), h.includes("/gamesbar.js?v=4")]).toEqual([f, true, true]);
+    expect([f, /gamesbar\.(css|js)\?v=3/.test(h)]).toEqual([f, false]);
+  }
+  expect(read("CHANGELOG.md")).toContain("console-shell-v3");
 });
 
 test("V1: the newest release is 0.4.11, dated 6 Dec 2026 and already past (IST), not deployed, with a plain sentence; package.json, CHANGELOG.md and KNOWLEDGE.md agree", () => {

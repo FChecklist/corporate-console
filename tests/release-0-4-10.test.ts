@@ -45,7 +45,7 @@ test("C2: the pages are asked for again on every visit (Cache-Control: no-cache 
 async function swFetch(o: { cached?: string; net: string | "offline" }) {
   const src = read("public/sw.js"), on: Record<string, Function> = {}, store = new Map<string, Map<string, any>>();
   const resp = (body: string) => ({ ok: true, type: "basic", body, clone() { return resp(body); } });
-  if (o.cached !== undefined) store.set("console-shell-v2", new Map([["https://c.example/core/api.js?v=1", resp(o.cached)]]));
+  if (o.cached !== undefined) store.set("console-shell-v3", new Map([["https://c.example/core/api.js?v=1", resp(o.cached)]]));
   const caches = { keys: async () => [...store.keys()], open: async (k: string) => { if (!store.has(k)) store.set(k, new Map()); const m = store.get(k)!; return { put: async (r: any, v: any) => m.set(r.url, v), addAll: async () => {} }; }, delete: async (k: string) => store.delete(k), match: async (r: any) => { for (const m of store.values()) if (m.has(r.url)) return m.get(r.url); return undefined; } };
   const self: any = { addEventListener: (n: string, f: Function) => (on[n] = f), location: new URL("https://c.example/sw.js"), cookieStore: { get: async () => ({ value: "v1.prefs" }) }, navigator: {}, registration: {}, clients: {}, skipWaiting: async () => {} };
   const fetchFn = async () => { if (o.net === "offline") throw new Error("offline"); return resp(o.net); };
@@ -53,10 +53,10 @@ async function swFetch(o: { cached?: string; net: string | "offline" }) {
   let p: any; on.fetch({ request: { method: "GET", url: "https://c.example/core/api.js?v=1" }, respondWith: (x: any) => (p = x) });
   return (await p).body;
 }
-test("C3: the offline worker asks the network first (a kept copy is used only offline), and its cache name moved to v2 so the v1 copies are dropped", async () => {
+test("C3: the offline worker asks the network first (a kept copy is used only offline), and its cache name is the current one (v3 since 0.4.11) so older copies are dropped", async () => {
   expect(await swFetch({ cached: "OLD", net: "NEW" })).toBe("NEW");
   expect(await swFetch({ cached: "OLD", net: "offline" })).toBe("OLD");
-  expect(read("public/sw.js")).toContain('const CACHE = "console-shell-v2"');
+  expect(read("public/sw.js")).toContain('const CACHE = "console-shell-v3"');
 });
 
 // ---- 2. build and deploy guards ----
