@@ -33,11 +33,10 @@ for (const id of KEPT) {
       expect(mine.length).toBeGreaterThan(5);
       const by = (eid: string) => mine.find((r: any) => r.eid === eid);
 
-      // PAY: the game waiting for payment shows in Billing's "To pay" and the console makes a pay link in THIS game's own address
+      // PAY: the game waiting for payment shows in Billing's "To pay" with its size (cap); since 0.4.11 the pay link is the CONSOLE's own route (/pay/link, tests/release-0-4-11.test.ts), never the game's paylink route (410 once payments are console-only)
       expect(by("WAIT001").status).toBe("waiting_payment");
-      const pl = await w.api.payLink(id, "WAIT001");
-      expect(pl.ok).toBe(true);
-      expect(pl.url.startsWith(S.origin + "/paylink.html?t=")).toBe(true);
+      expect(by("WAIT001").cap).toBe(250);
+      expect((await w.api.payLink(id, "WAIT001", {})).error).toBe("no-size"); // no size, no link: nothing is sent anywhere
       const bill = await w.api.billing();
       expect(bill.rows.some((r: any) => r.game === id && r.eid === "WAIT001" && r.status === "waiting")).toBe(true);
       expect(bill.rows.some((r: any) => r.game === id && r.eid === "READY01" && r.status === "paid" && /^\/api\/invoice\/inv_[0-9a-f]{32}$/.test(r.invoice))).toBe(true);

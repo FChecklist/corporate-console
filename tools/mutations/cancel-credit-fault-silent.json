@@ -1,0 +1,1 @@
+{"id": "cancel-credit-fault-silent", "repo": ".", "file": "functions/_lib/cancel-credit.ts", "find": "if (h.state === \"returned\" && card.status !== \"cancelled\") {", "replace": "if (false) {", "test": "tests/cancel-credit.test.ts", "note": "a game back on after its credits came back is not recorded as a fault"}

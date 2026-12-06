@@ -1,0 +1,1 @@
+{"id": "cancel-credit-twice", "repo": ".", "file": "functions/_lib/cancel-credit.ts", "find": "UPDATE pay_refund SET state='returned', credits=", "replace": "UPDATE pay_refund SET state='due', credits=", "test": "tests/cancel-credit.test.ts", "note": "a returned game is not marked final, so it is asked again"}

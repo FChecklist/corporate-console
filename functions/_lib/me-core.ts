@@ -20,7 +20,7 @@ export function meOrigins(env: Env): string[] {
   });
 }
 
-/** a friendly name from the part of the e-mail before the @ ("raajat.agarwal+x@..." gives "Raajat Agarwal"); the console stores no other name */
+/** a friendly name from the part of the e-mail before the @ ("asha.rao+x@..." gives "Asha Rao"); the console stores no other name */
 export function displayNameOf(email: string): string {
   const local = String(email).split("@")[0].split("+")[0];
   const words = local.split(/[._\-\s]+/).map((w) => w.replace(/[^\p{L}]/gu, "")).filter(Boolean).slice(0, 4);

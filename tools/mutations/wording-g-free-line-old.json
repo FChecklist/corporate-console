@@ -1,0 +1,1 @@
+{"id":"wording-g-free-line-old","repo":".","file":"chooser.mjs","find":"f.push(FREE_LINE(g.freeCap));","replace":"f.push(`Try it first with up to ${g.rehearsalMax} people, no prizes, no payment.`);","test":"tests/wording-g.test.ts","note":"the old try-it-first card line is back"}

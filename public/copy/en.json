@@ -2,24 +2,24 @@
   "menu": {
     "home": "Home",
     "mygames": "My games",
-    "create": "Create",
+    "create": "Create New",
     "billing": "Billing",
     "account": "Account"
   },
   "mobileBar": {
     "home": "Home",
     "mygames": "My games",
-    "create": "Create",
+    "create": "Create New",
     "billing": "Billing",
     "account": "Account"
   },
   "privacy": {
     "phrases": [
-      "Players' personal details are deleted after the game",
+      "Participant details are deleted within 24 hours of the game",
       "built to follow India's DPDP Act, the EU GDPR, US privacy law and a global data policy",
       "built for corporate close-group online games"
     ],
-    "more": "Invoices and legal records are kept for the time the law requires.",
+    "more": "Winners and the result record are kept 365 days. Billing records are kept as the law requires.",
     "moreButton": "More",
     "lessButton": "Less"
   },

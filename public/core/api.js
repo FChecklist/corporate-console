@@ -2,6 +2,7 @@
 // Rules: every game call has its own 6 second limit and its own failure; the other games always render. Only these headers go to a game: content-type, x-organizer, x-console-step.
 // Nothing is written to any storage or address bar; the keys live in the vault (memory).
 import { createVault } from "./session.js";
+import { withCurrency, savedCurrency } from "./currency.js";
 import { mergeGames, mergeBilling } from "./merge.js";
 
 export const GAME_TIMEOUT_MS = 6000;
@@ -127,11 +128,14 @@ export function createApi({ games, consoleOrigin = "", fetchFn = (...a) => fetch
       if (!r.ok) return { ok: false, error: r.status === 404 ? "not-on-console" : r.unreachable ? "unreachable" : r.json?.error || "refused", message: r.json?.message };
       const url = String(r.json?.url || "");
       if (!url.startsWith(g.origin + "/signin.html?t=")) return { ok: false, error: "wrong-address" };
-      return { ok: true, url };
+      return { ok: true, url: withCurrency(url, savedCurrency()) }; // 0.4.10: the currency asked for on entry goes with the person to the game's pay step
     },
     /** "Start a new game": make the person's account in THAT game if it is the first time, then hand over to the game's own Step 1 */
     async startNew(game, { free = false } = {}) {
+      if (typeof game !== "string" || !game || !byId[game]) return { ok: false, error: "no-game", message: "Please choose a game to go on." }; // 0.4.12: a new game always starts from a chosen game
       if (byId[game] && byId[game].hidden) return { ok: false, error: "game-hidden" }; // a hidden game cannot be started from the console (existing games stay reachable)
+      const begin = await own("/auth/begin", { game }); // 0.4.12: the console's own server checks it too (no game or an unknown game is refused there with a kind line)
+      if (!begin.ok) return { ok: false, error: begin.status === 401 ? "no-key" : begin.status === 400 ? "no-game" : begin.unreachable ? "unreachable" : "refused", message: begin.json?.message };
       if (!vault.keyFor(game, null, now())) {
         const c = await connect({ create: true, only: [game] });
         if (!c.ok || !c.results[0]?.ok) return { ok: false, error: c.results?.[0]?.error || "no-account" };
@@ -170,15 +174,22 @@ export function createApi({ games, consoleOrigin = "", fetchFn = (...a) => fetch
       if (!url.startsWith(g.origin + "/signin.html?t=") || !/^[A-Za-z0-9_-]{4,40}$/.test(eid)) return { ok: false, error: "wrong-address" };
       return { ok: true, url, eid };
     },
-    /** a pay link anyone can open (the game's own route; works for 7 days): for the finance team */
-    async payLink(game, eid) {
-      const g = byId[game]; const h = await headersFor(game, eid);
-      if (!g || !h) return { ok: false, error: noKey(game) };
-      const r = await call(g.origin + "/api/z/" + eid + "/paylink", { method: "POST", headers: h, body: "{}" });
-      if (!r.ok) return { ok: false, error: r.status === 404 ? "not-on-console" : r.unreachable ? "unreachable" : r.json?.error || "refused" };
+    /** Billing "Your credit" from Moneypenny: the console first returns the credits of a paid game cancelled before its start, then lists them and the Moneypenny Credits (the console's own route) */
+    async payCredits() {
+      const r = await own("/pay/credits", {});
+      if (!r.ok || !r.json) return { ok: false, returned: [], credit: null };
+      return { ok: true, returned: Array.isArray(r.json.returned) ? r.json.returned : [], credit: r.json.credit && Number.isFinite(r.json.credit.inrMinor) ? r.json.credit : null };
+    },
+    /** a pay link anyone can open: the console's OWN route /pay/link (0.4.11). It serves "Copy Payment Link" and the organizer's own Pay: both end on the console page /pay/<token>, where the secure payment window opens on top of the page.
+     *  The game's own paylink route answers 410 once payments are console-only, so it is never asked. `item` is the game's size (its row's `cap`); `currency` (INR or USD) is added only when the person chose one, otherwise the country decides. */
+    async payLink(game, eid, { item = "", currency = "" } = {}) {
+      if (!byId[game]) return { ok: false, error: "unknown-game" };
+      if (!/^\d{1,6}$/.test(String(item))) return { ok: false, error: "no-size" };
+      const r = await own("/pay/link", { game, eid, item: String(item), ...(currency === "INR" || currency === "USD" ? { currency } : {}) });
+      if (!r.ok) return { ok: false, error: r.status === 401 ? "no-key" : r.unreachable ? "unreachable" : r.json?.error || "refused", message: typeof r.json?.message === "string" ? r.json.message : "" };
       const url = String(r.json?.url || "");
-      if (!url.startsWith(g.origin + "/paylink.html?t=")) return { ok: false, error: "wrong-address" };
-      return { ok: true, url };
+      if (!url.startsWith(consoleOrigin + "/pay/") || !/^[A-Za-z0-9_-]{20,80}$/.test(url.slice((consoleOrigin + "/pay/").length))) return { ok: false, error: "wrong-address" };
+      return { ok: true, url, expiresMs: Number(r.json?.expiresMs) || null };
     },
     /** the Player's screen view address of one game (the game checks the key; the console only frames it) */
     async preview(game, eid) {

@@ -1,0 +1,1 @@
+{"id":"mark139-size-changed","repo":".","file":"public/core/tokens.css","find":"font-size:6px;font-weight:700","replace":"font-size:9px;font-weight:700","test":"tests/mark139.test.ts","note":"the mark is bigger than 6px"}

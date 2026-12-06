@@ -57,11 +57,11 @@ test("rowStatus: the one status of a row, from its word, its payment and its sta
 });
 
 test("the pills are the owner's words and the banners are the plain ones (the unpaid and paid texts word for word)", () => {
-  expect(Object.values(STATUSES).map((s: any) => s.label)).toEqual(["Draft", "Published, payment pending", "Published and paid", "Published, free game", "Payment pending, start time passed", "Live now", "Completed", "Cancelled", "Data deleted"]);
+  expect(Object.values(STATUSES).map((s: any) => s.label)).toEqual(["Draft", "Published, payment pending", "Published and paid", "Published, nothing to pay", "Payment pending, start time passed", "Live now", "Completed", "Cancelled", "Data deleted"]);
   expect(bannerFor("pending", row(), "")).toBe("Published, payment is pending. Don’t worry. The game will not start until the payment is done, and you can cancel it at any time.");
   expect(bannerFor("paid", row(), "Sat 18:00 IST")).toBe("Congratulations, your game is on! It will begin at Sat 18:00 IST. Don’t worry if you want to postpone or change anything: you can do it up to 5 minutes before the game begins.");
   expect(bannerFor("completed", row(), "")).toContain("The report was also sent");
-  expect(bannerFor("deleted", row(), "")).toContain("Only the Game ID and the payment record remain");
+  expect(bannerFor("deleted", row(), "")).toContain("billing records stay as the law requires");
 });
 
 test("a Host or Co-host is never told to pay or cancel, and never gets those buttons", () => {
@@ -94,7 +94,7 @@ test("who lets whom in: organizer and Host links everywhere; Co-host, family and
   expect(roleLine("cohost", TAMBOLA)).toContain("let in the people who came with your link");
   expect(roleLine("cohost", GAMES[1])).toBe(ROLE_LINE.cohost);
   expect(roleLine("cohost", GAMES[1])).not.toMatch(/you (let|approve)/i);
-  expect(approvalNote(GAMES).join(" ")).toContain("Corporate Tambola: A person who came with a Co-host");
+  expect(approvalNote(GAMES).join(" ")).toContain("Corporate Housie (Tambola): A person who came with a Co-host");
   expect(approvalNote(GAMES.filter((g: any) => g.id !== "tambola")).length).toBe(2);
 });
 
@@ -187,7 +187,7 @@ test("scenario matrix, streamed: 1,451,520 scenarios keep every rule", () => {
   expect(fails).toEqual([]);
   expect(scen).toBe(1451520);
   expect(gamesFailedLine(["Corporate Tambola"])).toContain("Corporate Tambola");
-});
+}, 60000); // 0.4.5: the walk takes about 7 s on a small laptop and bun's default is 5 s; an explicit limit keeps it from failing on a slow machine
 
 test("the words on the console screens follow the rules: 'the system' not 'we', never 'private', English only, one payee", () => {
   const files = ["public/core/status.js", "public/core/errors.js", "public/screens/account.js", "public/screens/billing.js", "public/screens/mygames.js", "public/screens/signin.js", "public/screens/create.js", "public/screens/home.js", "public/signin.js", "public/copy/en.json"];

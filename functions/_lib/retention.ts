@@ -4,7 +4,7 @@
 export const HOUR_MS = 3600_000, DAY_MS = 86400_000;
 
 /** shown on screens, word for word */
-export const COPY_LINE = "No personal details needed. All participant information is deleted within 24 hours of the game.";
+export const COPY_LINE = "No personal details needed. Participant details are deleted within 24 hours of the game. Winners and the result record are kept 365 days. Billing records are kept as the law requires.";
 
 export const RETENTION = Object.freeze({
   /** all participant data (names, e-mails, IDs, mobiles, seats, tickets, moves, claims): gone within 24 hours of game over. Tambola's code does it at 20 hours, every game matches that. */
@@ -16,7 +16,11 @@ export const RETENTION = Object.freeze({
   /** organizer and host e-mails: kept for invoices and payment matters */
   organizerHostEmails: "for invoices",
   /** tax records (invoices, payment ledger) are never deleted by the system */
-  taxRecords: "never deleted by us",
+  taxRecords: "never deleted by the system",
+  /** the console's payment notes (owner decision 5 Dec 2026, "for ever"): a note of a PAID game (pay_order state 'told') and every credits-back row (pay_refund) are never deleted by the system.
+   *  A note of a game that was never paid (a pay step started and left) keeps its old rule: deleted 90 days after it was made. */
+  paidPayNotes: "kept for ever",
+  unpaidPayNoteDays: 90,
   /** a saved people list does not exist anywhere */
   savedPeopleList: false,
   /** the end-of-game PDF is not stored. Only a report whose e-mail bounced is held, encrypted, apart from game data: resend after 24 h, 36 h, 72 h, gone by about 96 h. */

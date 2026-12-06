@@ -36,11 +36,11 @@ async function setup(extra: Partial<Env> = {}) {
 
 test("signed in: the name and the ID, to Home and to every game, with credentials allowed only for that exact address", async () => {
   const s = await setup();
-  const cookie = await s.signIn(at("raajat.agarwal"));
+  const cookie = await s.signIn(at("asha.rao"));
   for (const origin of [HOME, ...Object.values(GAMES)]) {
     const r = await s.me({ cookie, origin });
     expect(r.status).toBe(200);
-    expect(r.json).toEqual({ signedIn: true, name: "Raajat Agarwal", id: await organizerIdOf(await emailHashOf(at("raajat.agarwal"))) });
+    expect(r.json).toEqual({ signedIn: true, name: "Asha Rao", id: await organizerIdOf(await emailHashOf(at("asha.rao"))) });
     expect(r.headers.get("access-control-allow-origin")).toBe(origin); // the exact address, never *
     expect(r.headers.get("access-control-allow-credentials")).toBe("true");
     expect(r.headers.get("vary")).toMatch(/Origin/i);
@@ -103,7 +103,7 @@ test("a page that is not Home, a game or the console gets no data and no CORS he
     expect(r.json).toEqual({ signedIn: false });
     expect(r.headers.get("access-control-allow-origin")).toBeNull();
     expect(r.headers.get("access-control-allow-credentials")).toBeNull();
-    expect(r.text.includes("Agarwal")).toBe(false);
+    expect(r.text.includes("Rao")).toBe(false);
   }
 });
 
@@ -154,7 +154,7 @@ test("a loop of requests from one sign-in is stopped after the hourly limit, and
 });
 
 test("display names: made from the e-mail's first part; tags, digits and odd characters never reach the page", () => {
-  expect(displayNameOf(at("raajat.agarwal"))).toBe("Raajat Agarwal");
+  expect(displayNameOf(at("asha.rao"))).toBe("Asha Rao");
   expect(displayNameOf(at("PRIYA_SHARMA+events"))).toBe("Priya Sharma");
   expect(displayNameOf(at("a-b.c.d.e.f"))).toBe("A B C D");
   expect(displayNameOf(at("12345"))).toBe("Organizer");

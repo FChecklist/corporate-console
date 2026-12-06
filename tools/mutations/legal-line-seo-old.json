@@ -1,0 +1,1 @@
+{"id":"legal-line-seo-old","repo":".","file":"seo.mjs","find":"export const PRIVACY_LINE = \"No personal details needed. Participant details are deleted","replace":"export const PRIVACY_LINE = \"No personal details needed. All participant information is deleted","test":"tests/legal-line.test.ts","note":"the pages carry the older sentence"}

@@ -1,0 +1,1 @@
+{"id":"customer-text-rs-back","repo":".","file":"public/screens/create.js","find":"FREE_LINE = \"Free up to 10 people\"","replace":"FREE_LINE = \"Free up to 10 people, then from Rs 2,872\"","test":"tests/customer-text-guard.test.ts","note":"Rs in front of a number is back in a screen"}

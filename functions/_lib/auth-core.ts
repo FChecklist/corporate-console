@@ -148,6 +148,17 @@ async function readJson(req: Request): Promise<any | null> {
 const OK_REQUEST = { ok: true, message: `If that address can receive mail, a code is on its way. It works for ${CODE_MINUTES} minutes.`, codeMinutes: CODE_MINUTES };
 const BAD_CODE = { ok: false, error: "bad_code", message: "That code is not right or has run out. Ask for a new one." };
 
+/** The PUBLIC half of the signing key, as the one line a game takes as CONSOLE_PUBKEYS ("<kid>:<public key>"). Only the public field `x` is ever read from the key; null when the key or the key id cannot give such a line. */
+export async function publicKeyLine(env: Pick<Env, "CONSOLE_SIGNING_KEY" | "CONSOLE_KID">): Promise<string | null> {
+  const kid = env.CONSOLE_KID || "k1";
+  if (!/^[a-z0-9]{1,12}$/.test(kid)) return null; // the games skip any other key id
+  try {
+    const key = await crypto.subtle.importKey("pkcs8", Uint8Array.from(atob(env.CONSOLE_SIGNING_KEY), (c) => c.charCodeAt(0)), { name: "Ed25519" }, true, ["sign"]);
+    const { x } = (await crypto.subtle.exportKey("jwk", key)) as JsonWebKey;
+    return typeof x === "string" && /^[A-Za-z0-9_-]{43}$/.test(x) ? `${kid}:${x}` : null;
+  } catch { return null; }
+}
+
 export async function handleAuth(req: Request, env: Env, now: number): Promise<Response> {
   const url = new URL(req.url);
   const path = url.pathname.replace(/\/+$/, "");
@@ -210,7 +221,7 @@ export async function handleAuth(req: Request, env: Env, now: number): Promise<R
   }
 
   if (req.method === "GET" && path === "/auth/link") { // a mail scanner or a curious click: shows where to press, consumes nothing
-    return new Response(`<!doctype html><meta charset="utf-8"><title>Sign in</title><p>To finish signing in, open <a href="${env.CONSOLE_ORIGIN}/signin.html?t=${/^[0-9a-f]{48}$/.test(url.searchParams.get("t") || "") ? url.searchParams.get("t") : ""}">this page</a> and press the button.</p>`, { status: 200, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
+    return new Response(`<!doctype html><meta charset="utf-8"><title>Sign in</title><link rel="stylesheet" href="/core/tokens.css"><body><div class="mark139" lang="hi" aria-hidden="true"><span>१३९</span></div><p>To finish signing in, open <a href="${env.CONSOLE_ORIGIN}/signin.html?t=${/^[0-9a-f]{48}$/.test(url.searchParams.get("t") || "") ? url.searchParams.get("t") : ""}">this page</a> and press the button.</p>`, { status: 200, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
   }
   if (post && path === "/auth/link") {
     const b = await readJson(req);
@@ -281,6 +292,23 @@ export async function handleAuth(req: Request, env: Env, now: number): Promise<R
       out.push({ game: r.game, assertion: await signAssertion(p, key) });
     }
     return json(200, { ok: true, assertions: out });
+  }
+
+  if (post && path === "/auth/begin") { // 0.4.12: starting a NEW game needs a real game id. The console asks here first; no game, an unknown game, or a game this console does not talk to is refused with a kind line (opening a game that already exists never comes here).
+    const s = await sessionOf(req, env, now);
+    if (!s) return fail(401, "signed_out", "Please sign in again.");
+    if (!(await bump(env, "begin:" + s.sidHash, 120, now)).ok) return fail(429, "rate_limited", "Too many requests. Please wait a minute.");
+    const b = await readJson(req);
+    let origins: Record<string, string>;
+    try { origins = JSON.parse(env.GAME_ORIGINS); } catch { return fail(500, "config", "The console is not set up yet."); }
+    const game = b && typeof b.game === "string" ? b.game : "";
+    if (!game || !Object.prototype.hasOwnProperty.call(origins, game)) return fail(400, "choose_game", "Please choose a game to go on.");
+    return json(200, { ok: true, game });
+  }
+
+  if (req.method === "GET" && path === "/auth/pubkey") { // public information: what a game needs to check the console's signatures. No sign-in, no database.
+    const line = await publicKeyLine(env);
+    return line ? new Response(line, { status: 200, headers: { ...HEAD, "content-type": "text/plain; charset=utf-8" } }) : fail(500, "config", "The console is not set up yet.");
   }
 
   return fail(404, "not_found", "There is nothing at this address.");

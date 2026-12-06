@@ -1,0 +1,1 @@
+{"id": "c0412-forced-continue-silent", "repo": ".", "file": "public/screens/create.js", "find": "err.textContent = CHOOSE_GAME; err.hidden = false;", "replace": "err.textContent = \"\"; err.hidden = true;", "test": "tests/release-0-4-12.test.ts", "note": "a forced continue says nothing"}

@@ -1,0 +1,1 @@
+{"id": "c0412-mygames-completed-expanded", "repo": ".", "file": "public/screens/mygames.js", "find": "class: \"donebox\", dataset: { collapsed: \"completed\" } }", "replace": "class: \"donebox\", open: true, dataset: { collapsed: \"completed\" } }", "test": "tests/release-0-4-12.test.ts", "note": "completed games are shown open"}

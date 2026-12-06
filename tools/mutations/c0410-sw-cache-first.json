@@ -1,0 +1,1 @@
+{"id": "c0410-sw-cache-first", "repo": ".", "file": "public/sw.js", "find": "    try {\n      const res = await fetch(req);", "replace": "    { const hit = await caches.match(req); if (hit) return hit; }\n    try {\n      const res = await fetch(req);", "test": "tests/release-0-4-10.test.ts", "note": "the worker shows a kept copy before asking the network"}

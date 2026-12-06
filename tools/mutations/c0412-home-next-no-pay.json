@@ -1,0 +1,1 @@
+{"id": "c0412-home-next-no-pay", "repo": ".", "file": "public/screens/nextgame.js", "find": "if (mine && (st === \"pending\" || st === \"overdue\")) { btns.push", "replace": "if (false) { btns.push", "test": "tests/release-0-4-12.test.ts", "note": "the big card has no Pay when payment is waiting"}

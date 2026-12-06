@@ -40,7 +40,7 @@ export async function world(o: { slowMs?: number; timeoutMs?: number; hidden?: s
   const api = createApi({ games, consoleOrigin, fetchFn, timeoutMs: o.timeoutMs ?? 1500 });
   const signIn = async (email = "demo5@demo-test.invalid") => { await api.auth.request(email, true); const code = /code is (\d{6})/.exec(mails[mails.length - 1]!)![1]!; return api.auth.verify(email, code); };
   const stop = () => { for (const s of [...servers, cs]) s.stop(true); };
-  return { api, signIn, states, games, headersSeen, stop, mails };
+  return { api, signIn, states, games, headersSeen, stop, mails, consoleOrigin };
 }
 
 /** spies: anything written to a storage or the address bar */

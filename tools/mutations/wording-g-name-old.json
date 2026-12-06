@@ -1,0 +1,1 @@
+{"id":"wording-g-name-old","repo":".","file":"config/games.json","find":"\"name\": \"Corporate Housie (Tambola)\"","replace":"\"name\": \"Corporate Tambola\"","test":"tests/wording-g.test.ts","note":"the first game has its old name again"}

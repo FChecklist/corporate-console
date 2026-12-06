@@ -1,28 +1,27 @@
-// FALSIFIED BY: gamesbar-bare-name, gamesbar-copy-edited, gamesbar-missing-from-page
-// The Corporate Games bar is ONE shared component: this site's copy must equal the canonical files in C:\ct\test-sites\corporate-games-bar
-// byte for byte (SHA-256 below, printed by that folder's src/build.py, VERSION 3). If this fails, copy the canonical files again; never edit the copy here.
+// FALSIFIED BY: gamesbar-bare-name, gamesbar-copy-edited, gamesbar-missing-from-page, gamesbar-vendored-copy-edited
+// The Corporate Games bar is ONE shared component. This site's copy (public/gamesbar.js, public/gamesbar.css) must equal the copy kept IN THIS REPO (vendor/gamesbar/) byte for byte, and both must have the SHA-256 recorded in vendor/gamesbar/CANONICAL.json.
+// 0.4.6: the test no longer reads a folder outside git (the corporate-games-bar folder on the owner's laptop), so it gives the same answer on every machine. The canonical source still lives there; CANONICAL.json says so and says which version is recorded.
+// If this fails: change the bar at its source, copy it into vendor/gamesbar/ and public/, record the new hashes in CANONICAL.json. Never edit a copy by hand.
 import { describe, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
-import { readFileSync, existsSync } from "node:fs";
-const sha = (f: string) => createHash("sha256").update(readFileSync(new URL("../public/" + f, import.meta.url), "utf8").split(String.fromCharCode(13)).join("")).digest("hex"); // line endings do not count (git may check files out with CRLF)
-const CANON = "C:/ct/test-sites/corporate-games-bar/";
+import { readFileSync } from "node:fs";
+const read = (p: string) => readFileSync(new URL("../" + p, import.meta.url), "utf8").split(String.fromCharCode(13)).join(""); // line endings do not count (git may check files out with CRLF)
+const sha = (p: string) => createHash("sha256").update(read(p)).digest("hex");
+const REC = JSON.parse(read("vendor/gamesbar/CANONICAL.json"));
 describe("the shared Corporate Games bar", () => {
-  test("gamesbar.js and gamesbar.css are identical to the canonical copy", () => {
-    expect(sha("gamesbar.js")).toBe("d2e437bf46b71699f4dd55769d028cad32aca2f62e1afbc563ee7cf2a0594934");
-    expect(sha("gamesbar.css")).toBe("6b0311de98525de646e637a28102163dfecf9fde35b8befe0344a5e16fff8b5b");
+  test("the hashes are recorded for both files, and the copy kept in this repo (vendor/gamesbar) has exactly them", () => {
+    expect(Object.keys(REC.sha256).sort()).toEqual(["gamesbar.css", "gamesbar.js"]);
+    for (const f of ["gamesbar.js", "gamesbar.css"]) { expect(REC.sha256[f]).toMatch(/^[0-9a-f]{64}$/); expect([f, sha("vendor/gamesbar/" + f)]).toEqual([f, REC.sha256[f]]); }
+    expect(REC.canonicalSource).toContain("corporate-games-bar");
   });
-  test("while the canonical folder is on this laptop, it still has the same hashes (a newer bar means: copy again)", () => {
-    for (const f of ["gamesbar.js", "gamesbar.css"]) {
-      if (!existsSync(CANON + f)) return;
-      const canon = createHash("sha256").update(readFileSync(CANON + f, "utf8").split(String.fromCharCode(13)).join("")).digest("hex");
-      expect([f, canon]).toEqual([f, sha(f)]);
-    }
+  test("gamesbar.js and gamesbar.css of the site are identical to the copy kept in this repo, and carry the recorded hashes", () => {
+    for (const f of ["gamesbar.js", "gamesbar.css"]) { expect([f, sha("public/" + f)]).toEqual([f, REC.sha256[f]]); expect([f, read("public/" + f) === read("vendor/gamesbar/" + f)]).toEqual([f, true]); }
   });
   test("both pages of the console load the bar, and the bar needs no inline script or style", () => {
     for (const page of ["index.html", "signin.html"]) {
       const html = readFileSync(new URL("../public/" + page, import.meta.url), "utf8");
-      expect(html).toContain('<link rel="stylesheet" href="/gamesbar.css?v=3">');
-      expect(html).toContain('<script src="/gamesbar.js?v=3" defer></script>');
+      expect(html).toContain('<link rel="stylesheet" href="/gamesbar.css?v=4">');
+      expect(html).toContain('<script src="/gamesbar.js?v=4" defer></script>');
     }
     const js = readFileSync(new URL("../public/gamesbar.js", import.meta.url), "utf8");
     expect(js).not.toMatch(/setAttribute\(\s*["']style["']|\.cssText|innerHTML\s*=\s*["'`]<style/);

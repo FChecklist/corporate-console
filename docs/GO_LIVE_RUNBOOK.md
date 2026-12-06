@@ -57,12 +57,13 @@ W="node C:/ct/tools/wrangler3/node_modules/wrangler/bin/wrangler.js"
 $W d1 create corporate-console
 ```
 
-**2.2 Put that id into BOTH settings files** (replace `PASTE-THE-ID` with the id printed above):
+**2.2 Put that id into the console's settings file** (replace `PASTE-THE-ID` with the id printed above; since 0.4.8 the cron Worker `apps/cron` has NO database, so its file takes no id):
 
 ```bash
 ID=PASTE-THE-ID
-sed -i "s/REPLACE_AFTER_THE_DATABASE_EXISTS/$ID/" wrangler.toml apps/cron/wrangler.toml
-grep -n database_id wrangler.toml apps/cron/wrangler.toml     # both lines must show the id
+sed -i "s/REPLACE_AFTER_THE_DATABASE_EXISTS/$ID/" wrangler.toml
+grep -n database_id wrangler.toml                     # the line must show the id
+grep -c "d1_databases\|database_id" apps/cron/wrangler.toml   # must print 0: the cron Worker has no database
 ```
 
 **2.3 Make the tables** (one migration, `migrations/0001_console.sql`). If Step 0 chose prefixed tables, do NOT run 2.1-2.3: point `DB` at the existing database, set `TABLE_PREFIX = "con_"` in BOTH files and run `bun tools/prefix-migration.mjs con_ > .tmp/prefixed.sql` then `$W d1 execute <existing database name> --remote --file=.tmp/prefixed.sql`.
@@ -105,15 +106,30 @@ node tools/deploy/check-dist.mjs --deploy
 $W pages deploy dist --project-name corporate-console --branch main --commit-dirty=true
 ```
 
-**2.8 The daily clean-up Worker** (optional: if the Cloudflare token cannot deploy Workers, skip it; the console's own pages then do the same clean-up themselves, once a day, in the background, when the console is opened or a code is asked for: old codes, sessions and counters, and the 365-day e-mail rule, 20 e-mails per day at most) (it needs the SAME signing key and pepper as 2.7, so paste the same two values again):
+**2.8 The cron Worker `corporate-console-cron`** (0.4.8, CON-CRON-1; optional: if the Cloudflare token cannot deploy Workers, skip it; the console's own pages then do the same work themselves in the background when the console is opened: the daily clean-up once a day, the credits-back check at most every 10 minutes).
+
+The Worker holds NO console key and NO database: no `CONSOLE_SIGNING_KEY`, no `SESSION_PEPPER`, no `MNP_KEY`/`MNP_SECRET`, no D1 binding. Do NOT copy any of them into it. It only POSTs `CONSOLE_ORIGIN/cron/sweep` with `Authorization: Bearer <CRON_SWEEP_TOKEN>` (`{"daily":true}` on the 00:00 IST run, every 30 minutes without it); the console's own route does the work with its own settings. Its one secret is `CRON_SWEEP_TOKEN`, and the console's Pages project holds the SAME value.
+
+Make ONE token at deploy, pipe it into BOTH places from stdin, never print it, never write it to a file or this repo (bash, from the repo root):
+
+```bash
+T=$(openssl rand -hex 32)
+printf %s "$T" | $W pages secret put CRON_SWEEP_TOKEN --project-name corporate-console
+(cd apps/cron && printf %s "$T" | $W secret put CRON_SWEEP_TOKEN)
+unset T
+```
+
+Then deploy the console Pages project (2.7) BEFORE the Worker, then the Worker:
 
 ```bash
 cd apps/cron
 $W deploy
-$W secret put CONSOLE_SIGNING_KEY
-$W secret put SESSION_PEPPER
 cd ../..
 ```
+
+Until `CRON_SWEEP_TOKEN` (32 characters or more) is set on the Pages project, `POST /cron/sweep` answers 503 (shut, nothing runs); a missing or wrong token gets 401 before anything runs; at most 6 accepted calls an hour (then 429). The token is a different secret from `TICK_SECRET` (`/report/tick`). To change it: run the four lines above again, then deploy Pages again (a Pages secret is read by the next deployment).
+
+0.4.7: before the console deploy run `migrations/0005_pay_refund.sql` (adds `pay_refund`, `pay_check`, `pay_mark` and one index on `pay_order`; nothing existing changes). The Worker triggers the credits-back check every 30 minutes (`*/30 * * * *`) and the clean-up at 00:00 IST (`30 18 * * *`); each run of the console route keeps to 45 outside calls and 400 database calls, so what does not fit is returned on the next run, or sooner when the console's pages (every 10 minutes) or Billing run.
 
 **2.9 First sign-in on a COPY with `TEST_MODE=1`**: in the Pages project settings add the plain variable `TEST_MODE` = `1`, sign in with `demo1@demo-test.invalid`, code `123456` (no e-mail is sent), then delete `TEST_MODE` again and sign in with a real address.
 

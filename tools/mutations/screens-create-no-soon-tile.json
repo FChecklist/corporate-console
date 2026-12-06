@@ -1,1 +1,1 @@
-{"id": "screens-create-no-soon-tile", "repo": ".", "file": "public/screens/create.js", "find": "if (status !== \"live\") {", "replace": "if (false) {", "test": "tests/screens.test.ts", "note": "a game that is not open yet would get a Start button"}
+{"id": "screens-create-no-soon-tile", "repo": ".", "file": "public/screens/create.js", "find": "if (status === \"live\") continue;", "replace": "if (false) continue;", "test": "tests/screens.test.ts", "note": "a game that is not open yet would get a Start button"}

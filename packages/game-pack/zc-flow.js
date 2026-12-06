@@ -7,7 +7,7 @@
   /** What this game says about itself (zc-flow-game.js). Nothing here is a game rule: the prize list comes from the game's own table (ZG.PRIZE_HOUSES). */
   const G = Object.assign({ brand: "Corporate Games", tickets: [1, 2], bumper: false, boardMax: 90, boardCols: 10, boardTitle: "GAME", sample: true, board: true, claims: true, handover: true, presence: false, feed: false, rehearsal: false, control: false, lucky: false, idKind: false, callSeconds: 12, popular: [], recommended: [], payGame: "", consoleOrigin: "" }, (typeof window !== "undefined" && window.ZFLOW_GAME) || {});
   const COPY = {
-    top: "No personal details needed. All participant information is deleted within 24 hours of the game.",
+    top: "No personal details needed. Participant details are deleted within 24 hours of the game. Winners and the result record are kept 365 days. Billing records are kept as the law requires.",
     dash: "Game dashboard",
     dashLocked: "Opens after you publish",
     next: "Next",
@@ -38,8 +38,8 @@
   /* ---- Step 1: date, time and zone (pure) ---- */
   const OCC = ["Diwali party", "Dealer meet", "Annual day", "Team party", "Customer event", "Family day", "Weekend Fun", "Christmas Party", "Eid Party", "Holi Party", "Other"];
   const ZONES = [
-    { id: "Asia/Kolkata", label: "India (IST)" }, { id: "Asia/Dubai", label: "Dubai" }, { id: "Asia/Singapore", label: "Singapore" },
-    { id: "Europe/London", label: "London" }, { id: "America/New_York", label: "New York" }, { id: "America/Los_Angeles", label: "Los Angeles" }, { id: "Australia/Sydney", label: "Sydney" },
+    { id: "Asia/Kolkata", label: "India (IST)" }, { id: "Asia/Dubai", label: "Gulf time (UTC+4)" }, { id: "Asia/Singapore", label: "Singapore time (UTC+8)" },
+    { id: "Europe/London", label: "UK time (UTC+0/+1)" }, { id: "America/New_York", label: "US Eastern time (UTC-5/-4)" }, { id: "America/Los_Angeles", label: "US Pacific time (UTC-8/-7)" }, { id: "Australia/Sydney", label: "Australia East time (UTC+10/+11)" },
   ];
   const OTHER_ZONE = "other";
   const validZone = (z) => { try { new Intl.DateTimeFormat("en", { timeZone: z }); return true; } catch { return false; } };
@@ -212,31 +212,35 @@
     : { kind: "unpaid", text: BANNER_UNPAID });
   const gameLink = (origin, eid) => origin + "/z.html?e=" + eid;
   const boardLink = (origin, eid) => origin + "/board.html?e=" + eid;
-  const shareMessage = (name, link, eid) => "You are welcome to join our " + name + " game." + (eid ? " Game ID: " + eid + "." : "") + " Open this game link on your phone: " + link;
+  const shareMessage = (name, link, eid) => "You are welcome to join the " + name + " game." + (eid ? " Game ID: " + eid + "." : "") + " Open this game link on your phone: " + link;
   const PAY_PRINT = "The payment is small, so many organizers pay it themselves and claim it back (recommended). You can also copy the payment link and share it with the person who will pay. The money goes into your own credits for this game.";
   /* ---- Step 6: Pay (pure). Every number is given by the console from Moneypenny; nothing here knows a price. ---- */
   const PAY = {
     title: "Game only starts when you pay",
     notes: "You don't have to buy software or a subscription or download anything. You only pay per game. Simple and easy.",
-    privacy: "No personal details needed. All participant information is deleted within 24 hours of the game. Our games are designed to follow US privacy laws, the EU GDPR and India's DPDP.",
+    privacy: "No personal details needed. Participant details are deleted within 24 hours of the game. Winners and the result record are kept 365 days. Billing records are kept as the law requires. These games are designed to follow US privacy laws, the EU GDPR and India's DPDP.",
     close: "Close",
     frame: "Secure payment",
     again: "Open the payment window again",
     checking: "Checking your payment. This page updates by itself.",
     notDone: "The payment did not go through. Nothing has been taken. You can try again.",
-    busy: "Credits are refreshing. Nothing has been taken from you. Please try again in a few minutes.",
+    busy: "Payment is not available just now, so it has not started and nothing has been taken from you. Please wait a few minutes, then press the button again. The game stays as it is.",
     link: "Payment link copied. The person who pays adds credits to your account for this game, and your game is marked paid by itself.",
     waiting: "Waiting for your payment. This page updates by itself when it arrives. You do not need to do anything else.",
     paid: "Thank you. Your game is paid and ready.",
   };
   const fmtN = (n) => Number(n).toLocaleString("en-US");
   const fmtInr = (minor) => { const r = Number(minor) / 100; return "₹" + r.toLocaleString("en-IN", { minimumFractionDigits: r % 1 ? 2 : 0, maximumFractionDigits: 2 }); };
-  const worthText = (w) => "(= US$ " + w.usd + " / " + fmtInr(w.inrMinor) + ")";
-  const creditsText = (w, label) => fmtN(w.credits) + " " + (label || "Moneypenny") + " credits " + worthText(w);
+  const fmtUsd = (minor) => { const r = Number(minor) / 100; return "US$" + r.toLocaleString("en-US", { minimumFractionDigits: r % 1 ? 2 : 0, maximumFractionDigits: 2 }); };
+  /** Money in the currency the host picked (owner decision 6 Dec 2026: INR in India, US$ elsewhere, switchable). No currency given = both, as before. */
+  const moneyText = (cur, minor) => (cur === "USD" ? fmtUsd(minor) : fmtInr(minor));
+  const worthText = (w, cur) => (cur === "USD" ? "(= US$ " + w.usd + ")" : cur === "INR" ? "(= " + fmtInr(w.inrMinor) + ")" : "(= US$ " + w.usd + " / " + fmtInr(w.inrMinor) + ")");
+  const creditsText = (w, label, cur) => fmtN(w.credits) + " " + (label || "Moneypenny") + " credits " + worthText(w, cur);
   /** The lines of the pay screen from the console's quote ({price, balance, short, enough, label}). The first button is 'Pay with your credits' when the credits already cover the game. */
   function payLines(q) {
-    const out = { cost: "Cost of this game: " + creditsText(q.price, q.label), have: "Your existing credits: " + creditsText(q.balance, q.label), need: "", primary: q.enough ? "Pay with your credits" : "Buy now" };
-    if (!q.enough) out.need = "You only need to buy " + fmtN(q.short.credits) + " credits " + worthText(q.short) + " to start the game";
+    const cur = q.currency;
+    const out = { cost: "Cost of this game: " + creditsText(q.price, q.label, cur), have: "Your existing credits: " + creditsText(q.balance, q.label, cur), need: "", primary: q.enough ? "Pay with your credits" : "Buy now" };
+    if (!q.enough) out.need = "You only need to buy " + fmtN(q.short.credits) + " credits " + worthText(q.short, cur) + " to start the game";
     return out;
   }
   /** The console's address for the pay step: the real one, or (only on this computer) the ?console= address of a local test. */
@@ -265,13 +269,13 @@
   const waitLabel = (w) => [w.ticket != null ? "Ticket " + w.ticket : "", w.name || w.firstName || "", cleanEmployeeId(w.empId || w.employeeId), w.email || "", w.last4 ? "ends " + w.last4 : ""].filter(Boolean).join(" \u00b7 ") || "A participant";
   /** Tickets claimed: real claims only (practice rows are left out). */
   const claimedCount = (claims) => (Array.isArray(claims) ? claims.filter((c) => !c.bogey).length : 0);
-  const REPORT_NOTE = "After the game, download your game report within 24 hours. All personal information of participants is deleted within 24 hours of the game. The game log (by ticket number only) and the records of the organizer, winners, Host and Co-host are kept 365 days.";
+  const REPORT_NOTE = "After the game, download your game report within 24 hours. Participant details are deleted within 24 hours of the game. Winners and the result record are kept 365 days. Billing records are kept as the law requires.";
   /* ---- Game ID and the eleven statuses (pure) ---- */
   const STATUSES = {
     draft: { label: "Draft", tone: "grey" },
     pending: { label: "Published, payment pending", tone: "amber" },
     paid: { label: "Published and paid", tone: "green" },
-    free: { label: "Published, free game", tone: "green" },
+    free: { label: "Published, nothing to pay", tone: "green" },
     overdue: { label: "Payment pending, start time passed", tone: "red" },
     live: { label: "Live now", tone: "red" },
     paused: { label: "Paused", tone: "amber" },
@@ -299,9 +303,9 @@
     live: "Your game is live now. Your participants are playing.",
     paused: "Your game is paused. It continues when it is resumed.",
     completed: "Thank you for playing! The report was also sent to your email. Download it within 24 hours.",
-    cancelled: "This game was cancelled. Nothing is charged. You can make a copy of it any time.",
+    cancelled: "This game was cancelled. If you cancel a paid game before it starts, your payment comes back as Moneypenny Credits, valid for 365 days. Unused credits end at the end of the 365th day. You can make a copy of it any time.",
     refund: "This game was cancelled and a refund was requested. Please keep the Game ID for any question.",
-    deleted: "The information of this game has been deleted. Only the Game ID and the payment record remain.",
+    deleted: "The details of this game's participants have been deleted. The Game ID, the winners and the result record stay for 365 days, and billing records stay as the law requires.",
   };
   const BANNER_KIND = { draft: "off", pending: "unpaid", paid: "paid", free: "paid", overdue: "overdue", live: "live", paused: "paused", completed: "done", cancelled: "off", refund: "paused", deleted: "off" };
   /** The one banner of a status. Pending and paid keep the owner's exact words (bannerOf); a free game reads like a paid one. */
@@ -309,7 +313,7 @@
     const kind = BANNER_KIND[status] || "off";
     if (status === "pending") return { kind, text: BANNER_UNPAID };
     if (status === "paid") return { kind, text: bannerOf({ published: true, paid: true }, startText).text };
-    if (status === "free") return { kind, text: "Congratulations, your game is on! It is a free game. It will begin at " + startText + ". You can postpone or change it up to 5 minutes before the game begins." };
+    if (status === "free") return { kind, text: "Congratulations, your game is on! It will begin at " + startText + ". You can postpone or change it up to 5 minutes before the game begins." };
     return { kind, text: STATUS_WORDS[status] || "" };
   }
 
@@ -378,7 +382,7 @@
     const cards = api && Array.isArray(api.cards) ? api.cards : [1, 2, 3].map((n) => ({ n, state: "locked", reason: REHEARSAL_LOCKED }));
     return cards.map((c) => ({ n: c.n, state: c.state, id: c.id || "", reason: c.state === "locked" ? c.reason || REHEARSAL_LOCKED : "", dateMs: c.dateMs || 0 }));
   }
-  const COMPLETED_NOTE = "All personal information of participants is deleted within 24 hours of the game. The game log (by ticket number only) and the records of the organizer, winners, Host and Co-host are kept 365 days.";
+  const COMPLETED_NOTE = "Participant details are deleted within 24 hours of the game. Winners and the result record are kept 365 days. Billing records are kept as the law requires.";
   /** The Lucky draw as the game stores it: one break of kind "lucky" (it takes a break place and never picks the organizer, Hosts or Co-hosts). */
   const luckyBreaks = () => (G.lucky && prizes.lucky.on ? [{ kind: "lucky", title: prizeLine(prizes.lucky.gift, prizes.lucky.other, prizes.lucky.worth, prizes.cur) || "Lucky draw", winners: Number(prizes.lucky.n) || 1 }] : []);
   const registry = {}; // step number -> function(el, ctx) that draws the step body (each step adds its own)
@@ -458,8 +462,16 @@
     box.append(el("p", { class: "zf-lead", text: "Choose when your game begins. People can join from any location." }));
     const occ = el("div", { class: "zf-chips", role: "radiogroup", "aria-label": "Occasion" });
     for (const o of OCC) occ.append(el("button", { type: "button", role: "radio", class: "zf-chip" + (form.occ === o ? " on" : ""), "aria-checked": String(form.occ === o), "data-occ": o, onclick: () => { form.occ = o; redo(); } }, o));
-    box.append(el("h3", { text: "What is the occasion?" }), occ);
-    if (form.occ === "Other") box.append(el("label", { for: "zf-oname", text: "Write the occasion (it becomes the name of your game)" }), el("input", { id: "zf-oname", type: "text", maxlength: "40", value: form.oname, oninput: (e) => { form.oname = e.target.value; } }));
+    /* Question marks (owner, 5 Dec 2026): after Save is pressed, a wrong answer shows a maroon "Please recheck" with one line saying what to fix.
+       A dark blue "Completed" shows only once this step was really saved and while that answer is unchanged (never before Save, never after a refused Save). */
+    const probs = form.tried ? whenProblems(form, now) : [], isOcc = (p) => /occasion|name for your game/.test(p), occBad = probs.filter(isOcc), whenBad = probs.filter((p) => !isOcc(p));
+    const asked = { occ: ["occ", "oname"], when: ["date", "time", "zone", "zoneOther"] };
+    const same = (id) => !!form.saved && !!state.done[1] && asked[id].every((k) => form.saved[k] === form[k]);
+    const mark = (bad, id) => (bad.length ? el("span", { class: "zc-qm zc-qm-bad", "data-qm": id }, "✗ Please recheck") : same(id) ? el("span", { class: "zc-qm zc-qm-ok", "data-qm": id }, "✓ Completed") : null);
+    const head = (t, bad, id) => { const h = el("h3", { class: "zf-qhead" }, t); const m = mark(bad, id); if (m) h.append(m); return h; };
+    const why = (bad, id) => (bad.length ? el("p", { class: "zc-qbad", id: "qbad-" + id, role: "alert", text: bad[0] }) : null);
+    box.append(head("What is the occasion?", occBad, "occ")); { const w = why(occBad, "occ"); if (w) box.append(w); } box.append(occ);
+    if (form.occ === "Other") box.append(el("label", { for: "zf-oname", text: "Write the occasion (it becomes the name of your game)" }), el("input", { id: "zf-oname", type: "text", maxlength: "40", value: form.oname, oninput: (e) => { const before = same("occ"); form.oname = e.target.value; if (form.tried || before !== same("occ")) { const at = e.target.selectionStart; redo(); const k = document.getElementById("zf-oname"); if (k) { try { k.setSelectionRange(at, at); } catch {} } } } }));
     if (!okZone) { box.append(el("p", { class: "zf-msg", text: "Choose a time zone to see the times." })); }
     const zsel = el("select", { id: "zf-zone", "aria-label": "Time zone", onchange: (e) => { form.zone = e.target.value; form.time = ""; redo(); } });
     for (const z of ZONES) zsel.append(el("option", { value: z.id, ...(form.zone === z.id ? { selected: "" } : {}) }, z.label));
@@ -467,7 +479,7 @@
     const day = el("input", { id: "zf-date", type: "date", value: form.date, ...(okZone ? { min: todayIn(now, zone) } : {}), onchange: (e) => { form.date = e.target.value; form.time = ""; redo(); } });
     const tsel = el("select", { id: "zf-time", "aria-label": "Time", onchange: (e) => { form.time = e.target.value; redo(); } }, el("option", { value: "" }, "Choose a time"));
     if (okZone && form.date) for (const t of timeOptions(form.date, zone, now)) tsel.append(el("option", { value: t.t, ...(t.passed ? { disabled: "" } : {}), ...(form.time === t.t ? { selected: "" } : {}) }, t.t));
-    box.append(el("h3", { text: "Which day and time?" }), el("label", { for: "zf-date", text: "Day" }), day, el("label", { for: "zf-time", text: "Time" }), tsel, el("label", { for: "zf-zone", text: "Time zone" }), zsel);
+    box.append(head("Which day and time?", whenBad, "when")); { const w = why(whenBad, "when"); if (w) box.append(w); } box.append(el("label", { for: "zf-date", text: "Day" }), day, el("label", { for: "zf-time", text: "Time" }), tsel, el("label", { for: "zf-zone", text: "Time zone" }), zsel);
     if (form.zone === OTHER_ZONE) box.append(el("label", { for: "zf-zone2", text: "Time zone name, for example Asia/Tokyo" }), el("input", { id: "zf-zone2", type: "text", value: form.zoneOther, onchange: (e) => { form.zoneOther = e.target.value.trim(); redo(); } }));
     if (okZone && form.date && form.time) {
       const ms = wallToMs(form.date, form.time, zone);
@@ -475,7 +487,15 @@
     }
     const go = el("button", { type: "button", class: "zf-go", id: "zf-save1", onclick: async () => {
       const bad = whenProblems(form, Date.now());
-      if (bad.length) { msg.textContent = bad[0]; return; }
+      form.tried = true;
+      if (bad.length) {
+        draw(); const m1 = document.getElementById("zf-msg1"); if (m1) m1.textContent = bad[0];
+        const q = document.querySelector(".zc-qbad"); if (q && q.scrollIntoView) { try { q.scrollIntoView({ block: "center", behavior: "auto" }); } catch {} }
+        const isZone = /time zone/.test(bad[0]);
+        const fid = /occasion|name for your game/.test(bad[0]) ? (form.occ === "Other" ? "zf-oname" : "") : isZone ? (form.zone === OTHER_ZONE ? "zf-zone2" : "zf-zone") : !form.date || /30 days/.test(bad[0]) ? "zf-date" : "zf-time";
+        const t = (fid && document.getElementById(fid)) || document.querySelector(".zf-chips .zf-chip"); if (t && t.focus) t.focus();
+        return;
+      }
       go.disabled = true; msg.textContent = "Saving…";
       try {
         const z = form.zone === OTHER_ZONE ? form.zoneOther : form.zone, ms = wallToMs(form.date, form.time, z), name = gameName(form.occ, form.oname);
@@ -483,6 +503,7 @@
         if (state.eid) await call("PATCH", `/api/z/${state.eid}/settings`, { name, startRound });
         else { const id = randId(); await call("POST", "/api/z", { id, name, startRound, callSeconds: G.callSeconds, cap: 10 }); state.eid = id; try { window.history.replaceState(null, "", location.pathname + "?flow=new&e=" + id); } catch {} }
         state.when = { ms, zone: z };
+        form.saved = { occ: form.occ, oname: form.oname, date: form.date, time: form.time, zone: form.zone, zoneOther: form.zoneOther }; form.tried = false; // what was really saved
         done(1);
       } catch (e) { go.disabled = false; msg.textContent = e.message; }
     } }, "Save and continue");
@@ -538,7 +559,7 @@
     if (G.tickets.length > 1) box.append(tx);
     box.append(el("label", { for: "zf-cur", text: "Currency for “Worth up to” (it stays for every prize)" }));
     const cs = el("select", { id: "zf-cur", onchange: (e) => { prizes.cur = e.target.value; draw(); } });
-    for (const c of CURRENCIES) cs.append(el("option", { value: c[0], ...(prizes.cur === c[0] ? { selected: "" } : {}) }, c[1].trim() + " " + c[0]));
+    for (const c of CURRENCIES) cs.append(el("option", { value: c[0], ...(prizes.cur === c[0] ? { selected: "" } : {}) }, (c[0] === "USD" ? "US$" : c[1].trim() + " " + c[0])));
     box.append(cs);
     const rowFor = (key, title, how, h, extra, maxN) => {
       const row = el("div", { class: "zf-prize" + (h.on ? " on" : ""), "data-house": key });
@@ -601,7 +622,7 @@
     }
     throw new Error("big");
   }
-  const LOGO_WORDS = { small: "That picture is too small. Please use one at least 64 x 64 pixels.", thin: "That picture is too wide or too tall. Please use a square or slightly wide one.", big: "We could not make that picture small enough. Please try another one.", bad: "We could not read that picture. Please use a PNG, JPEG or WebP." };
+  const LOGO_WORDS = { small: "That picture is too small. Please use one at least 64 x 64 pixels.", thin: "That picture is too wide or too tall. Please use a square or slightly wide one.", big: "That picture could not be made small enough. Please try another one.", bad: "That picture could not be read. Please use a PNG, JPEG or WebP." };
   registry[4] = (box) => {
     const tix = prizes.tix, luckyOn = G.lucky && prizes.lucky.on, max = breakMax(tix, luckyOn), b = brandForm.brand;
     const msg = el("p", { class: "zf-msg", role: "status", id: "zf-msg4" });
@@ -729,7 +750,11 @@
   };
 
   /* ---- Step 6: Pay. The page asks the console; the console asks Moneypenny. This page never talks to a payment company. ---- */
-  const pay = { closed: false, q: null, loading: false, loaded: false, err: "", signIn: "", note: "", waiting: false, frame: null, link: "", busyBtn: "", timer: null };
+  const CUR_KEY = "zf-paycur"; // the host's INR / US$ choice, kept for this browser session (and sent with every order)
+  /** 0.4.10: the currency the console passed on (?currency=INR|USD on this page's address, from a console link that asked for it) preselects the switch when the host has not chosen yet */
+  const entryCur = () => { try { const v = String(new URLSearchParams(location.search).get("currency") || "").toUpperCase(); const c = v === "US$" ? "USD" : v; if (c === "INR" || c === "USD") { try { window.sessionStorage.setItem(CUR_KEY, c); } catch { /* this tab only */ } return c; } } catch { /* no address to read */ } return null; };
+  const savedCur = () => { const e = entryCur(); if (e) return e; try { const c = window.sessionStorage.getItem(CUR_KEY); return c === "INR" || c === "USD" ? c : null; } catch { return null; } }; // the link's word first, then the host's earlier choice
+  const pay = { cur: savedCur(), closed: false, q: null, loading: false, loaded: false, err: "", signIn: "", note: "", waiting: false, frame: null, link: "", busyBtn: "", timer: null };
   api.pay = pay;
   const payBase = () => consoleBase(G, location.search, location.hostname);
   async function payCall(method, path, body) {
@@ -738,13 +763,16 @@
       return { status: r.status, j: (await r.json().catch(() => ({}))) || {} };
     } catch { return { status: 503, j: { ok: false, error: "busy", message: PAY.busy } }; }
   }
-  const payAsk = () => ({ game: G.payGame, eid: state.eid, item: payItem(who.upTo, state.raw), ...(pay.q && pay.q.price && pay.q.price.credits ? { price: pay.q.price.credits } : {}) }); // price = what this screen showed: if the list moved, nothing is charged
+  const payAsk = () => ({ game: G.payGame, eid: state.eid, item: payItem(who.upTo, state.raw), ...(pay.q && pay.q.price && pay.q.price.credits ? { price: pay.q.price.credits } : {}), ...(pay.cur || (pay.q && pay.q.currency) ? { currency: pay.cur || pay.q.currency } : {}) });
+  /** The host switches INR / US$: remembered for the session, the figures are asked again in that currency. */
+  function paySetCur(c) { if (c !== "INR" && c !== "USD") return; pay.cur = c; try { window.sessionStorage.setItem(CUR_KEY, c); } catch { /* storage refused: kept in this tab only */ } pay.loaded = false; pay.q = null; payRedraw(); payLoad(); }
+  api.paySetCur = paySetCur; // price = what this screen showed: if the list moved, nothing is charged
   const payRedraw = () => { if (state.view === "steps" && state.open === 6) draw(); };
   async function payLoad() {
     if (pay.loading) return;
     pay.loading = true; pay.err = ""; pay.signIn = "";
     const a = payAsk();
-    const r = await payCall("GET", "/pay/quote?game=" + encodeURIComponent(a.game) + "&eid=" + encodeURIComponent(a.eid) + "&item=" + encodeURIComponent(a.item));
+    const r = await payCall("GET", "/pay/quote?game=" + encodeURIComponent(a.game) + "&eid=" + encodeURIComponent(a.eid) + "&item=" + encodeURIComponent(a.item) + (pay.cur ? "&currency=" + pay.cur : ""));
     pay.loading = false; pay.loaded = true;
     pay.closed = r.j && r.j.error === "not_open"; // the console has not opened paying yet: the game's own pay link stays
     if (r.status === 200 && r.j.ok) { pay.q = r.j; if (r.j.paid) return payPaid(); if (r.j.waiting && !pay.waiting) payWatch(); } else { pay.q = null; pay.err = r.j.message || PAY.busy; pay.signIn = r.status === 401 ? (r.j.signIn || payBase()) : ""; }
@@ -834,6 +862,17 @@
     const L = payLines(pay.q);
     box.append(el("dl", { class: "zf-read", id: "zf-payfigures" }, el("dt", { text: "Cost of this game" }), el("dd", { id: "zf-paycost", text: L.cost.replace("Cost of this game: ", "") }), el("dt", { text: "Your existing credits" }), el("dd", { id: "zf-payhave", text: L.have.replace("Your existing credits: ", "") })));
     if (L.need) box.append(el("p", { class: "zf-lead", id: "zf-payneed", text: L.need }));
+    if (pay.q.currency) {
+      const cur = pay.q.currency;
+      const sw = el("p", { class: "zf-btnrow", id: "zf-paycur", role: "group", "aria-label": "Currency" }, el("span", { class: "zf-small", text: "Prices in: " }));
+      for (const [c, label] of [["INR", "₹ INR"], ["USD", "US$"]]) sw.append(el("button", { type: "button", class: c === cur ? "zf-go" : "zf-add", id: "zf-cur-" + c.toLowerCase(), "aria-pressed": c === cur ? "true" : "false", onclick: () => paySetCur(c) }, label), " ");
+      box.append(sw);
+      if (Array.isArray(pay.q.sizes)) {
+        const ul = el("ul", { class: "zf-small", id: "zf-paysizes" });
+        for (const z of pay.q.sizes) ul.append(el("li", { text: "Up to " + fmtN(z.games) + " people: " + moneyText(cur, z.amountMinor) }));
+        box.append(el("p", { class: "zf-small", text: "Price per game, by size:" }), ul);
+      }
+    }
     const row = el("p", { class: "zf-btnrow" });
     const dis = pay.busyBtn || pay.waiting ? { disabled: "" } : {};
     if (pay.q.enough) row.append(el("button", { type: "button", class: "zf-go", id: "zf-payprimary", ...dis, onclick: () => payClick("pay") }, L.primary));
@@ -950,7 +989,7 @@ el("span", { class: "zf-pillstatus " + S.tone, id: "zf-status", "data-status": s
   /** Step 5: the three rehearsal cards, shut until the game is published and paid. */
   function rehearsalPreview() {
     const sec = el("section", { class: "zf-reh", id: "zf-rehpreview", "aria-labelledby": "zf-rehph" }, el("h3", { id: "zf-rehph", text: "Practice before the real game" }));
-    for (const n of [1, 2, 3]) sec.append(el("div", { class: "zf-rehcard grey", "data-reh": String(n) }, el("b", { text: "REHEARSAL GAME " + n }), el("p", { class: "zf-small", text: "Opens after you publish and pay" })));
+    for (const n of [1, 2, 3]) sec.append(el("div", { class: "zf-rehcard grey", "data-reh": String(n) }, el("b", { text: "REHEARSAL GAME " + n }), el("p", { class: "zf-small", text: "Opens after you publish" })));
     return sec;
   }
   function rehearsalBlock(st) {
@@ -1013,7 +1052,7 @@ el("span", { class: "zf-pillstatus " + S.tone, id: "zf-status", "data-status": s
   function openPay() { pay.loaded = false; pay.q = null; state.view = "steps"; state.open = 6; draw(); scrollTo("zf-sec6"); }
   /** Payment: a pill (Pending amber, Done green, Free game green), the buttons while it is pending, and the small print. */
   function paymentBlock(st, o, eid) {
-    const pill = st === "free" ? ["Free game", "green"] : st === "pending" || st === "overdue" ? ["Pending", "amber"] : ["Done", "green"];
+    const pill = st === "free" ? ["Nothing to pay", "green"] : st === "pending" || st === "overdue" ? ["Pending", "amber"] : ["Done", "green"];
     const sec = el("section", { class: "zf-pay", id: "zf-pay" }, el("h3", {}, "Payment ", el("span", { class: "zf-pillstatus " + pill[1], id: "zf-paypill", text: pill[0] })));
     if (st === "pending" || st === "overdue") {
       sec.append(el("button", { type: "button", class: "zf-go", id: "zf-paynow", onclick: () => openPay() }, "Pay now"), el("p", { class: "zf-small", id: "zf-payprint", text: PAY_PRINT }));

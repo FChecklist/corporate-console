@@ -1,0 +1,1 @@
+{"id": "c0412-home-todo-unlimited", "repo": ".", "file": "public/screens/home.js", "find": ".slice(0, 3)", "replace": ".slice(0, 30)", "test": "tests/release-0-4-12.test.ts", "note": "Home's To do list is not limited to three"}

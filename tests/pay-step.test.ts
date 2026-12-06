@@ -96,7 +96,7 @@ test("Buy now opens the secure payment window on top of the page and waits; Copy
 });
 
 test("Moneypenny down: soft words and a 'Check again' button, never a hard error", async () => {
-  const msg = "Credits are refreshing. Nothing has been taken from you. Please try again in a few minutes.";
+  const msg = "Payment is not available just now, so it has not started and nothing has been taken from you. Please wait a few minutes, then press the button again. The game stays as it is.";
   const t = boot({ "GET /pay/quote": () => ({ status: 503, body: { ok: false, error: "busy", message: msg } }) });
   try { await tick(); expect(t.d.getElementById("zf-payerr").textContent).toBe(msg); expect(t.d.getElementById("zf-payagain").textContent).toBe("Check again"); expect(t.d.getElementById("zf-buynow")).toBe(null); } finally { t.stop(); }
   const t2 = boot({}); // the console itself cannot be reached at all
@@ -137,7 +137,7 @@ test("CONSOLE VOICE: every sentence of the pay step is 'you', polite, simple; no
   for (const [q, pay] of [[Q_SHORT, null], [Q_ENOUGH, null]] as const) {
     const t = boot(quoteOk(q)); await tick(); states.push(t.text()); t.stop();
   }
-  const t = boot({ "GET /pay/quote": () => ({ status: 503, body: { ok: false, message: "Credits are refreshing. Nothing has been taken from you. Please try again in a few minutes." } }) }); await tick(); states.push(t.text()); t.stop();
+  const t = boot({ "GET /pay/quote": () => ({ status: 503, body: { ok: false, message: "Payment is not available just now, so it has not started and nothing has been taken from you. Please wait a few minutes, then press the button again. The game stays as it is." } }) }); await tick(); states.push(t.text()); t.stop();
   const F: any = bare();
   const all = [...states, ...Object.values(F.ZFLOW.PAY), F.ZFLOW.PAY_PRINT].join(" | ");
   expect(F.ZFLOW.badWords(all)).toEqual([]);
@@ -148,7 +148,7 @@ test("CONSOLE VOICE: every sentence of the pay step is 'you', polite, simple; no
 test("PRIVACY NOTE says only what is true today: designed to follow the laws, IDs deleted within 24 hours; it does NOT promise a PDF e-mail", () => {
   const F: any = bare();
   const p = F.ZFLOW.PAY.privacy;
-  expect(p).toBe("No personal details needed. All participant information is deleted within 24 hours of the game. Our games are designed to follow US privacy laws, the EU GDPR and India's DPDP.");
+  expect(p).toBe("No personal details needed. Participant details are deleted within 24 hours of the game. Winners and the result record are kept 365 days. Billing records are kept as the law requires. These games are designed to follow US privacy laws, the EU GDPR and India's DPDP.");
   expect(p).not.toMatch(/pdf|e-?mail|comply|complies|compliant|guarantee/i);
 });
 
@@ -182,4 +182,65 @@ test("C-10: while the console has not opened paying, the game's own Pay now link
   const t = boot({ "GET /pay/quote": () => ({ status: 503, body: { ok: false, error: "not_open", message: "Paying for games is not open yet. Please check again soon." } }) });
   t.F.state.info = { published: true, paid: false, payPage: "/pay.html?e=WAIT001" };
   try { await tick(); t.F.draw(); await tick(); expect(t.d.getElementById("zf-payold").getAttribute("href")).toBe("/pay.html?e=WAIT001"); expect(t.d.getElementById("zf-payclosed").textContent).toContain("not open yet"); expect(t.d.getElementById("zf-buynow")).toBe(null); } finally { t.stop(); }
+});
+
+// ---- INR + US$ (owner decisions 6 Dec 2026) ----
+const SIZES = (cur: string, list: number[]) => [100, 250, 500, 750, 1000, 2500, 5000, 10000].map((games, i) => ({ games, currency: cur, amountMinor: list[i] }));
+const USD_Q = { ...Q_SHORT, currency: "USD", sizes: SIZES("USD", [3400, 5100, 6700, 8400, 10100, 16900, 25300, 42100]) };
+const INR_Q = { ...Q_SHORT, currency: "INR", sizes: SIZES("INR", [239900, 349900, 469900, 589900, 709900, 1179900, 1769900, 2949900]) };
+
+test("CUR-UI-1: US$ screen: US$ figures only, the eight sizes at table prices, no GST line", async () => {
+  const t = boot(quoteOk(USD_Q));
+  try {
+    await tick();
+    expect(t.d.getElementById("zf-paycost").textContent).toBe("5,000 Moneypenny credits (= US$ 50.00)");
+    expect([...t.d.querySelectorAll("#zf-paysizes li")].map((li: any) => li.textContent)).toEqual(["Up to 100 people: US$34", "Up to 250 people: US$51", "Up to 500 people: US$67", "Up to 750 people: US$84", "Up to 1,000 people: US$101", "Up to 2,500 people: US$169", "Up to 5,000 people: US$253", "Up to 10,000 people: US$421"]);
+    expect(t.text()).not.toMatch(/GST/);
+  } finally { t.stop(); }
+});
+
+test("CUR-UI-2: the host switches to INR: remembered for the session, asked again in INR, and Buy now carries the currency", async () => {
+  let cur = "USD";
+  const t = boot({ "GET /pay/quote": () => ({ status: 200, body: cur === "USD" ? USD_Q : INR_Q }), "POST /pay/buy": () => ({ status: 200, body: { ok: true, frame: FRAME } }) });
+  try {
+    await tick();
+    cur = "INR";
+    t.d.getElementById("zf-cur-inr").click();
+    await tick();
+    expect(t.win.sessionStorage.getItem("zf-paycur")).toBe("INR");
+    expect(t.F.pay.cur).toBe("INR");
+    expect(t.d.getElementById("zf-cur-inr").getAttribute("aria-pressed")).toBe("true");
+    expect([...t.d.querySelectorAll("#zf-paysizes li")].map((li: any) => li.textContent)[0]).toBe("Up to 100 people: ₹2,399");
+    expect(t.d.getElementById("zf-paycost").textContent).toBe("5,000 Moneypenny credits (= ₹3,500)");
+    const buy = [...t.d.querySelectorAll("button")].find((b: any) => b.textContent === "Buy now") as any;
+    buy.click(); await tick();
+    expect(t.log.filter((l) => l.url.endsWith("/pay/buy")).at(-1)!.body.currency).toBe("INR");
+  } finally { t.stop(); }
+});
+
+// M1 (audit console-049-A, owner rule): a customer reads "US$", never "USD". Internal codes and API fields stay "USD".
+// FALSIFIED BY: put "US$ USD" back on the switch (zc-flow.js), or "$ USD" back on the prize-currency list: this test fails.
+test("CUR-UI-3: no visible console text says USD as a word, in either currency, on any step", async () => {
+  for (const q of [USD_Q, INR_Q]) {
+    const t = boot(quoteOk(q));
+    try {
+      await tick();
+      const seen: string[] = [];
+      for (let n = 1; n <= 6; n++) { t.F.state.open = n; t.F.draw(); await tick(); seen.push(t.d.body.textContent as string); for (const o of t.d.querySelectorAll("option, button, [aria-label], [title], [placeholder]") as any) seen.push(o.textContent, o.getAttribute("aria-label") || "", o.getAttribute("title") || "", o.getAttribute("placeholder") || ""); }
+      const all = seen.join("\n");
+      expect(all).toMatch(/US\$/);
+      expect(all).not.toMatch(/\bUSD\b/);
+    } finally { t.stop(); }
+  }
+  const t = boot(quoteOk(USD_Q));
+  try { await tick(); expect(t.d.getElementById("zf-cur-usd").textContent).toBe("US$"); expect(t.d.getElementById("zf-cur-inr").textContent).toBe("₹ INR"); } finally { t.stop(); }
+  // the served pages and scripts: no text literal that shows USD beside other words (a bare "USD" code is allowed)
+  const { readdirSync, statSync } = await import("node:fs");
+  const files: string[] = [];
+  const walk = (d: string) => { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) walk(p); else if (/\.(js|mjs|html)$/.test(f)) files.push(p); } };
+  walk(join(import.meta.dir, "../public")); files.push(join(import.meta.dir, "../packages/game-pack/zc-flow.js"));
+  const bad: string[] = [];
+  for (const f of files) for (const m of readFileSync(f, "utf8").matchAll(/(["'`])([^"'`\n]*)\1/g)) if (/\bUSD\b/.test(m[2]) && /\s/.test(m[2].trim()) ) bad.push(f + ": " + m[0]);
+  for (const f of files.filter((x) => x.endsWith(".html"))) { const txt = readFileSync(f, "utf8").replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<[^>]+>/g, " "); if (/\bUSD\b/.test(txt)) bad.push(f + ": page text"); }
+  expect(bad).toEqual([]);
 });

@@ -1,0 +1,1 @@
+{"id":"legal-line-pack-old","repo":".","file":"packages/game-pack/zc-flow.js","find":"top: \"No personal details needed. Participant details are deleted","replace":"top: \"No personal details needed. All participant information is deleted","test":"tests/legal-line.test.ts","note":"the shared game screens carry the older sentence"}

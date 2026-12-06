@@ -1,0 +1,1 @@
+{"id": "c0410-entry-currency-ignored", "repo": ".", "file": "public/core/currency.js", "find": "  if (c && st) { try { st.setItem(CURRENCY_KEY, c);", "replace": "  if (false) { try { st.setItem(CURRENCY_KEY, c);", "test": "tests/release-0-4-10.test.ts", "note": "the entry currency is not kept"}

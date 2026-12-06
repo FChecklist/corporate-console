@@ -1,0 +1,1 @@
+{"id": "c0412-paylink-missing-mygames", "repo": ".", "file": "public/screens/mygames.js", "find": "showPay.length ? payLinkText(ctx, g) : null", "replace": "null", "test": "tests/release-0-4-12.test.ts", "note": "a My games Pay has no copy payment link"}

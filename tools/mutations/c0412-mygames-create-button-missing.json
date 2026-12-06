@@ -1,0 +1,1 @@
+{"id": "c0412-mygames-create-button-missing", "repo": ".", "file": "public/screens/mygames.js", "find": "text: \"Create a new game\" }), \" \"", "replace": "text: \"Make a game\" }), \" \"", "test": "tests/release-0-4-12.test.ts", "note": "the big Create button is gone from My games"}

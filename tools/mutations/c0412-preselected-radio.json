@@ -1,0 +1,1 @@
+{"id": "c0412-preselected-radio", "repo": ".", "file": "public/screens/create.js", "find": "class: \"gamepick-radio\", dataset: { game: g.id } });", "replace": "class: \"gamepick-radio\", checked: g.id === \"tambola\", dataset: { game: g.id } });", "test": "tests/release-0-4-12.test.ts", "note": "a game is ticked on load"}

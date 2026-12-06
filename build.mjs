@@ -1,13 +1,13 @@
-// node build.mjs [--env preview|live] [--out dist]
+// node build.mjs --env live|preview|test [--out dist]   (--env is REQUIRED since 0.4.10: 0.4.9 went live as a preview build because the default was preview)
 // Plain static build, no packages: copies public/ to dist/, writes core/games.config.js and _headers from config/games.json (so the allowed addresses can never disagree),
 // stamps version.json, and refuses to finish if the generated _headers breaks a rule (no '*', no inline script, no framing).
 import { readFileSync, writeFileSync, mkdirSync, cpSync, rmSync, existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { execFileSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
-import { versionRefs } from "./tools/cache-bust.mjs";
+import { versionRefs, versionImports } from "./tools/cache-bust.mjs";
 import { chooserHtml, gamesCss, liveGames } from "./chooser.mjs";
-import { hiddenIds, hideInGamesBar } from "./visible-games.mjs";
+import { hiddenIds, hideInGamesBar, consoleGamesBar } from "./visible-games.mjs";
 import { robotsTxt, sitemapXml, llmsTxt, headBlock, applyHead, changesHtml, CHANGES_LD, pageList } from "./seo.mjs";
 
 const ROOT = new URL("./", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");
@@ -86,6 +86,9 @@ export function headersFile(cfg, env) {
     "/core/*", "  Cache-Control: no-cache", "",
     "/screens/*", "  Cache-Control: no-cache", "",
     "/games/*", "  Cache-Control: no-cache", "",
+    "/copy/*", "  Cache-Control: no-cache", "",
+    // 0.4.10: every page is asked for again on each visit, so a browser that held an older page gets the new script addresses (?v=<commit>) on its next normal load
+    ...["/", "/index.html", "/signin.html", "/signin", "/pay-link.html", "/pay-link", "/changes.html", "/changes", "/404.html", "/games/", "/games/index.html", "/owner-funnel/", "/owner-funnel/index.html"].flatMap((p) => [p, "  Cache-Control: no-cache", ""]),
     "/version.json", "  Cache-Control: no-store", "",
     "/sw-config.json", "  Cache-Control: no-store", "",
   ].join("\n");
@@ -110,6 +113,15 @@ export function lintHeaders(text) {
   return bad;
 }
 
+export const ENVS = ["live", "preview", "test"];
+/** what is wrong with the build's command line ("" = fine): --env must be given, and be one of live, preview, test. There is no default any more (0.4.10). */
+export function envArgProblem(args) {
+  const i = args.indexOf("--env"), v = i >= 0 ? args[i + 1] : undefined;
+  if (i < 0 || v === undefined || v.startsWith("--")) return "Say which build this is: node build.mjs --env live (for console.corporatetambola.com) or --env preview (pages.dev). There is no default, so a preview build can never go live by mistake.";
+  if (!ENVS.includes(v)) return `--env ${v} is not known: use live, preview or test.`;
+  return "";
+}
+
 /** "29 Oct 2026, 16:15 IST" from an ISO time */
 export const istText = (iso) => { const d = new Date(new Date(iso).getTime() + 19_800_000), m = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][d.getUTCMonth()], p = (n) => String(n).padStart(2, "0"); return `${p(d.getUTCDate())} ${m} ${d.getUTCFullYear()}, ${p(d.getUTCHours())}:${p(d.getUTCMinutes())} IST`; };
 
@@ -119,7 +131,7 @@ export function build({ env = "preview", out = join(ROOT, "dist"), version = "0.
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
   cpSync(join(ROOT, "public"), out, { recursive: true });
-  { const bar = join(out, "gamesbar.js"); if (existsSync(bar)) writeFileSync(bar, hideInGamesBar(readFileSync(bar, "utf8"), hiddenIds(cfg))); } // the shared bar keeps its canonical source; only the built copy leaves out the hidden games
+  { const bar = join(out, "gamesbar.js"); if (existsSync(bar)) writeFileSync(bar, consoleGamesBar(hideInGamesBar(readFileSync(bar, "utf8"), hiddenIds(cfg)), cfg, env)); } // the shared bar keeps its canonical source; only the built copy leaves out the hidden games
   const core = readCore();
   const off = conformance(cfg, core);
   if (off.length) throw new Error("config/games.json and the vendored game-core manifests disagree: " + off.join("; "));
@@ -140,16 +152,18 @@ export function build({ env = "preview", out = join(ROOT, "dist"), version = "0.
   if (problems.length) throw new Error("the generated _headers breaks a rule: " + problems.join("; "));
   writeFileSync(join(out, "_headers"), headers);
   writeFileSync(join(out, "version.json"), JSON.stringify({ product: "corporate-console", version, releasedAt, releasedAtIST: releasedAt ? istText(releasedAt) : "", commit, env, consoleVersion: version, changes: releases.slice(0, 20).filter((r) => r && r.version).map((r) => ({ version: r.version, releasedAt: r.releasedAt, what: r.userNote || "Small improvements and fixes." })), builtAt: new Date().toISOString() }));
-  if (/^[0-9a-f]{7,40}$/.test(commit)) versionRefs(out, commit); // every script and stylesheet address in the shipped pages carries ?v=<commit> (cache safety, 31 Oct 2026)
+  if (/^[0-9a-f]{7,40}$/.test(commit)) { versionRefs(out, commit); versionImports(out, commit); } // every script and stylesheet address in the shipped pages carries ?v=<commit> (cache safety, 31 Oct 2026)
   return { out, headers };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const a = process.argv.slice(2), get = (n, d) => { const i = a.indexOf(n); return i >= 0 ? a[i + 1] : d; };
+  const envProblem = envArgProblem(a);
+  if (envProblem) { console.error(envProblem); process.exit(1); }
   const rel = existsSync(join(ROOT, "releases.json")) ? JSON.parse(readFileSync(join(ROOT, "releases.json"), "utf8"))[0] : undefined;
   let commit = "";
   try { commit = execFileSync("git", ["rev-parse", "--short=12", "HEAD"], { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim(); } catch { /* handled below */ }
-  if (!/^[0-9a-f]{7,40}$/.test(commit) && get("--env", "preview") !== "test") { console.error("The git commit could not be read, so the build would carry no real commit. Run it inside the git folder."); process.exit(1); }
-  const r = build({ env: get("--env", "preview"), out: resolve(get("--out", join(ROOT, "dist"))), version: rel?.version || "0.0.0", commit: commit || "dev", releasedAt: rel?.releasedAt || "" });
+  if (!/^[0-9a-f]{7,40}$/.test(commit) && get("--env") !== "test") { console.error("The git commit could not be read, so the build would carry no real commit. Run it inside the git folder."); process.exit(1); }
+  const r = build({ env: get("--env"), out: resolve(get("--out", join(ROOT, "dist"))), version: rel?.version || "0.0.0", commit: commit || "dev", releasedAt: rel?.releasedAt || "" });
   console.log("built into " + r.out);
 }

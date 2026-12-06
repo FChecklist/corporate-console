@@ -13,7 +13,7 @@ const root = join(import.meta.dir, "..");
 test("the summary says 'Step N of M' for where you are, and 'Next:' for what comes after, for every stage", () => {
   const say = (st: string) => S.stepSummary(st);
   expect(say("create")).toEqual({ now: "Step 1 of 6: Date and time. It starts when you choose a game below.", next: "Next: Step 2 of 6: Who is this game for." });
-  expect(say("draft")).toEqual({ now: "Step 5 of 6: Check and publish. You may be at an earlier step: open the game to see how far you are.", next: "Next: Step 6 of 6: Pay." });
+  expect(say("draft")).toEqual({ now: "Step 5 of 6: Check and publish. You may be at an earlier step: open the game to see how far you are.", next: "Next: after you press Publish, the game tells you if anything is left to do." });
   expect(say("pending")).toEqual({ now: "Step 6 of 6: Pay.", next: "Next: nothing more to do here. The game starts after you pay." });
   expect(say("overdue").now).toBe("Step 6 of 6: Pay.");
   expect(say("paid")).toEqual({ now: "All 6 steps are done.", next: "Next: your game runs at its time. Open My games to see it." });
@@ -42,7 +42,7 @@ test("the banner shows the two lines above the list of six steps, as one named g
   expect(sum.getAttribute("role")).toBe("group");
   expect(sum.getAttribute("aria-label")).toMatch(/place in the six steps/i);
   expect(sum.querySelector(".stepnow").textContent).toBe("Step 5 of 6: Check and publish. You may be at an earlier step: open the game to see how far you are.");
-  expect(sum.querySelector(".stepnext").textContent).toBe("Next: Step 6 of 6: Pay.");
+  expect(sum.querySelector(".stepnext").textContent).toBe("Next: after you press Publish, the game tells you if anything is left to do.");
   expect(nav.compareDocumentPosition(sum) & 16).toBeTruthy();
   expect(sum.compareDocumentPosition(nav.querySelector("ol")) & 4).toBeTruthy(); // the summary comes first
   expect(nav.querySelector('[aria-current="step"]').textContent).toContain("You are here");
@@ -51,15 +51,15 @@ test("the banner shows the two lines above the list of six steps, as one named g
   expect(/\sstyle=|<script|<img|onclick/i.test(nav.outerHTML)).toBe(false);
 });
 
-test("Create shows 'Step 1 of 6' with what is next above the game tiles; 'Start from an earlier game' shows the same banner", async () => {
+test("Create shows 'Step 1 of 7: Choose your game' with what is next above the game cards; 'Start from an earlier game' shows the same banner", async () => {
   const { renderCreate } = await import("../public/screens/create.js");
   const { renderCreateFrom } = await import("../public/screens/createfrom.js");
   const games = [{ id: "bingo", name: "Bingo", accent: "#2D3FE0", status: "live", ready: true }];
   const o: any = document.createElement("div"); document.body.replaceChildren(o);
   await renderCreate(o, { api: { capabilities: async () => [], startNew: async () => ({ ok: false }) }, names: { bingo: "Bingo" }, colors: {}, games });
-  expect(o.querySelector(".stepnow").textContent).toMatch(/^Step 1 of 6: Date and time/);
-  expect(o.querySelector(".stepnext").textContent).toBe("Next: Step 2 of 6: Who is this game for.");
-  expect(o.querySelector(".stepbanner").compareDocumentPosition(o.querySelector(".tiles")) & 4).toBeTruthy();
+  expect(o.querySelector(".stepnow").textContent).toBe("Step 1 of 7: Choose your game.");
+  expect(o.querySelector(".stepnext").textContent).toBe("Next: Step 2 of 7: Date and time.");
+  expect(o.querySelector(".stepbanner").compareDocumentPosition(o.querySelector(".gamepick")) & 4).toBeTruthy();
   const o2: any = document.createElement("div"); document.body.replaceChildren(o2);
   const p = renderCreateFrom(o2, { api: { listGames: async () => ({ rows: [], failed: [], off: [] }) }, names: {}, colors: {}, games });
   expect(o2.querySelector(".stepbanner .stepnow").textContent).toMatch(/^Step 1 of 6/);
@@ -69,7 +69,7 @@ test("Create shows 'Step 1 of 6' with what is next above the game tiles; 'Start 
 });
 
 test("a game row says where the game is and what is next, in one sentence; the banner styles fit 360 px (one column, wraps, no fixed width)", () => {
-  expect(S.stepLine("draft")).toBe("This draft may still be at an earlier step. Step 5 of 6 is Check and publish, and then step 6, Pay.");
+  expect(S.stepLine("draft")).toBe("This draft may still be at an earlier step. Step 5 of 6 is Check and publish.");
   expect(S.stepLine("cancelled")).toBe("");
   const css = readFileSync(join(root, "public/core/app.css"), "utf8");
   const sum = /\.stepsum \{[^}]*\}/.exec(css)![0];

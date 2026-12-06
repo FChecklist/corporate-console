@@ -1,0 +1,1 @@
+{"id":"mark139-chooser-missing","repo":".","file":"chooser.mjs","find":"<body>\n<div class=\"mark139\" lang=\"hi\" aria-hidden=\"true\"><span>१३९</span></div>\n","replace":"<body>\n","test":"tests/mark139.test.ts","note":"the games page has no mark"}

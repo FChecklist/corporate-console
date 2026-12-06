@@ -1,0 +1,1 @@
+{"id": "c0410-luckydraw-preview-host", "repo": ".", "file": "config/games.json", "find": "\"https://corporate-luckydraw.pages.dev\"", "replace": "\"https://corporate-lucky-draw.pages.dev\"", "test": "tests/release-0-4-10.test.ts", "note": "the non-existent Lucky Draw preview host comes back"}

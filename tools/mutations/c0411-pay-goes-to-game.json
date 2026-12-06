@@ -1,0 +1,1 @@
+{"id": "c0411-pay-goes-to-game", "repo": ".", "file": "public/screens/ui.js", "find": "target === \"pay\" ? await payGame(ctx, g) : await openGameOnce(ctx, g, target)", "replace": "await openGameOnce(ctx, g, target)", "test": "tests/release-0-4-11.test.ts", "note": "Pay goes back to the game's hand-over (the old loop: game sign-in, Open my console, console, Pay ...)"}

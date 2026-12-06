@@ -23,8 +23,8 @@ const INV = "/api/invoice/inv_" + "a".repeat(24) + "12345678";
 const paidRow = (o: any = {}) => ({ tsMs: Date.UTC(2026, 9, 20), game: "bingo", eid: "PAID0001", gameName: 'Diwali "party", 2026', what: "pack", amountMinor: 239900, currency: "INR", status: "paid", paidBy: "link", invoice: INV, ...o });
 const gameRow = (eid: string, o: any = {}) => ({ game: "bingo", eid, name: eid + " party", role: "organizer", status: "ready", startMs: Date.now() + 5 * 86400_000, cap: 100, nextAction: "none", payment: { state: "paid" }, ...o });
 
-test("MC-13 the price line says what the price is for: 'From Rs 2,399 for up to 100 people, one game.'", () => {
-  expect(priceLine({ sizes: [{ pack: 10, inrMinor: 0, usdMinor: 0, free: true }, { pack: 100, inrMinor: 239900, usdMinor: 3400, free: false }, { pack: 250, inrMinor: 349900, usdMinor: 5100, free: false }], freeDemoCap: 10 })).toBe("From Rs 2,399 for up to 100 people, one game. Free up to 10 people.");
+test("MC-13 the price line says what the price is for: 'From ₹2,399 for up to 100 people, one game.'", () => {
+  expect(priceLine({ sizes: [{ pack: 10, inrMinor: 0, usdMinor: 0, free: true }, { pack: 100, inrMinor: 239900, usdMinor: 3400, free: false }, { pack: 250, inrMinor: 349900, usdMinor: 5100, free: false }], freeDemoCap: 10 })).toBe("From ₹2,399 for up to 100 people, one game. Free up to 10 people.");
 });
 
 test("MC-12/14/15 Billing: a finance link for a game to pay, 'paid by' and the invoice number on paid rows, one credit sentence with a Use it button, and a CSV that escapes quotes and commas", async () => {
@@ -34,18 +34,18 @@ test("MC-12/14/15 Billing: a finance link for a game to pay, 'paid by' and the i
     byId: { bingo: { origin: "https://bingo.test" } },
     listGames: async () => ({ rows: [gameRow("WAIT0001", { status: "waiting_payment", nextAction: "pay", payment: { state: "waiting" } })], failed: [], off: [] }),
     billing: async () => ({ rows: [paidRow()], credits: [{ game: "bingo", balanceMinor: 100000, currency: "INR", expiresMs: Date.UTC(2027, 0, 1) }], failed: [], off: [] }),
-    payLink: async () => { made++; return { ok: true, url: "https://bingo.test/paylink.html?t=" + "0".repeat(48) }; },
+    payLink: async () => { made++; return { ok: true, url: "https://console.test/pay/" + "0".repeat(48) }; },
   };
   const o = fresh();
   await renderBilling(o, { api, names: { bingo: "Bingo" }, colors: {}, email: "demo6@demo-test.invalid" });
-  click(byText(o, "button", "Copy link for finance"));
+  click(byText(o, "button", "Copy Payment Link"));
   await until(() => made === 1 && copied.length > 0);
-  expect(copied).toBe("https://bingo.test/paylink.html?t=" + "0".repeat(48));
+  expect(copied).toBe("https://console.test/pay/" + "0".repeat(48));
   const paid = o.querySelector("#bill-paid li")!.textContent!;
   expect(paid).toContain("paid by a finance link");
   expect(paid).toContain(invoiceNo(INV));
   expect(invoiceNo(INV)).toBe("inv_12345678");
-  expect(o.querySelector("#bill-credit-words")!.textContent).toBe(CREDIT_WORDS);
+  expect(o.querySelector("#bill-credit-words")!.textContent).toContain(CREDIT_WORDS); // 0.4.12 adds the same-currency sentence after it
   expect(byText(o.querySelector("#bill-credit")!, "a", "Use it for a new game").getAttribute("href")).toBe("#/create");
   const csv = billingCsv([paidRow()], { bingo: "Bingo" });
   expect(csv.split("\r\n")[0]).toBe("Game,Game name,Date,What,Amount,Currency,Status,Paid by,Invoice");
@@ -54,9 +54,9 @@ test("MC-12/14/15 Billing: a finance link for a game to pay, 'paid by' and the i
 
 test("MC-10/23/24 Account: says what closing leaves behind and warns about paid games to come and credit, offers the payments first, shows one table of what is kept and the legal links", async () => {
   expect(CLOSE_WORDS).toContain("does not cancel or delete the games you made");
-  expect(KEPT.map((r: string[]) => r[0])).toEqual(["Your sign-in e-mail (console)", "Players' personal data in a game", "Winners and the game log (seat numbers only)", "Invoices and legal records"]);
+  expect(KEPT.map((r: string[]) => r[0])).toEqual(["Your sign-in e-mail (console)", "Participant details in a game", "Winners and the result record", "Billing records"]);
   const w = warningsFor([gameRow("A0000001"), gameRow("A0000002"), gameRow("DRAFT001", { status: "draft", payment: { state: "none" } })], { credits: [{ game: "bingo", balanceMinor: 100000, currency: "INR" }] }, { bingo: "Bingo" });
-  expect(w).toEqual(["You have 2 paid games still to come. Closing the account does not cancel them.", "You have credit: Rs 1,000 in Bingo. It stays with the game's own account; this screen cannot use it afterwards."]);
+  expect(w).toEqual(["You have 2 paid games still to come. Closing the account does not cancel them.", "You have credit: ₹1,000 in Bingo. It stays with the game's own account; this screen cannot use it afterwards."]);
   const api: any = { listGames: async () => ({ rows: [gameRow("A0000001")], failed: [], off: [] }), billing: async () => ({ rows: [paidRow()], credits: [], failed: [], off: [] }), signOut: async () => ({ ok: true }), closeAccount: async () => ({ ok: true }) };
   const o = fresh();
   await renderAccount(o, { api, names: { bingo: "Bingo" }, email: "demo6@demo-test.invalid", games: [{ origin: "https://housie.test" }] });
@@ -71,7 +71,7 @@ test("MC-31 Make a copy: when the game does not hand back a NEW id nothing is op
   const went: string[] = [];
   const mk = (reply: any) => ({
     byId: { bingo: { origin: "https://bingo.test" } }, capabilities: async () => [],
-    listGames: async () => ({ rows: [gameRow("ORIG0001")], failed: [], off: [] }),
+    listGames: async () => ({ rows: [gameRow("ORIG0000", { startMs: Date.now() + 3600_000 }), gameRow("ORIG0001")], failed: [], off: [] }), // 0.4.12: the sooner game is "Your next game"; the copy button of ORIG0001 sits in Details
     headersFor: async () => ({ "x-organizer": "k" }),
     call: async () => reply,
     handoff: async (_g: string, o: any) => { went.push(o.eid); return { ok: true, url: "https://bingo.test/signin.html?t=" + "0".repeat(48) + "&go=console&e=" + o.eid }; },
@@ -81,7 +81,7 @@ test("MC-31 Make a copy: when the game does not hand back a NEW id nothing is op
     const o = fresh();
     await renderMyGames(o, { api: mk(reply), names: { bingo: "Bingo" }, colors: {}, email: "demo6@demo-test.invalid", go: () => {} });
     expect(byText(o, "button", "Create one like this")).toBeUndefined();
-    click(byText(o, "button", "Make a copy"));
+    click(byText(o.querySelector('.gcard[data-eid="ORIG0001"]')!, "button", "Make a copy"));
     await new Promise((r) => setTimeout(r, 150));
     expect(went).toEqual(expected);
   }
@@ -92,8 +92,8 @@ test("MC-19/20 My games shows how many joined and the person's limit when the ga
   const o = fresh();
   await renderMyGames(o, { api, names: { bingo: "Bingo" }, colors: {}, email: "demo6@demo-test.invalid" });
   expect(o.querySelector('[data-eid="LIVE0001"]')!.textContent).toContain("up to 100 people, 37 joined, you can add up to 100");
-  expect(byText(o.querySelector('[data-eid="DONE0001"]')!, "button", "Results and game log")).toBeTruthy();
-  expect(byText(o.querySelector('[data-eid="LIVE0001"]')!, "button", "Open")).toBeTruthy();
+  expect(byText(o.querySelector('[data-eid="DONE0001"]')!, "button", "View report")).toBeTruthy(); // 0.4.12: a finished game is one line with View report
+  expect(byText(o.querySelector('[data-eid="LIVE0001"]')!, "button", "Open control room")).toBeTruthy();
 });
 
 test("MC-30 a person with no games and no failures sees one calm first-game line", async () => {

@@ -4,14 +4,14 @@ import { el, clear } from "../core/dom.js";
 import { button, confirmPanel, toast } from "./ui.js";
 import { billingCsv, downloadCsv, money } from "./billing.js";
 
-export const CLOSE_WORDS = "Close your account removes your e-mail from the console and from the Host and Co-host lists of every game. It does not cancel or delete the games you made, and it does not touch invoices: those stay for the time the law requires.";
+export const CLOSE_WORDS = "Close your account removes your e-mail from the console and from the Host and Co-host lists of every game. It does not cancel or delete the games you made, and it does not touch billing records: those stay as the law requires.";
 
 /** one plain table: what is kept, and for how long (only the periods the owner has decided; each game states its exact player-data timing on its own pages) */
 export const KEPT = [
   ["Your sign-in e-mail (console)", "Until 365 days after you last signed in or took part in a game, then deleted."],
-  ["Players' personal data in a game", "Auto-deleted after the game. Each game states the exact time on its own pages."],
-  ["Winners and the game log (seat numbers only)", "365 days."],
-  ["Invoices and legal records", "For the time the law requires. They are not deleted when you close the account."],
+  ["Participant details in a game", "Deleted within 24 hours of the game."],
+  ["Winners and the result record", "Kept 365 days."],
+  ["Billing records", "Kept as the law requires. They are not deleted when you close the account."],
 ];
 /** the legal pages the console links to (they live on the Corporate Tambola site until the console has its own) */
 export const LEGAL = [["Terms of Use", "/terms.html"], ["Privacy Policy", "/privacy.html"], ["Data Processing Agreement", "/dpa.html"]];

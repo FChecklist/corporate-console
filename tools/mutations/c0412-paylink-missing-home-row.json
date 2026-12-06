@@ -1,0 +1,1 @@
+{"id": "c0412-paylink-missing-home-row", "repo": ".", "file": "public/screens/home.js", "find": "...(g.status === \"waiting_payment\" ? [payLinkText(ctx, g)] : [])", "replace": "", "test": "tests/release-0-4-12.test.ts", "note": "a Home To do Pay has no copy payment link"}

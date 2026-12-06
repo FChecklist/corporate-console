@@ -14,7 +14,7 @@ build({ env: "live", out, version: "0.0.1", commit: "0123456789ab", releasedAt: 
 const pages: string[] = [];
 const walk = (d: string) => { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) { if (!/^(core|screens|icons|view-)/.test(f)) walk(p); } else if (f.endsWith(".html")) pages.push(p); } };
 walk(out);
-const rel = (p: string) => p.slice(out.length);
+const rel = (p: string) => p.slice(out.length).replaceAll("\\", "/"); // the plan names pages with "/", Windows paths use "\\"
 const docOf = (html: string) => { const w: any = new Window({ url: "https://console.corporatetambola.com/" }); w.document.write(html); return w.document; };
 const named = (n: any, d: any) => !!(n.getAttribute("aria-label") || n.getAttribute("aria-labelledby") || n.getAttribute("title") || (n.id && d.querySelector(`label[for="${n.id}"]`)) || n.closest("label"));
 
@@ -107,7 +107,7 @@ test("the sign-in screen: each field has its label, an example, an error line th
   const { renderSignIn } = await import("../public/screens/signin.js");
   const o: any = document.createElement("div"); document.body.replaceChildren(o);
   renderSignIn(o, { api: { auth: { request: async () => ({ ok: true, json: {} }), verify: async () => ({ ok: false, json: {} }) } }, onSignedIn: async () => {}, resendAfterMs: 0 });
-  for (const id of ["si-email", "si-consent", "si-code"]) {
+  for (const id of ["si-email", "si-code"]) {
     const n = o.querySelector("#" + id);
     expect([id, named(n, o.ownerDocument)]).toEqual([id, true]);
     expect([id, !!o.querySelector("#" + id + "-hint")?.textContent.trim()]).toEqual([id, true]);

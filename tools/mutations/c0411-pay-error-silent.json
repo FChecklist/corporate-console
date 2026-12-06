@@ -1,0 +1,1 @@
+{"id": "c0411-pay-error-silent", "repo": ".", "file": "public/screens/ui.js", "find": "if (!r.ok) { toast(payError(r)); return false; }", "replace": "if (!r.ok) { return false; }", "test": "tests/release-0-4-11.test.ts", "note": "a Pay that fails says nothing"}

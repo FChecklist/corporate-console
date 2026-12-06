@@ -1,0 +1,1 @@
+{"id": "c0412-paylink-missing-card", "repo": ".", "file": "public/screens/nextgame.js", "find": "btns.push(payLinkText(ctx, g));", "replace": "", "test": "tests/release-0-4-12.test.ts", "note": "the big card's Pay has no copy payment link"}

@@ -1,6 +1,8 @@
 // Starts the console: loads the words, chooses the laptop or the phone design, registers the offline worker, and shows 'update ready' when a new version waits.
 // One core, two designs: width 900 and up = laptop, below = phone. A person can override the choice (kept only in this browser, never required).
 import { GAMES } from "./games.config.js";
+/** the Terms and Conditions page: one page on the Home site (home 2.6.0); its anchors are #privacy and #game-rules. The sign-in screen links here. */
+export const TERMS_URL = "https://home.corporatetambola.com/terms";
 import { el, clear } from "./dom.js";
 import { createApi } from "./api.js";
 import { menuItems, partsOf, menuFor } from "./routes.js";
@@ -8,6 +10,8 @@ import { showVersion } from "./version.js";
 import { startConsent, readOptional, currentState } from "./consent.js";
 import { syncOffline } from "./offline.js";
 import { setPageSeo } from "./page-seo.js";
+import { intentRoute } from "./intent.js";
+import { rememberEntryCurrency } from "./currency.js";
 
 export { menuItems };
 
@@ -36,14 +40,15 @@ const names = Object.fromEntries(GAMES.map((g) => [g.id, g.name])), colors = Obj
 export const app = { api: null, signedIn: false, email: null };
 
 const routeOf = () => location.hash.replace(/^#\/?/, "") || "home";
+let wanted = null; // the screen the arriving link asked for (core/intent.js), until the person has seen it signed in; memory only
 
 async function screenFor(route, outlet, copy) {
-  const ctx = { api: app.api, copy, names, colors, games: GAMES, designIsPhone: window.innerWidth < BREAKPOINT, email: app.email, onSignedIn, onSignedOut, termsUrl: GAMES[0].origin + "/terms.html" };
+  const ctx = { api: app.api, copy, names, colors, games: GAMES, designIsPhone: window.innerWidth < BREAKPOINT, email: app.email, onSignedIn, onSignedOut, termsUrl: TERMS_URL };
   if (!app.signedIn) return (await import("../screens/signin.js")).renderSignIn(outlet, ctx);
   const parts = partsOf("#/" + route), first = parts[0];
-  if (first === "mygames") return (await import("../screens/mygames.js")).renderMyGames(outlet, ctx);
+  if (first === "mygames") return (await import("../screens/mygames.js")).renderMyGames(outlet, ctx, { game: parts[1], eid: parts[2] });
   if (first === "create" && parts[1] === "from") return (await import("../screens/createfrom.js")).renderCreateFrom(outlet, ctx);
-  if (first === "create") return (await import("../screens/create.js")).renderCreate(outlet, ctx, { pick: parts[1] });
+  if (first === "create") return (await import("../screens/create.js")).renderCreate(outlet, ctx, { pick: parts[1], free: parts[2] === "free" });
   if (first === "control") return (await import("../screens/control.js")).renderControl(outlet, ctx);
   if (first === "billing") return (await import("../screens/billing.js")).renderBilling(outlet, ctx);
   if (first === "account") return (await import("../screens/account.js")).renderAccount(outlet, ctx);
@@ -73,12 +78,12 @@ async function onSignedIn() {
   const me = await app.api.auth.me();
   app.signedIn = !!me.json?.signedIn; app.email = me.json?.email || null;
   if (app.signedIn) app.api.connect(); // keys arrive in the background: the person is at Home at once, and a hand-over asks again if a key is not there yet
-  current = null; location.hash = "#/home"; window.dispatchEvent(new HashChangeEvent("hashchange"));
+  current = null; location.hash = "#/" + (wanted || "home"); wanted = null; window.dispatchEvent(new HashChangeEvent("hashchange"));
 }
 
 /** after Sign out or Close my account: back to the sign-in screen, nothing of the person kept on the page */
 function onSignedOut() {
-  app.signedIn = false; app.email = null; current = null; location.hash = "#/home"; window.dispatchEvent(new HashChangeEvent("hashchange"));
+  wanted = null; app.signedIn = false; app.email = null; current = null; location.hash = "#/home"; window.dispatchEvent(new HashChangeEvent("hashchange"));
 }
 
 function updateBar(copy, reg) {
@@ -96,6 +101,10 @@ export async function start() {
   const me = await app.api.auth.me();
   app.signedIn = !!me.json?.signedIn; app.email = me.json?.email || null;
   if (app.signedIn) app.api.connect(); // keys arrive in the background; each game on its own
+  rememberEntryCurrency(location.search); // ?currency=INR|USD on entry: kept for the session before the question part leaves the address bar (0.4.10)
+  wanted = intentRoute(location.search, GAMES);
+  if (wanted) history.replaceState(null, "", location.pathname + "#/" + wanted); // the question part leaves the address bar; the screen it asked for stays
+  if (app.signedIn) wanted = null;
   const pick = () => designFor(window.innerWidth, readOverride());
   await mount(root, copy, pick());
   let t;

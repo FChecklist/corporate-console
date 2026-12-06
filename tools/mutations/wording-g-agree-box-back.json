@@ -1,0 +1,1 @@
+{"id":"wording-g-agree-box-back","repo":".","file":"public/screens/signin.js","find":"el(\"p\", { class: \"hintline\", id: \"si-note\", text: \"One code is sent to this address. No password.\" }),","replace":"el(\"input\", { id: \"si-consent\", type: \"checkbox\" }),","test":"tests/wording-g.test.ts","note":"the agree box is back on the sign-in screen"}

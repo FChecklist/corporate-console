@@ -1,0 +1,1 @@
+{"id":"no-address-in-source","repo":".","file":"CHANGELOG.md","find":"## 0.4.4 - 2 Dec 2026 (not deployed)","replace":"## 0.4.4 - 2 Dec 2026 (not deployed)\n\nOffice: B-11\u00305, Shi\u0070r\u0061 Suncity, Utt\u0061r Pr\u0061\u0064esh 2\u00301\u003014.","test":"tests/no-address.test.ts","note":"the street, building, state and PIN are back in a document"}

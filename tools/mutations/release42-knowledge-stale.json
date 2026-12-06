@@ -1,0 +1,1 @@
+{"id": "release42-knowledge-stale", "repo": ".", "file": "docs/KNOWLEDGE.md", "find": "for version 0.4.6,", "replace": "for version 0.4.1,", "test": "tests/release-0-4-2.test.ts", "note": "KNOWLEDGE.md does not say 0.4.2"}

@@ -1,0 +1,1 @@
+{"id": "c0410-html-cache", "repo": ".", "file": "build.mjs", "find": "\"/copy/*\", \"  Cache-Control: no-cache\", \"\",", "replace": "", "test": "tests/release-0-4-10.test.ts", "note": "the pages and the words file lose no-cache"}

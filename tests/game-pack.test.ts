@@ -114,7 +114,7 @@ test("polish: typing marks the page as unsaved (__ctDirty), saving clears it, an
   w.saved(); expect((window as any).__ctDirty).toBe(false);
   const skip = document.createElement("input"); skip.setAttribute("data-ct-skip", "1"); document.body.append(skip);
   skip.dispatchEvent(new win.Event("input", { bubbles: true })); expect((window as any).__ctDirty).toBe(false);
-  expect(polish.TIMEOUT_SENTENCE).toBe("We could not reach the service. Please check your internet and try again.");
+  expect(polish.TIMEOUT_SENTENCE).toBe("The service could not be reached. Please check your internet and try again.");
   expect(polish.TIMEOUT_MS).toBe(40000);
   const silent = polish.withTimeout(() => new Promise(() => {}), 30);
   await expect(silent("/x")).rejects.toThrow(polish.TIMEOUT_SENTENCE);

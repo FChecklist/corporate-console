@@ -1,0 +1,1 @@
+{"id": "c0412-home-no-next-card", "repo": ".", "file": "public/screens/home.js", "find": "if (next) strips.append(", "replace": "if (false) strips.append(", "test": "tests/release-0-4-12.test.ts", "note": "Home has no Your next game card"}

@@ -1,0 +1,1 @@
+{"id": "release42-changelog-missing", "repo": ".", "file": "CHANGELOG.md", "find": "## 0.4.2 - ", "replace": "## 0.4.9 - ", "test": "tests/release-0-4-2.test.ts", "note": "CHANGELOG has no 0.4.2 entry"}

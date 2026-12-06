@@ -1,0 +1,1 @@
+{"id": "c0412-mygames-no-control-room", "repo": ".", "file": "public/screens/mygames.js", "find": "upcoming ? \"Open control room\"", "replace": "upcoming ? \"Open\"", "test": "tests/release-0-4-12.test.ts", "note": "slim cards of upcoming games say Open, not Open control room"}

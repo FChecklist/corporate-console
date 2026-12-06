@@ -46,19 +46,19 @@ test("the page itself has no inline script, no inline style and no inline event 
   for (const f of ["core/dom.js", "core/boot.js", "view-laptop/shell.js", "view-mobile/shell.js"]) expect([f, /["'`]\s*style\s*=/.test(read(f))]).toEqual([f, false]);
 });
 
-test("the menu is exactly Home, My games, Create, Billing, Account (no game names), and no brand word appears in it, the page title or the app name", async () => {
+test("the menu is exactly Home, My games, Create New, Billing, Account (no game names), and no brand word appears in it, the page title or the app name", async () => {
   const boot = await import(join(out, "core/boot.js").replace(/\\/g, "/"));
   const labels = boot.menuItems(copy).map((i: any) => i.label);
-  expect(labels).toEqual(["Home", "My games", "Create", "Billing", "Account"]);
-  expect(copy.mobileBar).toEqual({ home: "Home", mygames: "My games", create: "Create", billing: "Billing", account: "Account" });
+  expect(labels).toEqual(["Home", "My games", "Create New", "Billing", "Account"]);
+  expect(copy.mobileBar).toEqual({ home: "Home", mygames: "My games", create: "Create New", billing: "Billing", account: "Account" });
   for (const l of labels) expect(/corporate|console/i.test(l)).toBe(false);
   expect(/<title>([^<]*)<\/title>/.exec(read("index.html"))![1]).toBe("Corporate Games console: set up and run your team game"); // each page has its own title (0.2.2); the menu and the app name stay brand-free
 });
 
 test("the privacy strip has the five phrases of the owner's brief", () => {
   const text = copy.privacy.phrases.join(" ");
-  for (const p of ["Players' personal details are deleted after the game", "DPDP Act", "GDPR", "US privacy law", "global data policy", "close-group online games"]) expect([p, text.includes(p)]).toEqual([p, true]);
-  expect(/invoices/i.test(copy.privacy.more)).toBe(true);
+  for (const p of ["Participant details are deleted within 24 hours of the game", "DPDP Act", "GDPR", "US privacy law", "global data policy", "close-group online games"]) expect([p, text.includes(p)]).toEqual([p, true]);
+  expect(/billing records/i.test(copy.privacy.more)).toBe(true); // 0.4.6: the owner's words for what is kept (suite rules v1.2)
   expect(/invoice[^.]*delet/i.test(text + copy.privacy.more)).toBe(false); // never claims invoices are deleted
 });
 
@@ -126,7 +126,7 @@ test("games.config.js is generated from config/games.json: six games, Lucky Draw
 });
 
 test("version.json has version, releasedAt and releasedAtIST from releases.json, and the footer script shows 'Version X, released DD Mon YYYY, HH:MM IST'", async () => {
-  const rel = JSON.parse(readFileSync(new URL("../releases.json", import.meta.url), "utf8"))[0];
+  const rel = JSON.parse(readFileSync(new URL("../releases.json", import.meta.url), "utf8")).find((r: any) => r.releasedAt); // the newest row that has a release time (an unreleased row has a blank one)
   const dir = mkdtempSync(join(tmpdir(), "ver-"));
   const { istText } = await import("../build.mjs");
   build({ env: "preview", out: dir, version: rel.version, releasedAt: rel.releasedAt });

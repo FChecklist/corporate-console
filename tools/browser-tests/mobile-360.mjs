@@ -20,7 +20,7 @@ const srv = await startServer({ dir: dist, extra: async (req, res, url) => {
   if (url.pathname === "/auth/me") return json(res, 200, signedIn ? { ok: true, signedIn: true, email: "demo1@demo-test.invalid" } : { ok: true, signedIn: false });
   if (url.pathname === "/auth/assert") return json(res, 200, { ok: true, assertions: [] }); // keys: none, the games are not reachable in this test (the screen shows each game as slow, never signs the person out)
   if (url.pathname.startsWith("/auth/")) return json(res, 401, { ok: false });
-  if (url.pathname.startsWith("/pay/")) return json(res, 200, { ok: false, message: "Credits are refreshing. Please try again in a few minutes." });
+  if (url.pathname.startsWith("/pay/")) return json(res, 200, { ok: false, message: "Payment is not available just now, so it has not started and nothing has been taken from you. Please wait a few minutes, then press the button again. The game stays as it is." });
   if (url.pathname.startsWith("/stats/")) return json(res, 401, { ok: false });
   return false;
 } });

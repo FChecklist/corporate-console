@@ -153,7 +153,7 @@ test("Moneypenny down: soft words, nothing taken, no hard error", async () => {
     for (const [m, p, b] of [["GET", Q, undefined], ["POST", "/pay/buy", ASK], ["POST", "/pay/pay", ASK], ["POST", "/pay/check", ASK]] as const) {
       const r = await w.call(m, p, b);
       expect([r.status, r.json.error]).toEqual([503, "busy"]);
-      expect(r.json.message).toContain("Nothing has been taken"); expect(r.json.message).not.toMatch(/error|failed|exception/i);
+      expect(r.json.message).toContain("nothing has been taken from you"); expect(r.json.message).not.toMatch(/error|failed|exception/i);
     }
     expect(w.fake.accounts.get(w.alice.email.toLowerCase())).toBe(6000); expect(w.state("WAIT001").status).toBe("waiting_payment");
     w.fake.state.down = false;
@@ -425,5 +425,96 @@ test("N-1: an open payee tab (looks every POLL_MS) stays far under the per-addre
     expect(refused).toBe(0);
     for (let i = 0; i < PAYEE_INFO_PER_HOUR; i++) { const r = await w.call("GET", "/pay/link/info?t=" + t, undefined, { cookie: false }); if (r.status === 429) refused++; }
     expect(refused).toBeGreaterThan(0);
+  } finally { w.stop(); }
+});
+
+// ---- INR + US$ (owner decisions 6 Dec 2026): country default, the host's switch, the one price table, refusal of anything else ----
+import { PRICE_TABLE, currencyByCountry, currencyOf, sizesIn } from "../functions/_lib/pay-core";
+const reqFrom = (country?: string, cf?: string) => { const r: any = new Request(CONSOLE + "/pay/quote", { headers: country ? { "cf-ipcountry": country } : {} }); if (cf) r.cf = { country: cf }; return r as Request; };
+
+test("CUR-1: India -> INR, any other country -> USD, unknown -> INR (request.cf.country first, else CF-IPCountry)", () => {
+  expect(currencyByCountry(reqFrom("IN"))).toBe("INR");
+  expect(currencyByCountry(reqFrom("US"))).toBe("USD");
+  expect(currencyByCountry(reqFrom("GB"))).toBe("USD");
+  expect(currencyByCountry(reqFrom())).toBe("INR");
+  expect(currencyByCountry(reqFrom("XX"))).toBe("INR");
+  expect(currencyByCountry(reqFrom("US", "IN"))).toBe("INR"); // cf.country wins
+  expect(currencyOf(reqFrom("IN"), "USD")).toBe("USD"); // the host's switch wins over the country
+  expect(currencyOf(reqFrom("US"), "INR")).toBe("INR");
+  for (const bad of ["EUR", "usd", "GBP", 5]) expect(currencyOf(reqFrom("US"), bad)).toBeNull();
+});
+
+test("CUR-2: the eight sizes carry the exact table figures in both currencies (housie TB.PACKS)", () => {
+  expect(PRICE_TABLE).toEqual([[100, 2399, 34], [250, 3499, 51], [500, 4699, 67], [750, 5899, 84], [1000, 7099, 101], [2500, 11799, 169], [5000, 17699, 253], [10000, 29499, 421]]);
+  expect(sizesIn("INR").map((z) => z.amountMinor)).toEqual([239900, 349900, 469900, 589900, 709900, 1179900, 1769900, 2949900]);
+  expect(sizesIn("USD").map((z) => z.amountMinor)).toEqual([3400, 5100, 6700, 8400, 10100, 16900, 25300, 42100]);
+});
+
+test("CUR-3: the quote answers in the country's currency; the host's choice switches it; Buy now sends that currency to Moneypenny", async () => {
+  const w = await world();
+  try {
+    w.fake.give(w.alice.email, 2000);
+    const us = await w.call("GET", Q, undefined, { headers: { "cf-ipcountry": "US" } });
+    expect(us.json.currency).toBe("USD"); expect(us.json.currencyDefault).toBe("USD"); expect(us.json.sizes[0]).toEqual({ games: 100, currency: "USD", amountMinor: 3400 });
+    const inr = await w.call("GET", Q + "&currency=INR", undefined, { headers: { "cf-ipcountry": "US" } });
+    expect(inr.json.currency).toBe("INR"); expect(inr.json.sizes[7].amountMinor).toBe(2949900);
+    expect((await w.call("GET", Q, undefined, { headers: { "cf-ipcountry": "IN" } })).json.currency).toBe("INR");
+    await w.call("POST", "/pay/buy", { ...ASK, currency: "USD" }, { headers: { "cf-ipcountry": "IN" } });
+    expect(w.fake.state.bodies.filter((x: any) => x.p === "/v1/game_pay/start").at(-1).b.currency).toBe("USD");
+    await w.call("POST", "/pay/buy", ASK, { headers: { "cf-ipcountry": "IN" } });
+    expect(w.fake.state.bodies.filter((x: any) => x.p === "/v1/game_pay/start").at(-1).b.currency).toBe("INR");
+  } finally { w.stop(); }
+});
+
+test("CUR-4: an unsupported currency is refused politely and Moneypenny is not asked", async () => {
+  const w = await world();
+  try {
+    const q = await w.call("GET", Q + "&currency=EUR");
+    expect(q.status).toBe(400); expect(q.json.error).toBe("currency");
+    const b = await w.call("POST", "/pay/buy", { ...ASK, currency: "EUR" });
+    expect(b.status).toBe(400); expect(b.json.error).toBe("currency");
+    expect(w.fake.state.calls.filter((c: string) => c.includes("game_pay"))).toEqual([]);
+  } finally { w.stop(); }
+});
+
+test("CUR-5: the shared pay link carries the host's currency to Moneypenny; anything else is refused", async () => {
+  const w = await world();
+  try {
+    await w.call("POST", "/pay/link", { ...ASK, currency: "USD" }, { headers: { "cf-ipcountry": "IN" } });
+    expect(w.fake.state.bodies.filter((x: any) => x.p === "/v1/game_pay/link").at(-1).b.currency).toBe("USD");
+    await w.call("POST", "/pay/link", ASK, { headers: { "cf-ipcountry": "US" } });
+    expect(w.fake.state.bodies.filter((x: any) => x.p === "/v1/game_pay/link").at(-1).b.currency).toBe("USD");
+    await w.call("POST", "/pay/link", ASK, { headers: { "cf-ipcountry": "IN" } });
+    expect(w.fake.state.bodies.filter((x: any) => x.p === "/v1/game_pay/link").at(-1).b.currency).toBe("INR");
+    const n = w.fake.state.bodies.length;
+    expect((await w.call("POST", "/pay/link", { ...ASK, currency: "EUR" })).status).toBe(400);
+    expect(w.fake.state.bodies.length).toBe(n);
+  } finally { w.stop(); }
+});
+
+// L2 (audit console-049-A): the console never sets the charged amount. The browser's `price` travels only as the
+// `credits` guard; any amount field in the request is dropped; a lower price is refused by Moneypenny and nothing is opened.
+// FALSIFIED BY: forward `amount_minor`/`amount` from the request in gp(), or send a fixed lower credits: this test fails.
+test("PRICE-GUARD: a lower price or an amount in the request never changes the charge; only Moneypenny's answer is used", async () => {
+  const w = await world();
+  try {
+    const starts = () => w.fake.state.bodies.filter((x: any) => x.p === "/v1/game_pay/start");
+    const keys = ["credits", "currency", "email", "item", "order_ref", "product"];
+    const low = await w.call("POST", "/pay/buy", { ...ASK, price: 1, amount: 1, amount_minor: 1, amountMinor: 1, credits: 1 });
+    let sent = starts().at(-1).b;
+    expect(Object.keys(sent).sort()).toEqual(keys);
+    expect(sent.credits).toBe(1); // only the guard
+    expect(JSON.stringify(sent)).not.toMatch(/amount/i);
+    expect(low.json.ok).not.toBe(true); expect(low.json.frame).toBeUndefined(); expect(low.json.paid).not.toBe(true);
+    const good = await w.call("POST", "/pay/buy", { ...ASK, amount: 1, amount_minor: 1, amountMinor: 1 });
+    sent = starts().at(-1).b;
+    expect(Object.keys(sent).sort()).toEqual(keys);
+    expect(sent.credits).toBe(5000);
+    expect(JSON.stringify(sent)).not.toMatch(/amount/i);
+    expect(good.json.ok).toBe(true);
+    const link = await w.call("POST", "/pay/link", { ...ASK, price: 1, amount_minor: 1 });
+    const lb = w.fake.state.bodies.filter((x: any) => x.p === "/v1/game_pay/link").at(-1).b;
+    expect(Object.keys(lb).sort()).toEqual(keys); expect(lb.credits).toBe(1); expect(JSON.stringify(lb)).not.toMatch(/amount/i);
+    expect(link.status).toBeGreaterThan(0);
   } finally { w.stop(); }
 });

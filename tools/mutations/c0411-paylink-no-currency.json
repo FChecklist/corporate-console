@@ -1,0 +1,1 @@
+{"id": "c0411-paylink-no-currency", "repo": ".", "file": "public/core/api.js", "find": "...(currency === \"INR\" || currency === \"USD\" ? { currency } : {})", "replace": "", "test": "tests/release-0-4-11.test.ts", "note": "the host's INR / US$ choice no longer travels with the link"}

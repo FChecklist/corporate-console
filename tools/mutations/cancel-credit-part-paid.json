@@ -1,0 +1,1 @@
+{"id": "cancel-credit-part-paid", "repo": ".", "file": "functions/_lib/cancel-credit.ts", "find": "if (b.order != null && WAITING.has(String(b.order.status))) return null;", "replace": "", "test": "tests/cancel-credit.test.ts", "note": "a game with a credit order still waiting counts as paid in full"}

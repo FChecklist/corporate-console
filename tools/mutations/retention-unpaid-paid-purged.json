@@ -1,0 +1,1 @@
+{"id": "retention-unpaid-paid-purged", "repo": ".", "file": "functions/_lib/pay-core.ts", "find": "if (s.body.paid === true || s.body.status === \"paid\" || s.body.hold_id) continue;", "replace": "", "test": "tests/rules-410/retention-wording.test.ts", "note": "a note that looks unpaid is deleted although Moneypenny says the game is paid"}
