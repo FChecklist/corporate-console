@@ -11,10 +11,10 @@ const root = join(import.meta.dir, "..");
 const read = (p: string) => readFileSync(join(root, p), "utf8");
 const releases = JSON.parse(read("releases.json"));
 const out = mkdtempSync(join(tmpdir(), "rel46-"));
-build({ env: "live", out, version: releases[6].version, commit: "0123456789ab", releasedAt: releases[6].releasedAt }); // the 0.4.6 build (0.4.7 sits above it)
+build({ env: "live", out, version: releases[7].version, commit: "0123456789ab", releasedAt: releases[7].releasedAt }); // the 0.4.6 build (0.4.7 sits above it)
 
 test("0.4.6 is in the release list (0.4.7 sits above it), dated 4 Dec 2026, not deployed, with a plain sentence for /changes", () => {
-  const r = releases[6];
+  const r = releases[7];
   expect(r.version).toBe("0.4.6");
   expect(r.releasedAt.slice(0, 10)).toMatch(/^2026-12-0[45]$/); // dated 4 Dec 2026; the deploy stamped it again on 5 Dec (commit cdb136b)
   expect(r.note).toContain("not deployed");
@@ -22,7 +22,7 @@ test("0.4.6 is in the release list (0.4.7 sits above it), dated 4 Dec 2026, not 
   expect(/\b(we|our|us)\b/i.test(r.userNote)).toBe(false);
   expect(/\bfree\b/i.test(r.userNote)).toBe(false);
   expect(r.userNote).toMatch(/\byou\b/i);
-  expect(releases[7].version).toBe("0.4.5");
+  expect(releases[8].version).toBe("0.4.5");
   expect(JSON.parse(read("package.json")).version).toBe(releases[0].version); // 0.4.7 sits above this release now
 });
 

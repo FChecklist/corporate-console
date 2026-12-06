@@ -11,14 +11,14 @@ const read = (p: string) => readFileSync(join(root, p), "utf8");
 const releases = JSON.parse(read("releases.json"));
 
 test("0.4.5 is in the release list (0.4.6 and 0.4.7 sit above it), dated 2 Dec 2026, with a technical note and a plain sentence", () => {
-  const r = releases[7];
+  const r = releases[8];
   expect(r.version).toBe("0.4.5");
   expect(r.releasedAt.slice(0, 10)).toBe("2026-12-02");
   expect(r.note).toContain("not deployed");
   expect(/audit|commit|rollback|bridge|re-vendor|token|secret|worker|cache|cookie|CORS|api/i.test(r.userNote)).toBe(false);
   expect(/\b(we|our|us)\b/i.test(r.userNote)).toBe(false);
   expect(r.userNote).toMatch(/\byou\b/i);
-  expect(releases[8].version).toBe("0.4.4");
+  expect(releases[9].version).toBe("0.4.4");
   expect(JSON.parse(read("package.json")).version).toBe(releases[0].version); // 0.4.6 sits above this release now
 });
 
@@ -35,7 +35,7 @@ test("CHANGELOG.md and docs/KNOWLEDGE.md say what 0.4.5 changed and that it is n
 
 test("a build carries 0.4.5 in version.json", () => {
   const out = mkdtempSync(join(tmpdir(), "rel45-"));
-  build({ env: "live", out, version: releases[7].version, commit: "0123456789ab", releasedAt: releases[7].releasedAt });
+  build({ env: "live", out, version: releases[8].version, commit: "0123456789ab", releasedAt: releases[8].releasedAt });
   const v = JSON.parse(readFileSync(join(out, "version.json"), "utf8"));
   expect([v.version, v.consoleVersion, v.product]).toEqual(["0.4.5", "0.4.5", "corporate-console"]);
   expect(v.changes[7]).toMatchObject({ version: "0.4.5" });

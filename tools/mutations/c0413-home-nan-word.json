@@ -1,0 +1,1 @@
+{"id": "c0413-home-nan-word", "repo": ".", "file": "public/screens/home.js", "find": "el(\"h2\", { text: \"Your first game\" })", "replace": "el(\"h2\", { text: \"Your first game \" + Number(\"x\") })", "test": "tests/release-0-4-13.test.ts", "note": "Home prints NaN"}

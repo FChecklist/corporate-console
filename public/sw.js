@@ -5,7 +5,7 @@
 // already-open page is still controlled by it: it re-reads the answer before every write, and it obeys the page's "stop" message (which also clears its cache). Where the browser
 // cannot show a worker the cookie (no cookieStore: Firefox, older Safari), it writes only after the page has said "go", and never after "stop". 0.3.2: the page's "go" is remembered across worker restarts
 // by a marker cache (console-shell-grant, removed together with the other console caches by a decline), so a restarted worker keeps serving the saved pages; and the install step copies nothing there until "go".
-const CACHE = "console-shell-v4", GRANT = "console-shell-grant";
+const CACHE = "console-shell-v5", GRANT = "console-shell-grant";
 const SHELL = ["/", "/index.html", "/core/tokens.css", "/core/boot.js", "/manifest.webmanifest"];
 const COOKIE = "cg_consent", PREFS = "v1.prefs";
 let stopped = false, granted = false;

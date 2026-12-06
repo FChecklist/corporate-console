@@ -56,7 +56,7 @@ async function swFetch(o: { cached?: string; net: string | "offline" }) {
 test("C3: the offline worker asks the network first (a kept copy is used only offline), and its cache name is the current one (v3 since 0.4.11) so older copies are dropped", async () => {
   expect(await swFetch({ cached: "OLD", net: "NEW" })).toBe("NEW");
   expect(await swFetch({ cached: "OLD", net: "offline" })).toBe("OLD");
-  expect(read("public/sw.js")).toContain('const CACHE = "console-shell-v4"');
+  expect(read("public/sw.js")).toContain('const CACHE = "console-shell-v5"');
 });
 
 // ---- 2. build and deploy guards ----
@@ -150,13 +150,13 @@ test("CY3: the pay step preselects the currency on its own address (?currency=US
 
 // ---- 5. version ----
 test("V1: 0.4.10 is in the release list (0.4.11 sits above it), dated 6 Dec 2026, not deployed, with a plain sentence; package.json, CHANGELOG.md and KNOWLEDGE.md agree; the build carries it", () => {
-  const r = releases[2];
+  const r = releases[3];
   expect(r.version).toBe("0.4.10");
   expect(r.releasedAt.slice(0, 10)).toBe("2026-12-06");
   expect(r.note).toContain("Not deployed");
   expect(r.userNote).toMatch(/\byou\b/i);
   expect(/\b(we|our|us)\b/i.test(r.userNote)).toBe(false);
-  expect(releases[3].version).toBe("0.4.9");
+  expect(releases[4].version).toBe("0.4.9");
   expect(JSON.parse(read("package.json")).version).toBe(releases[0].version); // 0.4.11 now sits above it
   const c = read("CHANGELOG.md");
   expect(c.indexOf("## 0.4.10 ")).toBeGreaterThan(-1);

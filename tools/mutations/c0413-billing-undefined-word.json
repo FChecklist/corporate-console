@@ -1,0 +1,1 @@
+{"id": "c0413-billing-undefined-word", "repo": ".", "file": "public/screens/billing.js", "find": "emptyNote(\"Nothing to pay.\", \"A game that waits for payment shows here.\")", "replace": "emptyNote(\"Nothing to pay.\", \"A game that waits for payment shows here. \" + undefined)", "test": "tests/release-0-4-13.test.ts", "note": "Billing prints undefined"}

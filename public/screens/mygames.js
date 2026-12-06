@@ -106,11 +106,11 @@ export async function renderMyGames(outlet, ctx, opts = {}) { // opts.game + opt
       const next = filter === "draft" || filter === "completed" ? null : pickNext(rows);
       const others = by("next").filter((g) => g !== next);
       const done = by("completed");
-      body.append(
+      body.append(...[ // 0.4.13: only real parts; a missing one is left out (append(null) would write the word "null")
         next ? el("section", { class: "mgsec", "aria-labelledby": "mg-h-next", dataset: { section: "next" } }, el("h2", { class: "sechead", id: "mg-h-next", text: "Your next game" }), nextCard(ctx, next)) : null,
         section("Other coming-up games", "mg-h-other", others.length ? [el("div", { class: "gcards" }, others.map(card))] : []),
         section("Drafts", "mg-h-drafts", by("draft").length ? [el("div", { class: "gcards" }, by("draft").map(card))] : []),
-        section("Completed", "mg-h-done", done.length ? [el("details", { class: "donebox", dataset: { collapsed: "completed" } }, el("summary", { text: `Completed games (${done.length}): show` }), el("ul", { class: "donelist" }, done.map(doneLine)))] : []));
+        section("Completed", "mg-h-done", done.length ? [el("details", { class: "donebox", dataset: { collapsed: "completed" } }, el("summary", { text: `Completed games (${done.length}): show` }), el("ul", { class: "donelist" }, done.map(doneLine)))] : [])].filter(Boolean));
     }
     if (opts.eid && loaded && !data.rows.some((g) => g.game === opts.game && g.eid === opts.eid)) body.prepend(el("p", { class: "banner", role: "status", dataset: { notListed: opts.eid }, text: `The game you came from (Game ID ${opts.eid}) is not in this list. Please check that you are signed in with the e-mail that made it.` }));
   }
