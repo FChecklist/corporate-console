@@ -14,9 +14,11 @@ import { tmpdir } from "node:os";
 import { makeD1 } from "../../../tests/support/d1-sqlite";
 import { handleAuth, recordedMail, type Env } from "../../../functions/_lib/auth-core";
 import { handleReport } from "../../../functions/_lib/report-core";
+import { handlePay } from "../../../functions/_lib/pay-core";
+import { makeFakeMoneypenny } from "../../../tests/support/fake-moneypenny";
 import { purgeExpired } from "../../../functions/_lib/purge";
 import { handle, newGame, emailHash } from "../../../tools/fake-game/server.mjs";
-import { makeKeyPair, parseKeyList } from "../../../packages/bridge/src/assertion";
+import { makeKeyPair, parseKeyList, verifyAssertion } from "../../../packages/bridge/src/assertion";
 import { build, gamesConfigJs, headersFile } from "../../../build.mjs";
 import { parseHeaders } from "../../../tools/serve-dist.mjs";
 
@@ -52,6 +54,7 @@ for (const g of ready) {
       if (url.pathname === "/signin.html") return new Response("<!doctype html><meta charset=utf-8><title>Game wizard (stand-in)</title><body><h1 id=wiz>Game wizard (stand-in)</h1>", { headers: { "content-type": "text/html" } }); // the game's own page where a hand-over lands
       if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
       if (url.pathname === "/api/console/control" && req.method === "POST" && S.persona !== "down") return control(S, req);
+      if (req.method === "POST" && (url.pathname === "/api/console/payable" || url.pathname === "/api/console/paid") && S.persona !== "down") return payBridge(S, req, url.pathname); // the two calls the console's pay routes make to a game (docs/PAY_STEP.md)
       const res = await handle(S, req);
       if (req.method === "POST" && url.pathname === "/api/console/games" && res.ok) { // add the optional row fields of docs/CONTROL_CONTRACT.md section 2
         const j: any = await res.clone().json();
@@ -93,15 +96,32 @@ writeFileSync(join(dist, "_headers"), headers);
 const blocks = parseHeaders(headers);
 const matches = (pattern: string, path: string) => pattern === path || (pattern.endsWith("/*") && path.startsWith(pattern.slice(0, -1))) || pattern === "/*";
 
-const { db } = makeD1();
+const { db } = makeD1(["migrations/0001_console.sql", "migrations/0002_report_hold.sql", "migrations/0003_funnel_hit.sql", "migrations/0004_game_pay.sql", "migrations/0005_pay_refund.sql"]); // every table the console routes use, the pay tables too
 const wouldDeliver: Array<{ to: string; subject: string; text: string }> = []; // mails to NON-test addresses: they reach the mailer (the real mail service in production)
 const env: Env = {
   DB: db, SESSION_PEPPER: "e2e-pepper", CONSOLE_SIGNING_KEY: btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.exportKey("pkcs8", kp.privateKey)))),
   CONSOLE_ORIGIN: "", GAME_ORIGINS: JSON.stringify(ports),
   MAILER: async (to, subject, text) => { wouldDeliver.push({ to, subject, text }); },
   REPORT_SECRETS: JSON.stringify(Object.fromEntries(ready.map((g: any) => [g.id, REPORT_SECRET]))), TICK_SECRET, BOUNCE_TOKEN: "e2e-bounce", OWNER_NOTICE_EMAIL: "owner@demo-test.invalid",
-};
+  // the console's own payment routes (0.4.11/0.4.12: /pay/link, /pay/<token>, /pay/credits ...) run for real against the repo's Moneypenny stand-in (tests/support/fake-moneypenny.ts): no network, no money.
+  // PAY_VIA_MONEYPENNY "1" = on, anything else = the safe "off / busy" state (every pay route answers 503 not_open); the test switches it with /__stack/pay/switch.
+  PAY_VIA_MONEYPENNY: "1", PAYFRAME_ORIGIN: "https://payframe.example.invalid", MNP_URL: "https://moneypenny.example.invalid", MNP_KEY: "k", MNP_SECRET: "s", MNP_WEBHOOK_SECRET: "w",
+} as Env;
+const fakeMnp = makeFakeMoneypenny({});
 
+/** the game's side of the console's pay routes: /payable says who OWNS the game (read only) and its size; /paid is the console telling the game it is paid */
+async function payBridge(S: any, req: Request, path: string): Promise<Response> {
+  const J2 = (st: number, o: unknown) => new Response(JSON.stringify(o), { status: st, headers: { "content-type": "application/json", ...CORS } });
+  const b: any = await req.json().catch(() => null);
+  const act = path.endsWith("/payable") ? "payable" : "paid";
+  const v: any = b && typeof b.assertion === "string" ? await verifyAssertion(b.assertion, { keys: S.keys, aud: S.origin, nowS: Math.floor(S.nowMs / 1000), act }) : { ok: false };
+  if (!v.ok) return J2(401, { ok: false, error: "invalid" });
+  const g = S.games.find((x: any) => x.eid === v.payload.eid), mine = !!g && g.orgSub === v.payload.sub;
+  if (act === "payable") return J2(200, { ok: true, owner: mine, item: mine ? String(g.cap) : null, paid: !!g && g.payment?.state === "paid" });
+  if (!mine) return J2(403, { ok: false, error: "not_yours" });
+  await pay(S, g, "ok"); // the game now shows paid, and Billing lists it under Paid
+  return J2(200, { ok: true });
+}
 const pay = async (S: any, g: any, mode: string) => {
   // THE PAYMENT STAND-IN (Moneypenny double). ok = the provider confirms; busy = PAY_VIA_MONEYPENNY is off, the safe "busy" state, nothing changes; fail = the provider refuses.
   if (mode === "busy") return { ok: false, state: "busy", message: "Payment is busy. Please try again in a few minutes." };
@@ -127,6 +147,10 @@ const stackApi = async (req: Request, url: URL) => {
     const r = await db.prepare("DELETE FROM session WHERE email_hash=?").bind(eh).run();
     return J(200, { removed: r.meta.changes });
   }
+  if (p === "/pay/switch") { env.PAY_VIA_MONEYPENNY = b.on ? "1" : "0"; return J(200, { ok: true }); } // the safe "off / busy" state of the payment provider
+  if (p === "/pay/give") { fakeMnp.give(String(b.email), Number(b.credits)); return J(200, { ok: true }); } // Moneypenny Credits for one e-mail (the stand-in's own account)
+  if (p === "/pay/down") { fakeMnp.state.down = !!b.down; return J(200, { ok: true }); } // the payment provider does not answer
+  if (p === "/pay/calls") return J(200, { calls: fakeMnp.state.calls });
   if (p === "/persona") { S(b.game).persona = b.persona; S(b.game).slowMs = b.slowMs ?? 0; return J(200, { ok: true }); }
   if (p === "/game/create") { // stand-in for the game's own wizard: a draft for this e-mail (never mails, never pays)
     const s = S(b.game), sub = await emailHash(b.email), eid = b.eid || ("E" + hex(3).toUpperCase());
@@ -161,6 +185,7 @@ const con = Bun.serve({
     if (url.pathname.startsWith("/__stack/")) return stackApi(req, url);
     if (url.pathname.startsWith("/auth/")) return handleAuth(req, env, clock());
     if (url.pathname.startsWith("/report/")) return handleReport(req, env, clock());
+    if (url.pathname.startsWith("/pay/")) return handlePay(req, env, clock(), { mnp: fakeMnp.mnp, assets: async () => new Response(readFileSync(join(dist, "pay-link.html")), { headers: { "content-type": "text/html" } }) });
     const p = url.pathname === "/" ? "/index.html" : url.pathname;
     const file = join(dist, p);
     if (!file.startsWith(dist) || !existsSync(file) || !statSync(file).isFile()) return new Response("Not found", { status: 404 });

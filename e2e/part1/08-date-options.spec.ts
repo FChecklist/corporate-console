@@ -46,11 +46,16 @@ scenario(8, "wrong", "a game with no date says 'Not scheduled yet' (not 'Invalid
   });
 });
 
-scenario(8, "returning+desktop", "a paid game starting today appears on Home under 'Needs your attention' as 'Starts today'", async () => {
+scenario(8, "returning+desktop", "a paid game starting today is Home's 'Your next game'; a second one starting today is listed under 'To do' as 'Starts today'", async () => {
   await withOrg({}, async (o) => {
-    await o.signIn(); const { eid } = await o.stack.createGame("tambola", o.email, { name: "Today party", status: "ready", nextAction: "share", startMs: Date.now() + 5_000, pack: 100, payment: { state: "paid", amountMinor: 239900, currency: "INR" } });
+    const paid = { state: "paid", amountMinor: 239900, currency: "INR" };
+    await o.signIn();
+    const first = await o.stack.createGame("tambola", o.email, { name: "Today party", status: "ready", nextAction: "share", startMs: Date.now() + 60_000, pack: 100, payment: paid });
+    const second = await o.stack.createGame("tambola", o.email, { name: "Later today party", status: "ready", nextAction: "share", startMs: Date.now() + 3600_000, pack: 100, payment: paid });
     await o.page.reload(); await o.page.waitForSelector("#h-attn");
-    expect(await o.page.textContent(`.row[data-eid="${eid}"]`)).toContain("Starts today");
+    expect(await o.page.textContent(`[data-next="${first.eid}"]`)).toContain("Starts in"); // the nearest game is the big "Your next game" card
+    expect(await o.page.locator(`#home-strips .row[data-eid="${first.eid}"]`).count()).toBe(0); // and is not listed twice
+    expect(await o.page.textContent(`.row[data-eid="${second.eid}"]`)).toContain("Starts today");
   });
 });
 
@@ -75,20 +80,21 @@ scenario(8, "returning+desktop", "a date moved in the game shows on the next vis
 blocked(8, "new+desktop", "picking the date and time in the game's wizard (calendar, past dates refused)", "The date picker is in the game repository. Here only the display of a date is tested.");
 
 // ---- step 9 ----
-scenario(9, "new+desktop", "Create tiles show what each game declares: sizes, 'Try it first', price line from the game's own answer", async () => {
+scenario(9, "new+desktop", "Create cards show what each game declares: sizes, 'Try it first', price line from the game's own answer", async () => {
   await withOrg({}, async (o) => {
-    await o.signIn(); await o.go("create"); await o.page.waitForSelector("article.tile[data-game=tambola]");
+    await o.signIn(); await o.go("create"); await o.page.waitForSelector("label.gamecard[data-game=tambola]");
     await o.page.waitForFunction(() => /From Rs/.test(document.querySelector("[data-price=tambola]")?.textContent || ""));
-    const t = await o.page.textContent("article.tile[data-game=tambola]");
+    await o.page.click("label.gamecard[data-game=tambola]");
+    const t = await o.page.textContent("[data-for=tambola]");
     expect(t).toContain("Up to 100,000 people, or 1,000 when a Host calls the numbers.");
     expect(t).toContain("Try it first: up to 20 people, no prizes, no payment.");
     expect(t).toMatch(/From Rs 2,399 for up to 100 people/); expect(t).toContain("Free up to 10 people.");
   });
 });
 
-scenario(9, "new+mobile", "the same tiles fit a phone: no sideways scroll, buttons at least 44 px high", async () => {
+scenario(9, "new+mobile", "the same cards fit a phone: no sideways scroll, buttons at least 44 px high", async () => {
   await withOrg({ device: "mobile" }, async (o) => {
-    await o.signIn(); await o.go("create"); await o.page.waitForSelector("article.tile[data-game=tambola]");
+    await o.signIn(); await o.go("create"); await o.page.waitForSelector("label.gamecard[data-game=tambola]");
     expect(await o.page.locator("body").evaluate((b) => b.scrollWidth <= window.innerWidth + 1)).toBe(true);
     const h = await o.page.locator("article.tile[data-game=tambola] button").evaluateAll((bs) => bs.map((b) => (b as HTMLElement).getBoundingClientRect().height));
     for (const x of h) expect(x).toBeGreaterThanOrEqual(43.5);
@@ -102,11 +108,11 @@ scenario(9, "returning+desktop", "a card shows the size ('up to 250 people') of 
   });
 });
 
-scenario(9, "wrong", "game price answer missing (game down): tile still works, no 'undefined' or 'NaN' text", async () => {
+scenario(9, "wrong", "game price answer missing (game down): card still works, no 'undefined' or 'NaN' text", async () => {
   await withOrg({}, async (o) => {
     try {
-      await o.signIn(); await o.stack.persona("tambola", "down"); await o.go("create"); await o.page.waitForSelector("article.tile[data-game=tambola]"); await o.page.waitForTimeout(800);
-      expect(await o.page.textContent("article.tile[data-game=tambola]")).not.toMatch(/undefined|NaN|null/);
+      await o.signIn(); await o.stack.persona("tambola", "down"); await o.go("create"); await o.page.waitForSelector("label.gamecard[data-game=tambola]"); await o.page.waitForTimeout(800);
+      await o.page.click("label.gamecard[data-game=tambola]"); expect(await o.page.textContent("[data-for=tambola]")).not.toMatch(/undefined|NaN|null/);
     } finally { await o.stack.persona("tambola", "normal"); }
   });
 });

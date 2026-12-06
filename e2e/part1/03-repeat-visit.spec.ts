@@ -19,8 +19,8 @@ for (const device of ["desktop", "mobile"] as const) {
   });
 }
 
-scenario(3, "returning+desktop", "repeat visit with no games yet shows the three doors, not an error", async () => {
-  await withOrg({}, async (o) => { await o.signIn(); await o.page.reload(); await o.page.waitForSelector(home); expect(await o.page.locator("a.door").count()).toBe(3); });
+scenario(3, "returning+desktop", "repeat visit with no games yet shows the Create button and 'Your first game', not an error", async () => {
+  await withOrg({}, async (o) => { await o.signIn(); await o.page.reload(); await o.page.waitForSelector(home); expect(await o.page.locator("a[data-to=create]").count()).toBe(1); });
 });
 
 scenario(3, "refresh", "refreshing in the middle of My games keeps the person on My games, signed in, with the list", async () => {

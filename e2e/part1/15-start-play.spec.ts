@@ -137,10 +137,11 @@ scenario(16, "returning+mobile", "a live game on a phone shows Pause and the Liv
   });
 });
 
-scenario(16, "returning+desktop", "a live game appears on Home under 'Playing now' with an Open button", async () => {
+scenario(16, "returning+desktop", "a live game is Home's 'Your next game' with 'Live now' and an Open control room button", async () => {
   await withOrg({}, async (o) => {
     await o.signIn(); const { eid } = await o.stack.createGame("tambola", o.email, { name: "Now party", status: "playing", nextAction: "run", pack: 100, startMs: Date.now() - 3 * 3600_000, payment: { state: "paid", amountMinor: 239900, currency: "INR" } });
-    await o.page.reload(); await o.page.waitForSelector("#h-live"); expect(await o.page.textContent(`.row[data-eid="${eid}"]`)).toContain("Playing now");
+    await o.page.reload(); await o.page.waitForSelector(`[data-next="${eid}"]`);
+    const t = await o.page.textContent(`[data-next="${eid}"]`); expect(t).toContain("Live now"); expect(t).toContain("Open control room");
   });
 });
 

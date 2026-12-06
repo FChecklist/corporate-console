@@ -15,9 +15,10 @@ scenario(6, "slow", "My games on a slow connection: the list arrives, no duplica
 scenario(13, "slow", "Billing on a slow connection: 'To pay' arrives and Pay still works once", async () => {
   await withOrg(slow, async (o) => {
     await o.signIn(); const { eid } = await o.stack.createGame("tambola", o.email, { status: "waiting_payment", nextAction: "pay", payment: { state: "waiting" } }); await o.go("billing");
-    await o.page.waitForSelector(`#bill-topay li[data-eid="${eid}"]`, { timeout: 60_000 }); await o.stack.clearHits("tambola");
-    await o.page.dblclick(`#bill-topay li[data-eid="${eid}"] button:has-text("Pay")`); await o.page.waitForURL(/signin\.html\?t=/, { timeout: 60_000 });
-    expect((await o.stack.hits("tambola")).hits.filter((h) => h === "POST /api/console/handoff").length).toBe(1);
+    await o.page.waitForSelector(`#bill-topay li[data-eid="${eid}"]`, { timeout: 60_000 });
+    const before = (await o.stack.payCalls()).calls.filter((c) => c === "POST /v1/game_pay/link").length;
+    await o.page.dblclick(`#bill-topay li[data-eid="${eid}"] button[aria-label^="Pay for"]`); await o.page.waitForURL(/\/pay\/[A-Za-z0-9_-]{20,80}$/, { timeout: 60_000 });
+    expect((await o.stack.payCalls()).calls.filter((c) => c === "POST /v1/game_pay/link").length - before).toBe(1); // one payment page asked for
   });
 }, { timeout: 180_000 });
 
@@ -33,7 +34,7 @@ scenario(15, "slow", "Start now on a slow connection: pressed twice quickly, sta
 scenario(19, "mobile", "Billing CSV download on a phone-size window", async () => {
   await withOrg({ device: "mobile" }, async (o) => {
     await o.signIn(); const { eid } = await o.stack.createGame("tambola", o.email, { status: "waiting_payment", nextAction: "pay", payment: { state: "waiting" } }); await o.stack.pay("tambola", eid, "ok");
-    await o.go("billing"); await o.page.waitForSelector(`#bill-paid li[data-eid="${eid}"]`);
+    await o.go("billing"); await o.page.waitForSelector(`#bill-paid li[data-eid="${eid}"]`, { state: "attached" });
     const [d] = await Promise.all([o.page.waitForEvent("download"), o.page.click("button:has-text('Download the list as CSV')")]); expect(d.suggestedFilename()).toBe("payments.csv");
   });
 });

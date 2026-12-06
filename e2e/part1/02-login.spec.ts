@@ -3,7 +3,7 @@ import { expect } from "bun:test";
 import { scenario, withOrg, newEmail, noSideways } from "./lib/harness";
 
 for (const device of ["desktop", "mobile"] as const) {
-  scenario(2, device === "desktop" ? "new+desktop" : "new+mobile", "new organizer: e-mail, tick box, code from the mailbox, lands on Home with the three doors and 'Your first game'", async () => {
+  scenario(2, device === "desktop" ? "new+desktop" : "new+mobile", "new organizer: e-mail, code from the mailbox, lands on Home with the one Create button and 'Your first game'", async () => {
     await withOrg({ device }, async (o) => {
       await o.signIn();
       const mail = (await o.stack.mail()).recorded.filter((m) => m.to === o.email);
@@ -11,7 +11,7 @@ for (const device of ["desktop", "mobile"] as const) {
       expect(mail[0].subject).toMatch(/^Your sign-in code is \d{6}$/);
       expect(mail[0].text).toContain("30 minutes");
       expect(mail[0].text).toMatch(/signin\.html\?t=[0-9a-f]{48}/);
-      expect(await o.page.locator("a.door").count()).toBe(3);
+      expect(await o.page.locator("a[data-to=create]").count()).toBe(1); // 0.4.12: one big "Create a new game" button replaces the three doors
       expect(await o.page.locator("#first-game").count()).toBe(1);
       expect(await noSideways(o.page)).toBe(true);
       if (device === "mobile") expect(await o.page.locator(".tabbar a").count()).toBeGreaterThanOrEqual(3);

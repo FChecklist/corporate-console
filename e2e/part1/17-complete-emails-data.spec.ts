@@ -7,11 +7,11 @@ const DONE = (extra: any = {}) => ({ status: "finished", nextAction: "none", pac
 const cr = (eid: string) => `#cr-body article.gcard[data-eid="${eid}"]`;
 
 // ---- step 17 ----
-scenario(17, "returning+desktop", "a finished game: My games says Completed with the report promise; the Control room lists it under 'Finished' with the report line", async () => {
+scenario(17, "returning+desktop", "a finished game: My games lists it under Completed with 'View report'; the Control room lists it under 'Finished' with the report line", async () => {
   await withOrg({}, async (o) => {
     await o.signIn(); const w = await o.stack.createGame("tambola", o.email, DONE({ ext: { reportStatus: "waiting" } })), s = await o.stack.createGame("tambola", o.email, DONE({ ext: { reportStatus: "sent" } })), h = await o.stack.createGame("tambola", o.email, DONE({ ext: { reportStatus: "held" } }));
-    await o.go("mygames"); await o.page.waitForSelector(`article.gcard[data-eid="${w.eid}"] .chip[data-status="completed"]`);
-    expect(await o.page.textContent(`article.gcard[data-eid="${w.eid}"] [data-banner]`)).toContain("Thank you for playing!");
+    await o.go("mygames"); await o.page.waitForSelector(`li.doneline[data-eid="${w.eid}"]`, { state: "attached" }); // 0.4.12: a finished game is one line in the folded Completed list
+    expect(await o.page.textContent(`li.doneline[data-eid="${w.eid}"] button`)).toBe("View report");
     await o.go("control"); await o.page.waitForSelector(cr(w.eid));
     expect(await o.page.textContent(`${cr(w.eid)} [data-report]`)).toContain("being prepared"); expect(await o.page.textContent(`${cr(s.eid)} [data-report]`)).toContain("was e-mailed to every Organizer and Host"); expect(await o.page.textContent(`${cr(h.eid)} [data-report]`)).toContain("will try again by itself");
     expect(await o.page.locator(`#cr-body section:has(h2:has-text("Finished")) article[data-eid="${w.eid}"]`).count()).toBe(1);
@@ -93,7 +93,7 @@ blocked(18, "new+desktop", "mails after create, publish, payment, start, finish 
 scenario(19, "returning+desktop", "'Download the list as CSV': header + one line per paid game, amounts in rupees, nothing but money columns", async () => {
   await withOrg({}, async (o) => {
     await o.signIn(); const { eid } = await o.stack.createGame("tambola", o.email, { status: "waiting_payment", nextAction: "pay", payment: { state: "waiting" }, name: "Csv party" });
-    await o.stack.pay("tambola", eid, "ok"); await o.go("billing"); await o.page.waitForSelector(`#bill-paid li[data-eid="${eid}"]`);
+    await o.stack.pay("tambola", eid, "ok"); await o.go("billing"); await o.page.waitForSelector(`#bill-paid li[data-eid="${eid}"]`, { state: "attached" });
     const [d] = await Promise.all([o.page.waitForEvent("download"), o.page.click("button:has-text('Download the list as CSV')")]);
     expect(d.suggestedFilename()).toBe("payments.csv");
     const txt = await (await import("node:fs")).promises.readFile((await d.path())!, "utf8");
@@ -105,7 +105,7 @@ scenario(19, "wrong", "a game name with commas, quotes or a line break stays in 
   await withOrg({}, async (o) => {
     await o.signIn(); const nm = 'Acme, "Big" party\nsecond line';
     const { eid } = await o.stack.createGame("tambola", o.email, { status: "ready", pack: 100, name: nm, payment: { state: "paid", amountMinor: 100, currency: "INR" } });
-    await o.stack.post("/game/billing", { game: "tambola", email: o.email, eid, gameName: nm }); await o.go("billing"); await o.page.waitForSelector(`#bill-paid li[data-eid="${eid}"]`);
+    await o.stack.post("/game/billing", { game: "tambola", email: o.email, eid, gameName: nm }); await o.go("billing"); await o.page.waitForSelector(`#bill-paid li[data-eid="${eid}"]`, { state: "attached" });
     const [d] = await Promise.all([o.page.waitForEvent("download"), o.page.click("button:has-text('Download the list as CSV')")]);
     const txt = await (await import("node:fs")).promises.readFile((await d.path())!, "utf8"); expect(txt).toContain('"Acme, ""Big"" party\nsecond line"');
   });
@@ -115,7 +115,7 @@ scenario(19, "wrong", "a game name that starts with = + - or @ cannot become a s
   await withOrg({}, async (o) => {
     await o.signIn(); const nm = '=HYPERLINK("http://evil.example","click")';
     const { eid } = await o.stack.createGame("tambola", o.email, { status: "ready", pack: 100, name: nm, payment: { state: "paid", amountMinor: 100, currency: "INR" } });
-    await o.stack.post("/game/billing", { game: "tambola", email: o.email, eid, gameName: nm }); await o.go("billing"); await o.page.waitForSelector(`#bill-paid li[data-eid="${eid}"]`);
+    await o.stack.post("/game/billing", { game: "tambola", email: o.email, eid, gameName: nm }); await o.go("billing"); await o.page.waitForSelector(`#bill-paid li[data-eid="${eid}"]`, { state: "attached" });
     const [d] = await Promise.all([o.page.waitForEvent("download"), o.page.click("button:has-text('Download the list as CSV')")]);
     const txt = await (await import("node:fs")).promises.readFile((await d.path())!, "utf8");
     for (const line of txt.trim().split("\r\n").slice(1)) for (const cell of line.match(/("([^"]|"")*"|[^,]*)/g) || []) expect(cell.replace(/^"/, "")).not.toMatch(/^[=+\-@]/);
@@ -147,7 +147,7 @@ scenario(20, "returning+desktop", "the retention rule in code: participant data 
 }, { live: "safe" });
 
 scenario(20, "returning+desktop", "Account page states what is kept and for how long, and the privacy strip says players' data is deleted after the game", async () => {
-  await withOrg({}, async (o) => { await o.signIn(); await o.go("account"); await o.page.waitForSelector("#acct-kept"); const t = await o.page.textContent("#acct-kept"); expect(t).toContain("Auto-deleted after the game"); expect(t).toContain("365 days"); expect(await o.page.textContent(".priv")).toContain("deleted after the game"); });
+  await withOrg({}, async (o) => { await o.signIn(); await o.go("account"); await o.page.waitForSelector("#acct-kept"); const t = await o.page.textContent("#acct-kept"); expect(t).toContain("Deleted within 24 hours of the game"); expect(t).toContain("365 days"); expect(await o.page.textContent(".priv")).toContain("deleted within 24 hours of the game"); });
 });
 
 scenario(20, "returning+desktop", "Close my account: No keeps it; Yes asks EVERY game to forget the e-mail, ends the session and shows Sign in", async () => {

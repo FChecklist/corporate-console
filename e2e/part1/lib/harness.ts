@@ -99,6 +99,12 @@ export class Stack {
   credit = (game: string, email: string, balanceMinor: number) => this.post("/game/credit", { game, email, balanceMinor });
   role = (game: string, eid: string, email: string, role: string, state = "accepted") => this.post("/game/role", { game, eid, email, role, state });
   persona = (game: string, persona: string, slowMs = 0) => this.post("/persona", { game, persona, slowMs });
+  /** the console's own pay routes (0.4.11/12) run for real against the repo's Moneypenny stand-in; on=false is PAY_VIA_MONEYPENNY off, the safe "busy" state */
+  paySwitch = (on: boolean) => this.post("/pay/switch", { on });
+  /** Moneypenny Credits (the stand-in's own account) for one e-mail */
+  payGive = (email: string, credits: number) => this.post("/pay/give", { email, credits });
+  payDown = (down: boolean) => this.post("/pay/down", { down });
+  payCalls = () => this.post("/pay/calls", {}) as Promise<{ calls: string[] }>;
   hits = (game: string) => this.get(`/game/hits?game=${game}`) as Promise<{ hits: string[]; calls: string[] }>;
   clearHits = (game: string) => this.post("/game/hits/clear", { game });
   purge = () => this.post("/purge");

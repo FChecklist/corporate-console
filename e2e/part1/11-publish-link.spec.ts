@@ -55,7 +55,7 @@ scenario(11, "returning+desktop", "'Publish' on a draft opens the game's last st
   await withOrg({}, async (o) => {
     await o.signIn(); const { eid } = await o.stack.createGame("tambola", o.email, {});
     await o.page.reload(); await o.go("mygames"); await o.page.waitForSelector(`article.gcard[data-eid="${eid}"]`);
-    await o.page.click(`article.gcard[data-eid="${eid}"] button:has-text("Publish")`); await o.page.waitForURL(/signin\.html\?t=.*to=publish/);
+    await o.page.click(`article.gcard[data-eid="${eid}"] details.fold > summary`); await o.page.click(`article.gcard[data-eid="${eid}"] button:has-text("Publish")`); await o.page.waitForURL(/signin\.html\?t=.*to=publish/);
   });
 });
 
