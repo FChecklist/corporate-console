@@ -2,7 +2,8 @@
 // "Your credit". Money is shown per currency and never added across currencies. One sentence on refunds and one on who takes the payment, each once. The whole list can be downloaded as a CSV.
 import { el, clear } from "../core/dom.js";
 import { withColor, button, whenText, openGame, emptyNote, copyText, toast } from "./ui.js";
-import { gamesFailedLine } from "../core/errors.js";
+import { gamesFailedLine, payError } from "../core/errors.js";
+import { savedCurrency, saveCurrency } from "../core/currency.js";
 
 /** the owner's one sentence on a cancelled paid game (5 Dec 2026); functions/_lib/cancel-credit.ts holds the same words */
 export const NO_REFUND = "If you cancel a paid game before it starts, your payment comes back as Moneypenny Credits, valid for 365 days. Unused credits end at the end of the 365th day.";
@@ -28,6 +29,16 @@ export function downloadCsv(name, text) {
   document.body.append(a); a.click(); a.remove();
 }
 
+/** 0.4.11: INR or US$ for the payment page that Pay (and Copy link for finance) opens. Nothing chosen = the visitor's country decides (₹ in India, US$ elsewhere). The choice is kept for this browser session. */
+function currencySwitch() {
+  const wrap = el("p", { class: "hintline", id: "bill-cur", role: "group", "aria-label": "Currency for the payment" }, "Pay in: ");
+  const mk = (code, label) => { const btn = button(label, { sm: true, label: `Pay in ${label}`, onclick: () => { if (saveCurrency(code)) mark(); } }); btn.dataset.cur = code; return btn; };
+  const mark = () => { const c = savedCurrency(); for (const x of wrap.querySelectorAll("button")) x.setAttribute("aria-pressed", String(x.dataset.cur === c)); };
+  wrap.append(mk("INR", "₹ INR"), " ", mk("USD", "US$"), el("span", { text: " Not chosen: your country's own currency." }));
+  mark();
+  return wrap;
+}
+
 export async function renderBilling(outlet, ctx) {
   const { api, names, colors } = ctx;
   clear(outlet);
@@ -41,11 +52,11 @@ export async function renderBilling(outlet, ctx) {
   const toPay = games.rows.filter((g) => g.status === "waiting_payment" && g.role === "organizer"); // only the organizer pays; a helper is never asked
   body.append(el("h2", { class: "sechead", text: "To pay" }));
   if (!toPay.length) body.append(emptyNote("Nothing to pay.", "A game that waits for payment shows here."));
-  else body.append(el("ul", { class: "list", id: "bill-topay" }, toPay.map((g) => withColor(el("li", { dataset: { game: g.game, eid: g.eid } }, el("div", { class: "what" }, el("b", { text: g.name }), el("span", { text: `${names[g.game] || g.game} · ${whenText(g.startMs)}` })),
+  else body.append(currencySwitch(), el("ul", { class: "list", id: "bill-topay" }, toPay.map((g) => withColor(el("li", { dataset: { game: g.game, eid: g.eid } }, el("div", { class: "what" }, el("b", { text: g.name }), el("span", { text: `${names[g.game] || g.game} · ${whenText(g.startMs)}` })),
     el("div", { class: "btns" }, button("Pay", { main: true, sm: true, label: `Pay for ${g.name}`, onclick: () => openGame(ctx, g, "pay") }),
       button("Copy link for finance", { sm: true, label: `Copy a payment link for ${g.name} to send to your finance team`, onclick: async () => {
-        const r = await api.payLink(g.game, g.eid);
-        if (!r.ok) return toast("The system could not make the link just now. Please try again.");
+        const r = await api.payLink(g.game, g.eid, { item: String(g.cap || ""), currency: savedCurrency() || "" });
+        if (!r.ok) return toast(r.message || (r.error === "no-key" ? payError(r) : "The system could not make the link just now. Please try again."));
         await copyText(r.url, ctx); toast("Link copied. Whoever opens it can pay for this game. It works for 7 days.");
       } }))), colors[g.game] || "#0B3D91"))));
 

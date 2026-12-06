@@ -34,13 +34,13 @@ test("MC-12/14/15 Billing: a finance link for a game to pay, 'paid by' and the i
     byId: { bingo: { origin: "https://bingo.test" } },
     listGames: async () => ({ rows: [gameRow("WAIT0001", { status: "waiting_payment", nextAction: "pay", payment: { state: "waiting" } })], failed: [], off: [] }),
     billing: async () => ({ rows: [paidRow()], credits: [{ game: "bingo", balanceMinor: 100000, currency: "INR", expiresMs: Date.UTC(2027, 0, 1) }], failed: [], off: [] }),
-    payLink: async () => { made++; return { ok: true, url: "https://bingo.test/paylink.html?t=" + "0".repeat(48) }; },
+    payLink: async () => { made++; return { ok: true, url: "https://console.test/pay/" + "0".repeat(48) }; },
   };
   const o = fresh();
   await renderBilling(o, { api, names: { bingo: "Bingo" }, colors: {}, email: "demo6@demo-test.invalid" });
   click(byText(o, "button", "Copy link for finance"));
   await until(() => made === 1 && copied.length > 0);
-  expect(copied).toBe("https://bingo.test/paylink.html?t=" + "0".repeat(48));
+  expect(copied).toBe("https://console.test/pay/" + "0".repeat(48));
   const paid = o.querySelector("#bill-paid li")!.textContent!;
   expect(paid).toContain("paid by a finance link");
   expect(paid).toContain(invoiceNo(INV));

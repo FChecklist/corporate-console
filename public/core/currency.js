@@ -24,3 +24,9 @@ export function savedCurrency(storage) {
 }
 /** the game's one-time address with the currency added (unchanged when none was asked for) */
 export const withCurrency = (url, c) => (c && CURRENCIES.includes(c) ? url + (url.includes("?") ? "&" : "?") + "currency=" + c : url);
+/** 0.4.11: the host's own choice on Billing (INR or US$) is kept for this browser session, in the same place as the choice a link made on entry */
+export function saveCurrency(c, storage) {
+  const st = store(storage);
+  if (!CURRENCIES.includes(c) || !st) return false;
+  try { st.setItem(CURRENCY_KEY, c); return true; } catch { return false; }
+}

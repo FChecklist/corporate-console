@@ -1,6 +1,6 @@
 # Knowledge: Corporate Games master console (corporate-console)
 
-Written 20 Nov 2026, updated 6 Dec 2026 for version 0.4.10, for a future AI session that has never seen this repo (standard: marketing-ledger plans/VERSION-AND-KNOWLEDGE-STANDARD-2026-11-20.md). It describes the CURRENT state only, from the code and existing docs. Anything not found is marked "unknown". Do not publish this file on the website.
+Written 20 Nov 2026, updated 6 Dec 2026 for version 0.4.11, for a future AI session that has never seen this repo (standard: marketing-ledger plans/VERSION-AND-KNOWLEDGE-STANDARD-2026-11-20.md). It describes the CURRENT state only, from the code and existing docs. Anything not found is marked "unknown". Do not publish this file on the website.
 
 ## 1. What this is
 One sign-in, six games, billing. The organizer/host website: set up, invite, pay, approve, monitor. Plain static pages plus a small sign-in service on Cloudflare Pages. Also holds the test tools shared by every game repo.
@@ -67,6 +67,11 @@ Players and organizers reach the suite like this: home.corporatetambola.com (log
 - **Tests and test files only; nothing a visitor sees changed.** `tests/no-address.test.ts` holds eleven place words (built from pieces). Its mutation files `tools/mutations/no-address-*.json` write the planted words with unicode escapes so no plain word exists in the repository: never paste a plain word into a mutation file, a test or a doc.
 - **`tests/customer-text-guard.test.ts` is the general guard for customer wording** (erase words, first-person we/our/us, Rs before a number, fourteen hard words). A new sentence in `public/` that breaks it fails the suite; fix the sentence, do not weaken the guard. Mutations `customer-text-*` prove it goes red.
 - The `tests/gamesbar.test.ts` canonical-hash test was red because it read a folder outside git; since 0.4.6 it compares with `vendor/gamesbar/` (section 2j).
+
+## 2o. What 0.4.11 added (6 Dec 2026, not live yet) and where it lives
+- **Pay no longer goes to the game (live bug, real phone).** Billing / Home / My games "Pay" called `openGame(ctx, g, "pay")`, a hand-over to the game's sign-in address with `&to=pay`; all three games ignore `to` and land on a screen that says "pay in the console" with an "Open my console" button, so the two pages sent each other round in a circle (the games have no payment window: pay routes 410, no payment host in their CSP). Now `public/screens/ui.js` `payGame` asks the console's own `POST /pay/link` (via `public/core/api.js` `payLink`, item = the row's `cap`, currency = the host's Billing choice or none = country) and opens the console page `/pay/<token>` (the finance link page) in the same tab; the secure window opens on top of it. The organizer's e-mail is passed in session storage `cg-pay-email` (never in the address) and fills the page's box (`public/pay-link.js`).
+- "Copy link for finance" used the game's own paylink route (410 since payments are console-only) and could never work; it uses the same console route now.
+- Billing has an INR / US$ switch (`public/screens/billing.js` `currencySwitch`, `saveCurrency` in `public/core/currency.js`). Tests: `tests/release-0-4-11.test.ts`.
 
 ## 2n. What 0.4.10 added (6 Dec 2026, not live yet) and where it lives
 - **Cache (urgent real-user bug).** Old browsers kept the preview `core/games.config.js` (4 h custom-domain cache + ES-module cache). Now every module address inside the shipped scripts carries `?v=<commit>` (`tools/cache-bust.mjs` `versionImports`), every page is `no-cache`, and `public/sw.js` is network-first with cache `console-shell-v2`.

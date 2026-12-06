@@ -3,6 +3,19 @@
 Newest first. Rule: every deploy bumps the version and adds an entry here (standard of 20 Nov 2026).
 Numbering: 0.4.0 = `GET /api/me` for Home and the games. 0.3.2 = the line before it (audit fixes for 0.3.1: the one-time sign-in code survives a reload; the offline worker in browsers without `cookieStore`). 0.3.1 = audit fixes for 0.3.0: a decline ends the worker and cache on every page. 0.3.0 = consent order, step banner text, forms, 404 (the same branch; it was audited FAIL on its first head and is not deployed). 0.2.2 = banners, SEO, plain errors (live). 0.1.1 = PR #4 (bridge tests, no code change). 0.2.0 and 0.2.1 = PR #2 (these entries). They deploy together; the build carries 0.2.1.
 
+## 0.4.11 - 6 Dec 2026 (not deployed)
+In plain words: Pay in Billing opens the payment window instead of sending the organizer back and forth between the console and the game; Copy link for finance works again.
+### Fixed
+- Root cause (seen live on a real phone, Housie 1.17.8 + console 0.4.10): Pay called `openGame(ctx, g, "pay")`, a hand-over to the game's `signin.html?...&to=pay`. Housie, Bingo and Lucky Draw all ignore `to` and land on `zc.html?e=<id>`, whose unpaid-game screen says the organizer pays in the console with an "Open my console" button, so console and game sent each other round in a circle. None of the three games has a payment window of its own (their pay routes answer 410 and their CSP has no payment host), and the console had no organizer pay screen of its own.
+- `public/screens/ui.js`: `openGame(ctx, g, "pay")` (Billing Pay, Home "Waiting for payment", My games Pay) now calls the console's own pay route and opens the console page `/pay/<token>` in the same tab. The game is never asked. The organizer's sign-in e-mail is kept for that tab (`cg-pay-email`, session storage, never in the address) and fills the payment page's e-mail box.
+- `public/core/api.js` `payLink(game, eid, {item, currency})` now calls `POST /pay/link` on the console (it asked the game's own `/api/z/<id>/paylink`, which answers 410 since payments are console-only, so "Copy link for finance" could never make a link). The answer must be a console `/pay/<token>` address. `item` is the game row's `cap` (the same size the shared pay step sends).
+- Currency: Billing has an INR / US$ switch (kept for the browser session with the choice a link made on entry); nothing chosen = the visitor's country decides (the route's existing rule). The chosen currency travels with the link.
+- `public/pay-link.html` / `.js`: a Back to your console link; the e-mail box is filled for the organizer who pressed Pay.
+### Not changed
+- The games (Housie 1.17.8, Bingo 1.8.4, Lucky Draw 1.6.5): no game-side Razorpay call, no new route, game CSP unchanged. The `to=pay` word of the hand-over contract is simply no longer used by the console.
+- No price, seller identity, brand or MNP_MASTER_SECRET.
+- Tests: `tests/release-0-4-11.test.ts` with mutations `tools/mutations/c0411-*.json`; the two older tests that expected the game's paylink address now expect the console's.
+
 ## 0.4.10 - 6 Dec 2026 (not deployed)
 In plain words: a browser that held an older console now picks up the new one on its next normal load, so Start opens the game again; a link can pick rupees or US$ for the pay step.
 ### Fixed

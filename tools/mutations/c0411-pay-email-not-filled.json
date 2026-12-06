@@ -1,0 +1,1 @@
+{"id": "c0411-pay-email-not-filled", "repo": ".", "file": "public/pay-link.js", "find": "if (!$(\"mail\").value) $(\"mail\").value = k;", "replace": "", "test": "tests/release-0-4-11.test.ts", "note": "the payment page no longer fills the organizer's e-mail"}

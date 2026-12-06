@@ -1,0 +1,1 @@
+{"id": "c0411-currency-not-saved", "repo": ".", "file": "public/core/currency.js", "find": "if (!CURRENCIES.includes(c) || !st) return false;", "replace": "return false;", "test": "tests/release-0-4-11.test.ts", "note": "the Billing INR / US$ switch keeps nothing"}

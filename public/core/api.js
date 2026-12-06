@@ -173,15 +173,16 @@ export function createApi({ games, consoleOrigin = "", fetchFn = (...a) => fetch
       if (!r.ok || !r.json) return { ok: false, returned: [], credit: null };
       return { ok: true, returned: Array.isArray(r.json.returned) ? r.json.returned : [], credit: r.json.credit && Number.isFinite(r.json.credit.inrMinor) ? r.json.credit : null };
     },
-    /** a pay link anyone can open (the game's own route; works for 7 days): for the finance team */
-    async payLink(game, eid) {
-      const g = byId[game]; const h = await headersFor(game, eid);
-      if (!g || !h) return { ok: false, error: "no-key" };
-      const r = await call(g.origin + "/api/z/" + eid + "/paylink", { method: "POST", headers: h, body: "{}" });
-      if (!r.ok) return { ok: false, error: r.status === 404 ? "not-on-console" : r.unreachable ? "unreachable" : r.json?.error || "refused" };
+    /** a pay link anyone can open: the console's OWN route /pay/link (0.4.11). It serves "Copy link for finance" and the organizer's own Pay: both end on the console page /pay/<token>, where the secure payment window opens on top of the page.
+     *  The game's own paylink route answers 410 once payments are console-only, so it is never asked. `item` is the game's size (its row's `cap`); `currency` (INR or USD) is added only when the person chose one, otherwise the country decides. */
+    async payLink(game, eid, { item = "", currency = "" } = {}) {
+      if (!byId[game]) return { ok: false, error: "unknown-game" };
+      if (!/^\d{1,6}$/.test(String(item))) return { ok: false, error: "no-size" };
+      const r = await own("/pay/link", { game, eid, item: String(item), ...(currency === "INR" || currency === "USD" ? { currency } : {}) });
+      if (!r.ok) return { ok: false, error: r.status === 401 ? "no-key" : r.unreachable ? "unreachable" : r.json?.error || "refused", message: typeof r.json?.message === "string" ? r.json.message : "" };
       const url = String(r.json?.url || "");
-      if (!url.startsWith(g.origin + "/paylink.html?t=")) return { ok: false, error: "wrong-address" };
-      return { ok: true, url };
+      if (!url.startsWith(consoleOrigin + "/pay/") || !/^[A-Za-z0-9_-]{20,80}$/.test(url.slice((consoleOrigin + "/pay/").length))) return { ok: false, error: "wrong-address" };
+      return { ok: true, url, expiresMs: Number(r.json?.expiresMs) || null };
     },
     /** the Player's screen view address of one game (the game checks the key; the console only frames it) */
     async preview(game, eid) {

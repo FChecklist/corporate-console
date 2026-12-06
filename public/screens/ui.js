@@ -1,6 +1,7 @@
 // Small building blocks shared by every screen in both designs. No inline styles (the page's policy forbids them): colours are set through custom properties.
 import { el } from "../core/dom.js";
-import { OPEN_FAILED, openError } from "../core/errors.js";
+import { OPEN_FAILED, openError, payError } from "../core/errors.js";
+import { savedCurrency } from "../core/currency.js";
 
 export const STATUS_TEXT = { draft: "Draft", waiting_payment: "Waiting for payment", ready: "Ready", playing: "Playing now", finished: "Finished", cancelled: "Cancelled", not_started: "Did not start" };
 export const STATUS_CLASS = { draft: "draft", waiting_payment: "pay", ready: "ready", playing: "live", finished: "done", cancelled: "cancel", not_started: "nostart" };
@@ -48,7 +49,17 @@ const opening = new WeakSet(); // one tap opens the game once: a second tap whil
 export async function openGame(ctx, g, target) {
   if (opening.has(g)) return false;
   opening.add(g);
-  try { return await openGameOnce(ctx, g, target); } finally { opening.delete(g); }
+  try { return target === "pay" ? await payGame(ctx, g) : await openGameOnce(ctx, g, target); } finally { opening.delete(g); }
+}
+/** 0.4.11: Pay never goes to the game (the game only sends the person back to the console, so the two pages sent each other round in a circle, and the game has no payment window of its own).
+ *  The console makes its own payment page for this game (the same page "Copy link for finance" gives) and opens it here: the secure payment window opens on top of that console page. */
+export const PAY_EMAIL_KEY = "cg-pay-email"; // the organizer's own sign-in e-mail, kept for this tab so the payment page can fill it in (never in the address)
+async function payGame(ctx, g) {
+  const r = await ctx.api.payLink(g.game, g.eid, { item: String(g.cap || ""), currency: savedCurrency() || "" });
+  if (!r.ok) { toast(payError(r)); return false; }
+  try { if (ctx.email) sessionStorage.setItem(PAY_EMAIL_KEY, ctx.email); } catch { /* the person types it instead */ }
+  (ctx.go || ((u) => location.assign(u)))(r.url);
+  return true;
 }
 async function openGameOnce(ctx, g, target) {
   const r = await ctx.api.handoff(g.game, { eid: g.eid, target: target || (g.role === "organizer" ? "organizer" : "host") });

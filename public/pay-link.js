@@ -49,6 +49,7 @@ const openFrame = (frame) => {
   $("msg").textContent = "The organizer asked you to pay for this game. The game starts as soon as the payment is done.";
   $("due").textContent = "Amount due: " + money(r.j.due);
   $("mailrow").hidden = false;
+  try { const k = sessionStorage.getItem("cg-pay-email"); if (k) { sessionStorage.removeItem("cg-pay-email"); if (!$("mail").value) $("mail").value = k; } } catch { /* the person types it */ } // 0.4.11: an organizer who pressed Pay in the console arrives with their own sign-in e-mail kept for this tab by the console (never in the address); a finance link opened elsewhere has none
   const go = $("go"); go.hidden = false; let last = null;
   const start = async () => {
     const email = $("mail").value.trim();

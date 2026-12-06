@@ -149,18 +149,18 @@ test("CY3: the pay step preselects the currency on its own address (?currency=US
 });
 
 // ---- 5. version ----
-test("V1: the newest release is 0.4.10, dated 6 Dec 2026, not deployed, with a plain sentence; package.json, CHANGELOG.md and KNOWLEDGE.md agree; the build carries it", () => {
-  const r = releases[0];
+test("V1: 0.4.10 is in the release list (0.4.11 sits above it), dated 6 Dec 2026, not deployed, with a plain sentence; package.json, CHANGELOG.md and KNOWLEDGE.md agree; the build carries it", () => {
+  const r = releases[1];
   expect(r.version).toBe("0.4.10");
   expect(r.releasedAt.slice(0, 10)).toBe("2026-12-06");
   expect(r.note).toContain("Not deployed");
   expect(r.userNote).toMatch(/\byou\b/i);
   expect(/\b(we|our|us)\b/i.test(r.userNote)).toBe(false);
-  expect(releases[1].version).toBe("0.4.9");
-  expect(JSON.parse(read("package.json")).version).toBe("0.4.10");
+  expect(releases[2].version).toBe("0.4.9");
+  expect(JSON.parse(read("package.json")).version).toBe(releases[0].version); // 0.4.11 now sits above it
   const c = read("CHANGELOG.md");
   expect(c.indexOf("## 0.4.10 ")).toBeGreaterThan(-1);
   expect(c.indexOf("## 0.4.10 ")).toBeLessThan(c.indexOf("## 0.4.9 "));
   expect(read("docs/KNOWLEDGE.md")).toContain("## 2n. What 0.4.10 added");
-  expect(JSON.parse(readFileSync(join(liveBuild(), "version.json"), "utf8")).version).toBe("0.4.10");
+  expect(JSON.parse(readFileSync(join(liveBuild(), "version.json"), "utf8")).version).toBe(releases[0].version);
 });

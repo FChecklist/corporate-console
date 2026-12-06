@@ -12,7 +12,7 @@ const read = (p: string) => readFileSync(join(root, p), "utf8");
 const releases = JSON.parse(read("releases.json"));
 
 test("0.4.2 is in the release list (0.4.3 to 0.4.7 sit above it), with a technical note and a plain sentence that holds no internal word; its release time is the one stamped at the deploy (a blank date fails)", () => {
-  const r = releases[8];
+  const r = releases[9];
   expect(r.version).toBe("0.4.2");
   expect(r.releasedAt).toBe("2026-11-29T22:38:18.158Z"); // stamped by tools/deploy/stamp-release.mjs at the deploy (commit 569537e); 30 Nov 2026, 04:08 IST
   expect(r.note.length).toBeGreaterThan(40);
@@ -20,7 +20,7 @@ test("0.4.2 is in the release list (0.4.3 to 0.4.7 sit above it), with a technic
   expect(/audit|commit|rollback|bridge|re-vendor|token|secret|worker|cache|cookie|CORS|api/i.test(r.userNote)).toBe(false);
   expect(/\b(we|our|us)\b/i.test(r.userNote)).toBe(false);
   expect(r.userNote).toMatch(/\byou\b/i);
-  expect(releases[9].version).toBe("0.4.1");
+  expect(releases[10].version).toBe("0.4.1");
 });
 
 test("package.json carries the same version as the newest release", () => {
@@ -55,7 +55,7 @@ test("the failure-notice fallback is the brand mailbox, not a personal address",
 
 test("a build carries 0.4.2 in version.json with the stamped release time, and every page's footer shows the version with the what's-new link", async () => {
   const out = mkdtempSync(join(tmpdir(), "rel42-"));
-  build({ env: "live", out, version: releases[8].version, commit: "0123456789ab", releasedAt: releases[8].releasedAt });
+  build({ env: "live", out, version: releases[9].version, commit: "0123456789ab", releasedAt: releases[9].releasedAt });
   const v = JSON.parse(readFileSync(join(out, "version.json"), "utf8"));
   expect([v.version, v.consoleVersion, v.product, v.releasedAt, v.releasedAtIST]).toEqual(["0.4.2", "0.4.2", "corporate-console", "2026-11-29T22:38:18.158Z", "30 Nov 2026, 04:08 IST"]);
   expect(v.changes[8]).toMatchObject({ version: "0.4.2" });

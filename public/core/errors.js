@@ -10,3 +10,6 @@ export const OPEN_FAILED = "The system could not open that game just now. Please
 export const wrongAddress = (name) => `${name} could not be opened from this copy of the console. Please reload this page and press Start again. If it still does not open, write to ${HELP_EMAIL}.`;
 /** what to tell the person when a hand-over did not work: each cause has its own plain sentence */
 export const openError = (r, name) => (r && r.error === "no-key" ? "Please sign in again." : r && r.error === "unreachable" ? `${name} is slow, try again.` : r && (r.error === "not_found" || r.error === "not-on-console") ? notOpenYet(name) : r && r.error === "wrong-address" ? wrongAddress(name) : OPEN_FAILED);
+/** 0.4.11: what to tell the person when Pay could not open the payment. The console's own sentence (it already says what to do) wins; otherwise one calm line. */
+export const PAY_FAILED = "The system could not open the payment just now. Nothing was taken from you. Please try again in a minute.";
+export const payError = (r) => (r && r.error === "no-key" ? SIGNED_OUT : r && typeof r.message === "string" && r.message.trim() ? r.message : PAY_FAILED);
