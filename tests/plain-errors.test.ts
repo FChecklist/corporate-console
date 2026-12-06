@@ -80,9 +80,9 @@ test("sign-in: every way it can fail tells the person what to do next (empty box
   }
   const ok = async () => ({ ok: true, json: {} });
   const r1 = await run(ok, ok, "demo1@demo-test.invalid"); expect(r1.msg.trim()).toBe(""); expect(r1.sent).toMatch(/is on its way to demo1@demo-test.invalid/); // 0.4.4: no agree box, so a good address goes straight through
-  const r2 = await run(ok, ok, "nonsense"); expect(r2.msg).toMatch(/work e-mail address.*press Get your code/i);
+  const r2 = await run(ok, ok, "nonsense"); expect(r2.msg).toMatch(/your email address.*press Get your code/i);
   const r3 = await run(async () => ({ ok: false, json: {} }), ok, "demo1@demo-test.invalid"); expect(r3.msg).toMatch(/press Get your code again.*write to hello@corporatetambola\.com/i);
-  const r4 = await run(async () => ({ ok: true, json: { testAddress: true } }), ok, "demo1@demo-test.invalid"); expect(r4.msg).toMatch(/type your own work e-mail address and press Get your code/i);
+  const r4 = await run(async () => ({ ok: true, json: { testAddress: true } }), ok, "demo1@demo-test.invalid"); expect(r4.msg).toMatch(/type your own email address and press Get your code/i);
   const r5 = await run(ok, async () => ({ ok: false, json: {} }), "demo1@demo-test.invalid", "000000"); expect(r5.msg).toMatch(/newest e-mail.*6 digits again.*Send a new code/i);
   const r6 = await run(async () => ({ ok: false, json: { error: "mail_slow" } }), ok, "demo1@demo-test.invalid"); expect(r6.sent).toMatch(/may still arrive.*type its code here.*wait a minute/i);
   expect(r6.o.querySelector("#si-code")).toBeTruthy(); // the code box is open: the person is never left without a way to go on

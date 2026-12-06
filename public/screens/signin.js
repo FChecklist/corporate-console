@@ -16,14 +16,14 @@ export function renderSignIn(outlet, ctx) {
   const waitMs = ctx.resendAfterMs ?? RESEND_AFTER_MS;
   const msg = el("p", { class: "signmsg", role: "status", "aria-live": "polite" });
   const say = (text, bad) => { msg.textContent = text; msg.classList.toggle("bad", !!bad); };
-  const email = el("input", { id: "si-email", type: "email", autocomplete: "email", inputmode: "email", required: true, placeholder: "you@yourcompany.com", "aria-label": "Your work e-mail" });
+  const email = el("input", { id: "si-email", type: "email", autocomplete: "email", inputmode: "email", required: true, placeholder: "email", "aria-label": "Your email" });
   const kept = readOptional("cg-email"); if (kept && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(kept)) email.value = kept; // only after you allowed "remember your e-mail" in the cookie banner
-  const emailF = describeField(email, "For example: you@yourcompany.com");
+  const emailF = describeField(email, "For example: name@company.com");
   const terms = ctx.termsUrl || "#";
   const sendBtn = button("Get your code", { main: true });
   sendBtn.type = "submit";
   const form = el("form", { class: "zform", novalidate: true },
-    el("div", { class: "field" }, el("label", { for: "si-email", text: "Your work e-mail" }), email, emailF.hint, emailF.err),
+    el("div", { class: "field" }, el("label", { for: "si-email", text: "Your email" }), email, emailF.hint, emailF.err),
     el("p", { class: "hintline", id: "si-note", text: "One code is sent to this address. No password." }),
     sendBtn,
     el("p", { class: "hintline", id: "si-terms" }, "Read the ", el("a", { href: terms, target: "_blank", rel: "noopener" }, "Terms and Conditions"), ", ", el("a", { href: terms + "#privacy", target: "_blank", rel: "noopener" }, "Privacy and Data"), " and ", el("a", { href: terms + "#game-rules", target: "_blank", rel: "noopener" }, "Game rules"), "."));
@@ -55,7 +55,7 @@ export function renderSignIn(outlet, ctx) {
 
   async function send(again) {
     emailF.clear(); say("");
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.value.trim())) return emailF.show("Please type your work e-mail address, for example you@yourcompany.com, then press Get your code.");
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.value.trim())) return emailF.show("Please type your email address, then press Get your code.");
     sendBtn.disabled = true; resendBtn.disabled = true; say("Sending…"); // locked while it works: a second tap would make the first code useless
     const r = await api.auth.request(email.value.trim(), true);
     sendBtn.disabled = false;
@@ -65,7 +65,7 @@ export function renderSignIn(outlet, ctx) {
       lockResend(); return;
     }
     if (!r.ok) { resendBtn.disabled = false; return say(r.json?.message || "The system could not send the code. Please press Get your code again. If it keeps failing, write to " + HELP_EMAIL + ".", true); }
-    if (r.json?.testAddress) { resendBtn.disabled = false; return say("This looks like a test address, so no e-mail can be sent to it. Please type your own work e-mail address and press Get your code.", true); } // a code that can never arrive must not be waited for
+    if (r.json?.testAddress) { resendBtn.disabled = false; return say("This looks like a test address, so no e-mail can be sent to it. Please type your own email address and press Get your code.", true); } // a code that can never arrive must not be waited for
     say(""); form.classList.add("hide"); codeForm.classList.remove("hide"); codeBox.focus();
     outlet.querySelector("#si-sent").textContent = `${again ? "A new code" : "A code"} is on its way to ${normEmail(email.value)}. It works for ${r.json?.codeMinutes || 30} minutes (until ${clock(r.json?.expiresMs || Date.now() + 30 * 60_000)}).`;
     lockResend();
@@ -85,5 +85,5 @@ export function renderSignIn(outlet, ctx) {
   });
 
   clear(outlet);
-  outlet.append(el("div", { class: "wrap" }, el("div", { class: "page signin" }, el("h1", { text: "Sign in" }), el("p", { class: "lead", text: "Use your work e-mail. The system sends you a code. There is no password to remember." }), el("p", { id: "si-sent", class: "hintline", role: "status" }), msg, form, codeForm)));
+  outlet.append(el("div", { class: "wrap" }, el("div", { class: "page signin" }, el("h1", { text: "Sign in" }), el("p", { class: "lead", text: "Use your email. The system sends you a code. There is no password to remember." }), el("p", { id: "si-sent", class: "hintline", role: "status" }), msg, form, codeForm)));
 }

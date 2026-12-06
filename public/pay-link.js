@@ -55,7 +55,7 @@ const openFrame = (frame) => {
   const start = async () => {
     const email = $("mail").value.trim();
     const bad = $("mail-err"); bad.classList.add("hide"); bad.textContent = ""; $("mail").removeAttribute("aria-invalid");
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { bad.textContent = "Please type your e-mail address, for example you@yourcompany.com. The system uses it to match your payment to the right game."; bad.classList.remove("hide"); $("mail").setAttribute("aria-invalid", "true"); $("mail").focus(); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { bad.textContent = "Please type your email address. The system uses it to match your payment to the right game."; bad.classList.remove("hide"); $("mail").setAttribute("aria-invalid", "true"); $("mail").focus(); return; }
     if (go.disabled) return; // one press starts one payment
     go.disabled = true;
     const s = await call("POST", "/pay/link/start", { t, email });

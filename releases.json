@@ -1,5 +1,11 @@
 [
  {
+  "version": "0.4.15",
+  "releasedAt": "2026-12-06T16:16:47.000Z",
+  "note": "console 0.4.15 (copy only, owner order 6 Dec 2026): sign-in wording says 'email' instead of 'work e-mail', and the sign-in and payment-page email boxes show the placeholder 'email' instead of 'you@yourcompany.com' (the example line under them now reads name@company.com). Files: public/screens/signin.js, public/index.html, public/pay-link.html, public/pay-link.js, seo.mjs. No behaviour, validation, money or other wording changed. Offline worker cache console-shell-v7. Not deployed.",
+  "userNote": "The sign-in page now simply says email, and the email box shows the word email."
+ },
+ {
   "version": "0.4.14",
   "releasedAt": "2026-12-06T12:40:41.591Z",
   "note": "console 0.4.14 (hotfix on 0.4.13, UAT money oddities F1 wording, F2, F3; owner order 6 Dec 2026): (a) the payment link page says Paid, already paid for, ONLY when the console's answer has paid true; a link Moneypenny calls nothing_due (covered but not paid, e.g. a credit in the other currency) now says that nothing is due yet and the organizer should press Pay in the console, never already paid (public/pay-link.js). (b) Billing shows a Moneypenny credit held in US$ as US$ only (for example US$ 43), never converted to rupees; a rupee credit shows rupees; the console reads Moneypenny's per-currency balance (by_currency) in functions/_lib/cancel-credit.ts creditView and the sentence says credit is valid for 365 days only in the currency it was paid in. (c) A paid game whose own books hold amount 0 (paid with Moneypenny Credits through the console) says Paid with Moneypenny Credits instead of 0, and the CSV leaves Amount empty with Currency Credits. Display only: no new money logic, no price, fx, refund or payment-chain change. Offline worker cache console-shell-v6. Not deployed.",

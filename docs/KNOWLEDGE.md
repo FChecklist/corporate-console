@@ -73,6 +73,10 @@ Players and organizers reach the suite like this: home.corporatetambola.com (log
 - The console server refuses a new game without a valid game id: `POST /auth/begin` (`functions/_lib/auth-core.ts`), asked first by `api.startNew`. Plain link `console.../#/create` has nothing preselected. Later: the four websites' start buttons will point at this page (not built).
 - Billing shows a returned Moneypenny credit in rupees with the US$ worth beside it (`creditShown`; the server sends no currency word on a credit, so none is claimed); `sw.js` cache `console-shell-v4`. Tests: `tests/release-0-4-12.test.ts`, mutations `tools/mutations/c0412-*.json`.
 
+## 2s. What 0.4.15 changed (6 Dec 2026, copy only, not live yet)
+- Sign-in and payment-page wording: email, never work e-mail; placeholder is just email (the example line reads name@company.com).
+- Tests: `tests/release-0-4-15.test.ts`.
+
 ## 2r. What 0.4.14 changed (6 Dec 2026, hotfix on 0.4.13, not live yet)
 - **Pay link page**: `covered` alone no longer means paid; "already paid" only when `paid === true` (Moneypenny `nothing_due` gives `covered:true, paid:false`).
 - **Billing credit**: `creditView` adds `byCurrency` (Moneypenny `/v1/balance` `by_currency`); a US$ lot prints as US$ only, never converted to rupees.

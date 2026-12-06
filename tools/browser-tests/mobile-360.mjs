@@ -92,7 +92,7 @@ try {
     ok("sign-in: example and error line are there for each field", await page.evaluate(() => ["si-email", "si-consent"].every((id) => document.getElementById(id + "-hint")?.textContent.length > 10 && document.getElementById(id + "-err")?.getAttribute("role") === "alert")));
     await page.click("button[type=submit]"); await page.waitForTimeout(200);
     const err = await page.evaluate(() => document.getElementById("si-email-err").textContent);
-    ok("sign-in: pressing the button with an empty box says what to fix right under the field", /type your work e-mail address, for example/.test(err), err);
+    ok("sign-in: pressing the button with an empty box says what to fix right under the field", /type your email address, then press Get your code/.test(err), err);
     ok("sign-in: no sideways scroll", await noSideways(page));
     await page.screenshot({ path: join(out, "20-signin-error.png"), fullPage: true });
     await ctx.close();
