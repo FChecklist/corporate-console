@@ -35,7 +35,7 @@ export async function renderCreate(outlet, ctx, opts = {}) {
   const live = games.filter((g) => !g.hidden && (g.status || (g.ready ? "live" : "planned")) === "live");
   const cards = el("div", { class: "gamepick-cards" });
   const legend = el("legend", { id: "gamepick-legend", class: "gamepick-legend", text: "Step 1: Choose your game" });
-  const group = el("fieldset", { class: "gamepick", role: "radiogroup", "aria-required": "true", "aria-labelledby": "gamepick-legend", "aria-describedby": "gamepick-note", tabindex: "-1" }, legend, el("p", { id: "gamepick-note", class: "hintline", text: "Tick one game. You must choose one to go on." }), cards);
+  const group = el("fieldset", { class: "gamepick", role: "radiogroup", "aria-required": "true", "aria-labelledby": "gamepick-legend", "aria-describedby": "gamepick-note", tabindex: "-1" }, legend, el("p", { id: "gamepick-note", class: "hintline", text: "Tick one game to go on." }), cards);
   const err = el("p", { class: "gamepick-error", id: "gamepick-error", role: "alert", hidden: true });
   const detail = el("div", { class: "gamepick-detail", "aria-live": "polite", dataset: { detail: "" } });
   const cont = el("button", { type: "submit", class: "btn main", disabled: true, "aria-label": "Continue with the game you chose", dataset: { continue: "" } }, "Continue");
