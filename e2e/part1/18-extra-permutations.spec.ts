@@ -48,7 +48,7 @@ scenario(20, "mobile", "Close my account on a phone-size window: asked first, th
 
 scenario(18, "mobile", "sign-in mail wording and the code box fit a phone-size window", async () => {
   await withOrg({ device: "mobile" }, async (o) => {
-    await o.page.goto(o.w.origin + "/"); await o.page.fill("#si-email", o.email); await o.page.check("#si-consent"); await o.page.click("button:has-text('Get your code')"); await o.page.waitForSelector("#si-code");
+    await o.page.goto(o.w.origin + "/"); await o.page.fill("#si-email", o.email); await o.page.click("button:has-text('Get your code')"); await o.page.waitForSelector("#si-code");
     expect(await o.page.locator("body").evaluate((b) => b.scrollWidth <= window.innerWidth + 1)).toBe(true);
     expect((await o.stack.mail()).recorded.filter((m) => m.to === o.email)[0].text).toContain("30 minutes");
   });

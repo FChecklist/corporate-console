@@ -166,7 +166,7 @@ export async function organizer(o: { device?: Device; email?: string; storageSta
       const pg = oo.page || page;
       await pg.goto(w.origin + "/");
       await pg.fill("#si-email", email);
-      await pg.check("#si-consent");
+     
       await pg.click("button:has-text('Get your code')");
       await pg.waitForSelector("#si-code");
       await pg.fill("#si-code", await self.codeFromMail());

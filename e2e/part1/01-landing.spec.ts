@@ -2,7 +2,7 @@
 import { expect } from "bun:test";
 import { scenario, blocked, withOrg, noSideways, HOME_URL, LIVE } from "./lib/harness";
 
-const PHRASES = ["personal details are deleted after the game", "DPDP Act", "GDPR", "US privacy law"];
+const PHRASES = ["details are deleted within 24 hours of the game", "DPDP Act", "GDPR", "US privacy law"];
 
 for (const device of ["desktop", "mobile"] as const) {
   scenario(1, device === "desktop" ? "new+desktop" : "new+mobile", "a first-time visitor sees only the sign-in screen, the privacy promises, and no game data", async () => {

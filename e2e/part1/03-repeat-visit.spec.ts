@@ -158,7 +158,7 @@ scenario(4, "returning+desktop", "'Sign out on every device' ends a second brows
 
 scenario(4, "returning+desktop", "one-tap link works once only; the second use says it has run out", async () => {
   await withOrg({}, async (o) => {
-    await o.page.goto(o.w.origin + "/"); await o.page.fill("#si-email", o.email); await o.page.check("#si-consent"); await o.page.click("button:has-text('Get your code')"); await o.page.waitForSelector("#si-code");
+    await o.page.goto(o.w.origin + "/"); await o.page.fill("#si-email", o.email); await o.page.click("button:has-text('Get your code')"); await o.page.waitForSelector("#si-code");
     const link = (await o.stack.mail()).recorded.find((m) => m.to === o.email)!.text.match(/https?:\/\/\S+signin\.html\?t=[0-9a-f]{48}/)![0];
     const o2 = await organizer({ email: o.email, fresh: false });
     try {
@@ -171,7 +171,7 @@ scenario(4, "returning+desktop", "one-tap link works once only; the second use s
 scenario(4, "expired", "a one-tap link older than 30 minutes is refused", async () => {
   await withOrg({}, async (o) => {
     try {
-      await o.page.goto(o.w.origin + "/"); await o.page.fill("#si-email", o.email); await o.page.check("#si-consent"); await o.page.click("button:has-text('Get your code')"); await o.page.waitForSelector("#si-code");
+      await o.page.goto(o.w.origin + "/"); await o.page.fill("#si-email", o.email); await o.page.click("button:has-text('Get your code')"); await o.page.waitForSelector("#si-code");
       const link = (await o.stack.mail()).recorded.find((m) => m.to === o.email)!.text.match(/https?:\/\/\S+signin\.html\?t=[0-9a-f]{48}/)![0];
       await o.stack.advance(31 * 60_000);
       await o.page.goto(link); await o.page.click("#go");
