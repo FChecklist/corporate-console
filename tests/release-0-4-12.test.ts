@@ -159,8 +159,7 @@ test("B1: a returned Moneypenny credit (the shape the real server sends: credits
   const o = fresh(); await renderBilling(o, { api, names, colors: {}, games, email: "demo7@demo-test.invalid", go: () => {} });
   expect(o.querySelector("#bill-mnp-credit .amt").textContent).toBe("₹3,499 (US$ 51)");
   expect(o.querySelector("#bill-credit-words").textContent).toContain(CREDIT_CURRENCY);
-  expect(CREDIT_CURRENCY).toBe("The amount is shown in rupees and in US$.");
-  expect(CREDIT_CURRENCY).not.toMatch(/same currency/);
+  expect(CREDIT_CURRENCY).toMatch(/365 days, only in the currency it was paid in/); // 0.4.14 made the sentence name the rule (the 0.4.12 text said only that the amount is shown in rupees and in US$)
   expect(o.textContent).not.toMatch(/USD/); // the person reads US$, never USD
 });
 
@@ -175,10 +174,10 @@ test("G1: a game that did not start (not_started) is NOT grouped as Completed: i
 });
 
 test("V1: version 0.4.12 is the newest release (clubbed with 0.4.11), dated 6 Dec 2026 after 0.4.11's stamp and already past, with a plain sentence; package.json, CHANGELOG, KNOWLEDGE and the offline worker cache agree", () => {
-  const r = releases[1]; // 0.4.13 now sits above it (hotfix)
+  const r = releases[2]; // 0.4.13 now sits above it (hotfix)
   expect(r.version).toBe("0.4.12");
-  expect(releases[2].version).toBe("0.4.11");
-  expect(Date.parse(r.releasedAt)).toBeGreaterThan(Date.parse(releases[2].releasedAt));
+  expect(releases[3].version).toBe("0.4.11");
+  expect(Date.parse(r.releasedAt)).toBeGreaterThan(Date.parse(releases[3].releasedAt));
   expect(r.releasedAt.slice(0, 10)).toBe("2026-12-06");
   expect(Date.parse(r.releasedAt)).toBeLessThan(Date.now());
   expect(r.note).toContain("Not deployed");
@@ -190,7 +189,7 @@ test("V1: version 0.4.12 is the newest release (clubbed with 0.4.11), dated 6 De
   expect(c.indexOf("## 0.4.12 ")).toBeLessThan(c.indexOf("## 0.4.11 ")); // both entries kept, 0.4.12 on top
   expect(c.indexOf("## 0.4.11 ")).toBeLessThan(c.indexOf("## 0.4.10 "));
   expect(read("docs/KNOWLEDGE.md")).toContain("## 2p. What 0.4.12 added");
-  expect(read("public/sw.js")).toContain('const CACHE = "console-shell-v5"');
+  expect(read("public/sw.js")).toContain('const CACHE = "console-shell-v6"');
   expect(read("public/sw.js")).not.toMatch(/v2 of the cache name/); // the stale comment is gone
 });
 

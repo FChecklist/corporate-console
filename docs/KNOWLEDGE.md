@@ -73,6 +73,12 @@ Players and organizers reach the suite like this: home.corporatetambola.com (log
 - The console server refuses a new game without a valid game id: `POST /auth/begin` (`functions/_lib/auth-core.ts`), asked first by `api.startNew`. Plain link `console.../#/create` has nothing preselected. Later: the four websites' start buttons will point at this page (not built).
 - Billing shows a returned Moneypenny credit in rupees with the US$ worth beside it (`creditShown`; the server sends no currency word on a credit, so none is claimed); `sw.js` cache `console-shell-v4`. Tests: `tests/release-0-4-12.test.ts`, mutations `tools/mutations/c0412-*.json`.
 
+## 2r. What 0.4.14 changed (6 Dec 2026, hotfix on 0.4.13, not live yet)
+- **Pay link page**: `covered` alone no longer means paid; "already paid" only when `paid === true` (Moneypenny `nothing_due` gives `covered:true, paid:false`).
+- **Billing credit**: `creditView` adds `byCurrency` (Moneypenny `/v1/balance` `by_currency`); a US$ lot prints as US$ only, never converted to rupees.
+- **Paid list**: amount 0 prints "Paid with Moneypenny Credits"; CSV Amount empty, Currency "Credits".
+- Tests: `tests/release-0-4-14.test.ts`; mutations `tools/mutations/c0414-*.json`.
+
 ## 2q. What 0.4.13 changed (6 Dec 2026, hotfix for 0.4.12, not live yet)
 - **My games no longer prints "nullnullnull"** for an organizer who has only completed games (replica test R12). `public/screens/mygames.js` `draw()` passed `next ? ... : null` and `section(...)` (null when empty) straight to DOM `append()`, which writes the text "null" for each; the list is now `.filter(Boolean)`ed. `el()` (`public/core/dom.js`) already skips null/undefined/false, so only raw `append`/`prepend`/`replaceChildren` calls matter; every other one in `public/screens`, `public/core` and the top-level scripts was read and is safe. Rule for new code: never hand a possibly-missing value to a raw `append()`; build the list and filter it.
 - Tests: `tests/release-0-4-13.test.ts` (guard: My games, Home and Billing for five shapes, none may show null/undefined/NaN). Mutations `tools/mutations/c0413-*.json`. `sw.js` cache `console-shell-v5`. Older release tests moved their `releases.json` indexes up by one (the usual shift).

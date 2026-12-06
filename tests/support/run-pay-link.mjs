@@ -13,9 +13,9 @@ const dir = mkdtempSync(join(tmpdir(), "paylink-")); const file = join(dir, "pay
 const w = new Window({ url: "https://console.test/pay/" + "T".repeat(40) });
 w.document.body.innerHTML = `<h1 id="title"></h1><p id="msg"></p><p id="due"></p><p id="mailrow" hidden><input id="mail" type="email"><span id="mail-err" class="hide"></span></p><button id="go" hidden></button><button id="retry" hidden></button>`;
 if (kept) w.sessionStorage.setItem("cg-pay-email", kept);
-Object.assign(globalThis, { window: w, document: w.document, location: w.location, sessionStorage: w.sessionStorage, fetch: async () => new Response(JSON.stringify({ ok: true, covered: false, gameName: "WAIT party", due: { currency: "INR", amountMinor: 349900 } }), { status: 200 }) });
+Object.assign(globalThis, { window: w, document: w.document, location: w.location, sessionStorage: w.sessionStorage, fetch: async () => new Response(JSON.stringify(process.argv[3] ? JSON.parse(process.argv[3]) : { ok: true, covered: false, gameName: "WAIT party", due: { currency: "INR", amountMinor: 349900 } }), { status: 200 }) }); // argv[3]: the info answer to serve (0.4.14 tests pass the real server's covered shapes)
 await import(pathToFileURL(file).href);
 const $ = (id) => w.document.getElementById(id);
-for (let i = 0; i < 100 && $("mailrow").hidden; i++) await new Promise((r) => setTimeout(r, 20));
-console.log(JSON.stringify({ shown: !$("mailrow").hidden, mail: $("mail").value, left: w.sessionStorage.getItem("cg-pay-email"), title: $("title").textContent, due: $("due").textContent }));
+for (let i = 0; i < 100 && $("mailrow").hidden && $("title").textContent === ""; i++) await new Promise((r) => setTimeout(r, 20));
+console.log(JSON.stringify({ shown: !$("mailrow").hidden, mail: $("mail").value, left: w.sessionStorage.getItem("cg-pay-email"), title: $("title").textContent, due: $("due").textContent, msg: $("msg").textContent, goShown: !$("go").hidden }));
 process.exit(0);

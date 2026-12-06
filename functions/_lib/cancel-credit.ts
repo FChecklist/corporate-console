@@ -255,13 +255,15 @@ export async function payFaults(env: Env) {
 export async function creditView(env: Env, mnp: Mnp, emailHash: string, email: string) {
   const back = (await tables(env).prepare("SELECT game, eid, credits, returned_ms, expires_ms FROM pay_refund WHERE email_hash=? AND state='returned' ORDER BY returned_ms DESC LIMIT 50").bind(emailHash).all<any>()).results
     .map((r) => ({ game: String(r.game), eid: String(r.eid), credits: r.credits == null ? null : Number(r.credits), returnedMs: Number(r.returned_ms), validUntilMs: r.expires_ms == null ? null : Number(r.expires_ms) }));
-  let credit: { credits: number; usd: string; inrMinor: number } | null = null;
+  let credit: { credits: number; usd: string; inrMinor: number; byCurrency?: Record<string, number> } | null = null;
   try {
     const b = await mnp.get(`/v1/balance?email=${encodeURIComponent(email)}`);
     const n = Number(b.body?.balance);
     if (b.status === 200 && Number.isSafeInteger(n) && n > 0) {
       const q = await mnp.get(`/v1/quote?credits=${n}`);
-      if (q.status === 200) credit = { credits: n, usd: String(q.body.usd), inrMinor: Number(q.body.inr_minor) }; // no date here: the account's soonest date is not the date of a returned credit (audit 047-B M2)
+      const bc = b.body?.by_currency; // 0.4.14: credits per currency as Moneypenny holds them (INR, USD, none), so the screen can print a US$ credit as US$ only
+      const byCurrency = bc && typeof bc === "object" ? Object.fromEntries(Object.entries(bc).filter(([k, v]) => /^(INR|USD|none)$/.test(k) && Number.isSafeInteger(v) && (v as number) > 0).map(([k, v]) => [k, Number(v)])) : null;
+      if (q.status === 200) credit = { credits: n, usd: String(q.body.usd), inrMinor: Number(q.body.inr_minor), ...(byCurrency && Object.keys(byCurrency).length ? { byCurrency } : {}) }; // no date here: the account's soonest date is not the date of a returned credit (audit 047-B M2)
     }
   } catch { /* Moneypenny did not answer: the list still shows, the amount next time */ }
   return { returned: back, credit, words: CANCEL_CREDIT_WORDS };
