@@ -18,7 +18,7 @@ export const TRAINING_BOTS = ["GPTBot", "ClaudeBot", "anthropic-ai", "Google-Ext
 /** the pages of the console and how each one speaks to search. `path` is what a visitor types after the address. */
 export function pageList(cfg) {
   return {
-    home: { path: "/", file: "index.html", index: true, title: "Corporate Games console: set up and run your team game", description: "Sign in with your work e-mail to set up, share, pay for and run a company game. " + searchNamesText(cfg) + ". No password." },
+    home: { path: "/", file: "index.html", index: true, title: "Corporate Games console: set up and run your team game", description: "Sign in with your email to set up, share, pay for and run a company game. " + searchNamesText(cfg) + ". No password." },
     games: { path: "/games/", file: "games/index.html", index: true, title: "Games for your team: " + searchNamesText(cfg), description: "Pick a game for your team, create it in a few minutes and share one link. A game can be played with only an employee ID or an e-mail." },
     changes: { path: "/changes", file: "changes.html", index: true, title: "What's new in the Corporate Games console", description: "The latest changes to the Corporate Games console, in plain words: what is new for organizers and hosts, newest first." },
     signin: { path: "/signin.html", file: "signin.html", index: false, title: "Finish signing in: Corporate Games console", description: "Press one button to finish signing in to the Corporate Games console." },
@@ -89,7 +89,7 @@ export function llmsTxt(cfg, env, liveGames) {
   const games = liveGames.map((g) => `- [${g.name}](${g[env]}/)`).join("\n");
   return `# ${SITE_NAME}
 
-> The organizer's console for Corporate Games. Organizers and hosts sign in with a work e-mail (no password) to set up, share, pay for and run company games, with one sign-in for all of them.
+> The organizer's console for Corporate Games. Organizers and hosts sign in with an email (no password) to set up, share, pay for and run company games, with one sign-in for all of them.
 
 ${PRIVACY_LINE} A game can be played with only an employee ID or an e-mail. Players do not sign in to this console: they open the link the organizer shares.
 

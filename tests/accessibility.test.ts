@@ -118,7 +118,7 @@ test("the sign-in screen: each field has its label, an example, an error line th
   const [f1] = o.querySelectorAll("form");
   f1.dispatchEvent(new w.Event("submit", { cancelable: true }));
   expect(o.querySelector("#si-email").getAttribute("aria-invalid")).toBe("true");
-  expect(o.querySelector("#si-email-err").textContent).toMatch(/type your work e-mail address, for example/i);
+  expect(o.querySelector("#si-email-err").textContent).toMatch(/type your email address, then press Get your code/i);
   expect(o.querySelector("#si-email-err").classList.contains("hide")).toBe(false);
   o.querySelector("#si-email").value = "demo1@demo-test.invalid"; o.querySelector("#si-email").dispatchEvent(new w.Event("input", { bubbles: true }));
   expect(o.querySelector("#si-email").getAttribute("aria-invalid")).toBeNull(); // typing clears the complaint

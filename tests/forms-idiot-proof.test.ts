@@ -120,7 +120,7 @@ test("My games: two quick taps on Decline open ONE Yes / No question, and nothin
 
 test("the payee page and the owner page: example under the field, error under the field, one press at a time", () => {
   const pay = read("public/pay-link.html"), payJs = read("public/pay-link.js");
-  expect(pay).toMatch(/id="mail-hint"[^>]*>For example: you@yourcompany\.com/);
+  expect(pay).toMatch(/id="mail-hint"[^>]*>For example: name@company.com/);
   expect(pay).toMatch(/id="mail-err"[^>]*role="alert"/);
   expect(payJs).toMatch(/\$\("mail-err"\)/);
   expect(payJs).toMatch(/setAttribute\("aria-invalid", "true"\)/);
