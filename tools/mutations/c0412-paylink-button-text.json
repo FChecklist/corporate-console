@@ -1,0 +1,1 @@
+{"id": "c0412-paylink-button-text", "repo": ".", "file": "public/screens/billing.js", "find": "button(\"Copy Payment Link\"", "replace": "button(\"Copy link for finance\"", "test": "tests/release-0-4-12.test.ts", "note": "the Billing button has the old words"}

@@ -1,7 +1,7 @@
 // FALSIFIED BY: c0411-pay-goes-to-game, c0411-paylink-asks-game, c0411-paylink-no-currency, c0411-pay-error-silent, c0411-pay-email-not-filled, c0411-currency-not-saved, c0411-sw-cache-old
 // Release 0.4.11 (6 Dec 2026, live bug on a real phone, Housie 1.17.8 + console 0.4.10): Pay in Billing sent the organizer to the game, the game's unpaid-game screen sent the organizer
 // back to the console ("The Organizer pays in the console" + Open my console), and the payment window never opened. All three games ignore the &to=pay word of the hand-over
-// and none has a payment window of its own, so Pay now stays in the console: it makes the console's own payment page (POST /pay/link, the page "Copy link for finance" gives)
+// and none has a payment window of its own, so Pay now stays in the console: it makes the console's own payment page (POST /pay/link, the page "Copy Payment Link" gives)
 // and opens it in the same tab. Each test below fails on the old behaviour (the mutations in tools/mutations/c0411-*.json put it back).
 import { test, expect, setDefaultTimeout } from "bun:test";
 import { Window } from "happy-dom";
@@ -108,7 +108,7 @@ test("PAY5: Billing's INR / US$ switch is kept for the session and the chosen cu
   byText(o, "button", "Pay").click(); await until(() => gone.length === 1);
   expect(calls.payLink[0][2]).toEqual({ item: "250", currency: "USD" });
   inr.click(); expect(savedCurrency()).toBe("INR");
-  byText(o, "button", "Copy link for finance").click(); await until(() => calls.payLink.length === 2);
+  byText(o, "button", "Copy Payment Link").click(); await until(() => calls.payLink.length === 2);
   expect(calls.payLink[1][2]).toEqual({ item: "250", currency: "INR" });
 });
 

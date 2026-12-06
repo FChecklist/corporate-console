@@ -1,4 +1,4 @@
-// FALSIFIED BY: c0412-preselected-radio, c0412-continue-enabled, c0412-server-accepts-empty, c0412-picker-below-steps, c0412-forced-continue-silent, c0412-forced-continue-no-focus, c0412-no-aria-required, c0412-order-swapped, c0412-card-no-image, c0412-client-accepts-empty, c0412-forced-continue-goes-on, c0412-pay-double-tap, c0412-credit-always-inr, c0412-credit-sentence-missing, c0412-sw-cache-old, c0412-mygames-filters-old, c0412-mygames-next-not-first, c0412-mygames-no-control-room, c0412-mygames-completed-expanded, c0412-mygames-no-details, c0412-mygames-create-button-missing, c0412-mygames-id-outside-details, c0412-nav-create-old, c0412-home-no-next-card, c0412-home-todo-unlimited, c0412-home-no-create-button, c0412-home-next-no-pay, c0412-billing-paid-expanded, c0412-billing-status-word, c0412-billing-no-details
+// FALSIFIED BY: c0412-preselected-radio, c0412-continue-enabled, c0412-server-accepts-empty, c0412-picker-below-steps, c0412-forced-continue-silent, c0412-forced-continue-no-focus, c0412-no-aria-required, c0412-order-swapped, c0412-card-no-image, c0412-client-accepts-empty, c0412-forced-continue-goes-on, c0412-pay-double-tap, c0412-credit-always-inr, c0412-credit-sentence-missing, c0412-sw-cache-old, c0412-mygames-filters-old, c0412-mygames-next-not-first, c0412-mygames-no-control-room, c0412-mygames-completed-expanded, c0412-mygames-no-details, c0412-mygames-create-button-missing, c0412-mygames-id-outside-details, c0412-nav-create-old, c0412-home-no-next-card, c0412-home-todo-unlimited, c0412-home-no-create-button, c0412-home-next-no-pay, c0412-billing-paid-expanded, c0412-billing-status-word, c0412-billing-no-details, c0412-paylink-button-text, c0412-paylink-missing-billing, c0412-paylink-missing-card, c0412-paylink-missing-mygames, c0412-paylink-missing-home-row, c0412-paylink-not-paylink, c0412-paylink-no-currency, c0412-paylink-double-tap, c0412-paylink-no-fallback
 // Release 0.4.12 (6 Dec 2026, clubbed with 0.4.11 as one deploy): the Create page starts with Step 1, Choose your game, as radio cards (logo + name + radio) for Corporate Housie (Tambola),
 // Corporate Bingo, Corporate Lucky Draw; nothing ticked on load; Continue off until a game is chosen; a forced continue says so kindly and focuses the group; the console's server refuses a new game
 // without a valid game id. Also: a second tap on Pay makes one payment link; a Moneypenny credit shows in its own currency. Each test fails on the old behaviour (tools/mutations/c0412-*.json put it back).
@@ -275,7 +275,7 @@ test("H1: Home shows Your next game first (the live game, else the nearest upcom
   expect(o.querySelector(".nextcard").dataset.eid).toBe("LIVE001");
   expect([...o.querySelector(".nextcard").querySelectorAll("button")].map((b: any) => b.textContent)).toEqual(["Open control room"]);
   const o2 = fresh(); await renderHome(o2, myCtx([grow("WAIT002", { status: "waiting_payment", nextAction: "pay", payment: { state: "waiting" }, startMs: Date.now() + 5 * H })]));
-  expect([...o2.querySelector(".nextcard").querySelectorAll("button")].map((b: any) => b.textContent)).toEqual(["Open control room", "Pay"]);
+  expect([...o2.querySelector(".nextcard").querySelectorAll("button")].map((b: any) => b.textContent)).toEqual(["Open control room", "Pay", "copy payment link"]);
   expect(o2.querySelector(".nextcard .statusword").textContent).toBe("Payment waiting");
   expect(o2.querySelector(".nextcard .startsin").textContent).toBe("Starts in 5 hours");
 });
@@ -301,13 +301,70 @@ test("B1b: Billing shows To pay first with Pay on the same row, a status word an
   expect(heads.slice(0, 2)).toEqual(["To pay", "Paid"]);
   const row = o.querySelector('#bill-topay li[data-eid="PAYME01"]');
   expect(row.querySelector(".statusword").textContent).toBe("Payment waiting");
-  expect([...row.querySelectorAll(":scope > .btns button")].map((b: any) => b.textContent)).toEqual(["Pay"]); // Pay on the same row, one main button
+  expect([...row.querySelectorAll(":scope > .btns button")].map((b: any) => b.textContent)).toEqual(["Pay", "copy payment link"]); // Pay on the same row, one main button, the small link beside it
   const fold = row.querySelector("details.fold");
   expect(fold.querySelector("summary").textContent).toBe("Details");
-  expect(fold.textContent).toContain("Game ID PAYME01"); expect(fold.textContent).toContain("Copy link for finance");
+  expect(fold.textContent).toContain("Game ID PAYME01"); expect(fold.textContent).toContain("Copy Payment Link");
   const paid = o.querySelector("details.donebox");
   expect(paid.hasAttribute("open")).toBe(false);
   expect(paid.querySelector("#bill-paid")).toBeTruthy();
   expect(o.querySelector(".lead").textContent).toContain("Moneypenny Credits, valid for 365 days");
   expect(o.querySelector("#bill-payee").textContent).toContain("IT Services by Rajat Agarwal through Razorpay");
+});
+
+// ---- "copy payment link" beside every Pay (owner, 6 Dec 2026) ----
+const LINK = "https://console.test/pay/" + "T".repeat(40);
+const clip = (impl: (t: string) => Promise<void>) => { Object.defineProperty(globalThis.navigator, "clipboard", { value: { writeText: impl }, configurable: true }); };
+const payRows = () => [grow("PAYA001", { status: "waiting_payment", nextAction: "pay", payment: { state: "waiting" }, startMs: Date.now() + 5 * H }), grow("PAYB001", { status: "waiting_payment", nextAction: "pay", payment: { state: "waiting" }, startMs: Date.now() + 9 * H, cap: 250 })];
+const linkApi = (rows: any[], calls: any[], gate?: Promise<unknown>) => ({ ...lister(rows), payLink: async (...a: any[]) => { calls.push(a); if (gate) await gate; return { ok: true, url: LINK }; } });
+const linkBtns = (root: any) => [...root.querySelectorAll("button.linklike")] as any[];
+
+test("L1: every Pay has a small 'copy payment link' beside it: the Home next-game card and To do row, a My games card, a Billing To pay row; and Billing's button is 'Copy Payment Link'", async () => {
+  const calls: any[] = []; const api = linkApi(payRows(), calls);
+  const ctx = { api, names, colors: {}, games, email: "demo7@demo-test.invalid", go: () => {} };
+  const oh = fresh(); await renderHome(oh, ctx);
+  expect(linkBtns(oh.querySelector(".nextcard")).map((b: any) => b.textContent)).toEqual(["copy payment link"]); // the big card
+  const todoPay = [...oh.querySelectorAll('section[aria-labelledby="h-attn"] .row')].filter((r: any) => [...r.querySelectorAll("button")].some((b: any) => b.textContent === "Pay"));
+  expect(todoPay.length).toBe(1); expect(linkBtns(todoPay[0]).length).toBe(1); // a To do row that asks for Pay
+  const om = fresh(); await renderMyGames(om, ctx);
+  const slim = om.querySelector('.gcard[data-eid="PAYB001"]');
+  expect([...slim.querySelectorAll(":scope > .btns button")].map((b: any) => b.textContent)).toEqual(["Open control room", "Pay now", "copy payment link"]);
+  const ob = fresh(); await renderBilling(ob, ctx);
+  for (const li of ob.querySelectorAll("#bill-topay li")) { expect(linkBtns(li).length).toBe(1); expect([...li.querySelectorAll("button")].map((b: any) => b.textContent)).toContain("Copy Payment Link"); }
+  expect(ob.textContent).not.toContain("Copy link for finance");
+  expect(read("public/core/app.css")).toMatch(/\.linklike \{[^}]*font-size: 13px;[^}]*text-decoration: underline/); // small, hyperlink-style
+});
+
+test("L2: 'copy payment link' uses the 0.4.11 payLink route with the game's size and the currency on the page, copies the console /pay/<token> address, and says 'Link copied'", async () => {
+  const got: string[] = []; clip(async (t) => { got.push(t); });
+  const calls: any[] = []; const o = fresh();
+  const ctx = { api: linkApi(payRows(), calls), names, colors: {}, games, email: "demo7@demo-test.invalid", go: () => {} };
+  sessionStorage.clear(); await renderBilling(o, ctx);
+  [...o.querySelectorAll("#bill-topay [data-currency], #bill-topay")].length; // page is drawn
+  const usd = [...o.querySelectorAll("button")].find((b: any) => b.dataset.cur === "USD") as any; usd.click();
+  linkBtns(o.querySelector('#bill-topay li[data-eid="PAYB001"]'))[0].click(); await wait(30);
+  expect(calls).toEqual([["tambola", "PAYB001", { item: "250", currency: "USD" }]]); // the size of that row and the currency chosen on the page
+  expect(got).toEqual([LINK]); expect(got[0]).toMatch(/^https:\/\/console\.test\/pay\/.{40}$/);
+  expect(document.querySelector(".toast")!.textContent).toContain("Link copied");
+  expect(document.body.textContent).not.toMatch(/USD/);
+  sessionStorage.clear();
+});
+
+test("L3: a blocked clipboard shows a box to copy from and a kind line; a failed link says so kindly; a second tap while the first works makes ONE link", async () => {
+  clip(async () => { throw new Error("blocked"); });
+  const calls: any[] = []; let release: any; const gate = new Promise((r) => (release = r));
+  const o = fresh(); const ctx = { api: linkApi(payRows(), calls, gate), names, colors: {}, games, email: "demo7@demo-test.invalid", go: () => {} };
+  await renderMyGames(o, ctx);
+  const b = linkBtns(o.querySelector('.gcard[data-eid="PAYB001"]'))[0];
+  b.click(); b.click(); b.click(); await wait(10);
+  expect(calls.length).toBe(1); // the double-tap guard
+  release(); await wait(30);
+  expect(document.querySelector("input[readonly]")).toBeTruthy(); // the manual-copy box
+  expect((document.querySelector("input[readonly]") as any).value).toBe(LINK);
+  expect(document.querySelector(".toast")!.textContent).toContain("Copy it from the box");
+  b.click(); await wait(30); expect(calls.length).toBe(2); // once finished a new tap works
+  const bad: any = { ...lister(payRows()), payLink: async () => ({ ok: false, error: "refused" }) };
+  const o2 = fresh(); await renderMyGames(o2, { ...ctx, api: bad });
+  linkBtns(o2.querySelector('.gcard[data-eid="PAYB001"]'))[0].click(); await wait(30);
+  expect(document.querySelector(".toast:last-of-type")!.textContent).toMatch(/could not make the link just now/);
 });

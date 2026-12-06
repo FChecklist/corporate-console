@@ -69,6 +69,22 @@ async function openGameOnce(ctx, g, target) {
 }
 
 /** put a text on the clipboard; when the browser will not allow it, show it in a box the person can copy by hand. Returns true when copied. */
+/** 0.4.12: "copy payment link": the same console route as 0.4.11 (api.payLink -> POST /pay/link), the console /pay/<token> address goes to the clipboard (a box to copy from when the clipboard is blocked), a kind line says so.
+ *  One tap makes one link (a second tap while it works is ignored); the currency is the one chosen on the page (rupees or US$), else the country decides. */
+const copying = new WeakSet();
+export async function copyPayLink(ctx, g) {
+  if (copying.has(g)) return false;
+  copying.add(g);
+  try {
+    const r = await ctx.api.payLink(g.game, g.eid, { item: String(g.cap || ""), currency: savedCurrency() || "" });
+    if (!r.ok) { toast(r.message || (r.error === "no-key" ? payError(r) : "The system could not make the link just now. Please try again.")); return false; }
+    const done = await copyText(r.url, ctx);
+    toast(done ? "Link copied. Whoever opens it can pay for this game. It works for 7 days." : "Link ready. Copy it from the box.");
+    return true;
+  } finally { copying.delete(g); }
+}
+/** the small hyperlink-style text under or beside a Pay button */
+export const payLinkText = (ctx, g) => el("button", { type: "button", class: "linklike", "aria-label": `Copy a payment link for ${g.name}`, dataset: { copyPaylink: g.eid }, onclick: () => copyPayLink(ctx, g) }, "copy payment link");
 export async function copyText(text, ctx) {
   try { await navigator.clipboard.writeText(text); return true; } catch { /* fall through */ }
   const box = el("input", { type: "text", readonly: true, value: text, "aria-label": "The link to copy", class: "copybox" });

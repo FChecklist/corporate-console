@@ -1,7 +1,7 @@
 // 0.4.12: the shared pieces of the slim game screens (My games, Home): the ONE status word, the group a game belongs to, which game is "Your next game", the "starts in ..." line,
 // the big "Your next game" card and the "Details" fold-out. Pure rules first, then the small part that draws them. No inline style, no innerHTML.
 import { el } from "../core/dom.js";
-import { withColor, button, whenText, openGame } from "./ui.js";
+import { withColor, button, whenText, openGame, payLinkText } from "./ui.js";
 import { rowStatus } from "../core/status.js";
 import { LOGOS, FALLBACK_LOGO } from "./create.js";
 
@@ -40,7 +40,7 @@ export const detailsFold = (...kids) => el("details", { class: "fold", dataset: 
 export function nextCard(ctx, g, now = Date.now()) {
   const { names, colors } = ctx, st = rowStatus(g, now), mine = g.role === "organizer";
   const btns = [button("Open control room", { main: true, label: `Open the control room of ${g.name}`, onclick: () => openGame(ctx, g) })];
-  if (mine && (st === "pending" || st === "overdue")) btns.push(button("Pay", { label: `Pay for ${g.name}`, onclick: () => openGame(ctx, g, "pay") })); // the 0.4.11 pay-link path
+  if (mine && (st === "pending" || st === "overdue")) { btns.push(button("Pay", { label: `Pay for ${g.name}`, onclick: () => openGame(ctx, g, "pay") })); btns.push(payLinkText(ctx, g)); } // the 0.4.11 pay-link path
   return withColor(el("article", { class: "nextcard", "aria-labelledby": "next-h-" + g.eid, dataset: { next: g.eid, game: g.game, eid: g.eid } },
     el("img", { class: "gamelogo", src: logoOf(g.game), alt: "", width: "64", height: "64" }),
     el("div", { class: "nextbody" },

@@ -38,7 +38,7 @@ test("MC-12/14/15 Billing: a finance link for a game to pay, 'paid by' and the i
   };
   const o = fresh();
   await renderBilling(o, { api, names: { bingo: "Bingo" }, colors: {}, email: "demo6@demo-test.invalid" });
-  click(byText(o, "button", "Copy link for finance"));
+  click(byText(o, "button", "Copy Payment Link"));
   await until(() => made === 1 && copied.length > 0);
   expect(copied).toBe("https://console.test/pay/" + "0".repeat(48));
   const paid = o.querySelector("#bill-paid li")!.textContent!;

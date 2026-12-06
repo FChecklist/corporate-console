@@ -1,7 +1,7 @@
 // My games: ONE merged list of every game the person has, from all games. A card shows the game, the name, the Game ID, the time (India time), the people, ONE status pill with its plain banner, the person's role and who lets people in.
 // One main button (Open). "Create one like this" on the person's own games, "Delete draft" on drafts (two taps), "See what players see" where the game can show it.
 import { el, clear } from "../core/dom.js";
-import { withColor, roleChip, button, whenText, emptyNote, toast, confirmPanel, openGame } from "./ui.js";
+import { withColor, roleChip, button, whenText, emptyNote, toast, confirmPanel, openGame, payLinkText } from "./ui.js";
 import { STATUSES, rowStatus, bannerFor, roleLine, rowActions, approvalNote } from "../core/status.js";
 import { gamesFailedLine } from "../core/errors.js";
 import { mergeGames } from "../core/merge.js";
@@ -75,7 +75,7 @@ export async function renderMyGames(outlet, ctx, opts = {}) { // opts.game + opt
       el("div", { class: "gname", text: names[g.game] || g.game }), el("h3", { text: g.name }),
       el("p", { class: "when", text: whenText(g.startMs) }),
       el("p", { class: "statusword", dataset: { status: st }, text: statusWord(g) }),
-      el("div", { class: "btns" }, main, showPay, g.nextAction === "accept" ? inFold : null),
+      el("div", { class: "btns" }, main, showPay, showPay.length ? payLinkText(ctx, g) : null, g.nextAction === "accept" ? inFold : null),
       detailsFold(
         el("div", { class: "chips" }, roleChip(g.role), g.nextAction === "accept" ? el("span", { class: "chip ready", text: "Invitation" }) : el("span", { class: "chip " + STATUSES[st].cls, dataset: { status: st }, text: STATUSES[st].label })),
         el("p", { class: "gid", text: "Game ID " + g.eid }),

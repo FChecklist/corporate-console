@@ -1,7 +1,7 @@
 // Home: exactly three doors (Create a new game, My games, Billing) and no input anywhere. Under them two thin strips that appear only when they have something:
 // "Needs your attention" (waiting for payment, an invitation, starting today) and "Playing now". Nothing else: no prices, no news, no tips.
 import { el, clear } from "../core/dom.js";
-import { withColor, button, whenText, openGame, confirmPanel, toast } from "./ui.js";
+import { withColor, button, whenText, openGame, confirmPanel, toast, payLinkText } from "./ui.js";
 import { needsAttention, startsToday, draftStartsSoon, mergeGames } from "../core/merge.js";
 import { gamesFailedLine } from "../core/errors.js";
 import { pickNext, nextCard } from "./nextgame.js";
@@ -57,7 +57,7 @@ export async function renderHome(outlet, ctx) {
       let rowEl;
       const btns = accept
         ? (g.roleId ? [button("Accept", { main: true, sm: true, onclick: () => answer(g, "accept", rowEl) }), button("Decline", { sm: true, onclick: () => answer(g, "decline", rowEl) })] : [])
-        : [button(g.status === "draft" ? "Finish setup" : g.status === "waiting_payment" ? "Pay" : "Open", { main: true, sm: true, label: `${g.status === "draft" ? "Finish setup of" : g.status === "waiting_payment" ? "Pay for" : "Open"} ${g.name}`, onclick: () => openGame(ctx, g, g.status === "draft" ? "publish" : g.status === "waiting_payment" ? "pay" : undefined) })];
+        : [button(g.status === "draft" ? "Finish setup" : g.status === "waiting_payment" ? "Pay" : "Open", { main: true, sm: true, label: `${g.status === "draft" ? "Finish setup of" : g.status === "waiting_payment" ? "Pay for" : "Open"} ${g.name}`, onclick: () => openGame(ctx, g, g.status === "draft" ? "publish" : g.status === "waiting_payment" ? "pay" : undefined) }), ...(g.status === "waiting_payment" ? [payLinkText(ctx, g)] : [])];
       rowEl = row(g, accept ? "Invitation" : g.status === "draft" ? "Not published yet" : g.status === "waiting_payment" ? "Waiting for payment" : "Starts today", btns);
       sec.append(rowEl);
     }
