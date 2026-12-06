@@ -8,8 +8,8 @@ Before you start: the head is the tested head (suite counts known), the working 
 2. `node tools/vendor-core.mjs <corporate-game-core clone> --expect 0.1.0` only if the core changed; otherwise the vendored manifests stay (pinned 0.1.0, 9c6419d).
 3. Stamp: `node tools/deploy/stamp-release.mjs`
 4. Commit **releases.json last** (nothing else after it): `git add releases.json && git commit -m "Release stamp for the deploy"`
-5. Build: `node build.mjs --env preview` (live: `--env live`, with the real commit). It refuses if config/games.json and the vendored core disagree.
+5. Build: `node build.mjs --env live` (`--env` is required since 0.4.10; `--env preview` only for a pages.dev preview branch). It refuses if config/games.json and the vendored core disagree.
 6. Check: `node tools/deploy/check-dist.mjs --deploy` must say dist is fresh and carries the commit and today's release time.
-7. Deploy: `wrangler pages deploy dist --project-name corporate-console --branch main --commit-dirty=true`
+7. Deploy: `node tools/deploy/deploy.mjs --branch main` (0.4.10: refuses unless dist/ is a live build for branch main, then runs `wrangler pages deploy dist --project-name corporate-console --branch main --commit-dirty=true`)
 8. Verify: the sign-in screen, `/version.json` (version, commit, release time), `#/control` and `#/create/from` open after sign-in.
 9. Roll back if needed: to the id you read as live before deploying (as of 30 Nov 2026 the live one is cf852866 and its rollback is 9398f062).

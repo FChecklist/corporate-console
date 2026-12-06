@@ -22,3 +22,19 @@ export function versionRefs(outDir, commit) {
   }
   return n;
 }
+
+// 2. versionImports (0.4.10, 6 Dec 2026): the HTML gave boot.js a new address, but boot.js then imported "./games.config.js" and "./api.js" at their PLAIN addresses, which the
+// browser still held for 4 hours (custom-domain Browser Cache TTL) and in its ES-module cache: an old preview games.config.js kept "Start" broken until a hard reload (real phone, 6 Dec).
+// So every local module address inside every shipped .js file (static import, import "x", dynamic import(), and any "./x.js" / "../x.js" / "/x.js" string, incl. the two in a ternary)
+// and the words file /copy/en.json also get ?v=<commit>. Never the worker's own address /sw.js (a worker keeps one address) and never inside sw.js itself.
+const JS_REF = /(["'])((?:\.\.?\/|\/)(?:[\w.-]+\/)*[\w.-]+\.js|\/copy\/en\.json)\1/g;
+export function versionImports(outDir, commit) {
+  if (!/^[0-9a-f]{7,40}$/.test(commit)) throw new Error("cache-bust: the commit is not a hex id: " + commit);
+  let n = 0;
+  for (const f of walk(outDir).filter((x) => x.endsWith(".js") && !/[\\/]sw\.js$/.test(x))) {
+    const s = readFileSync(f, "utf8");
+    const t = s.replace(JS_REF, (m, q, path) => { if (path === "/sw.js" || path.startsWith("//")) return m; n++; return `${q}${path}?v=${commit}${q}`; });
+    if (t !== s) writeFileSync(f, t);
+  }
+  return n;
+}

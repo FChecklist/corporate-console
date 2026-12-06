@@ -2,6 +2,7 @@
 // Rules: every game call has its own 6 second limit and its own failure; the other games always render. Only these headers go to a game: content-type, x-organizer, x-console-step.
 // Nothing is written to any storage or address bar; the keys live in the vault (memory).
 import { createVault } from "./session.js";
+import { withCurrency, savedCurrency } from "./currency.js";
 import { mergeGames, mergeBilling } from "./merge.js";
 
 export const GAME_TIMEOUT_MS = 6000;
@@ -123,7 +124,7 @@ export function createApi({ games, consoleOrigin = "", fetchFn = (...a) => fetch
       if (!r.ok) return { ok: false, error: r.status === 404 ? "not-on-console" : r.unreachable ? "unreachable" : r.json?.error || "refused", message: r.json?.message };
       const url = String(r.json?.url || "");
       if (!url.startsWith(g.origin + "/signin.html?t=")) return { ok: false, error: "wrong-address" };
-      return { ok: true, url };
+      return { ok: true, url: withCurrency(url, savedCurrency()) }; // 0.4.10: the currency asked for on entry goes with the person to the game's pay step
     },
     /** "Start a new game": make the person's account in THAT game if it is the first time, then hand over to the game's own Step 1 */
     async startNew(game, { free = false } = {}) {

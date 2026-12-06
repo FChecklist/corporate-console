@@ -1,0 +1,1 @@
+{"id": "c0410-paystep-entry-currency", "repo": ".", "file": "packages/game-pack/zc-flow.js", "find": "const savedCur = () => { const e = entryCur(); if (e) return e;", "replace": "const savedCur = () => { const e = null; if (e) return e;", "test": "tests/release-0-4-10.test.ts", "note": "the pay step ignores ?currency on its address"}

@@ -1,6 +1,6 @@
 # Knowledge: Corporate Games master console (corporate-console)
 
-Written 20 Nov 2026, updated 6 Dec 2026 for version 0.4.9, for a future AI session that has never seen this repo (standard: marketing-ledger plans/VERSION-AND-KNOWLEDGE-STANDARD-2026-11-20.md). It describes the CURRENT state only, from the code and existing docs. Anything not found is marked "unknown". Do not publish this file on the website.
+Written 20 Nov 2026, updated 6 Dec 2026 for version 0.4.10, for a future AI session that has never seen this repo (standard: marketing-ledger plans/VERSION-AND-KNOWLEDGE-STANDARD-2026-11-20.md). It describes the CURRENT state only, from the code and existing docs. Anything not found is marked "unknown". Do not publish this file on the website.
 
 ## 1. What this is
 One sign-in, six games, billing. The organizer/host website: set up, invite, pay, approve, monitor. Plain static pages plus a small sign-in service on Cloudflare Pages. Also holds the test tools shared by every game repo.
@@ -67,6 +67,11 @@ Players and organizers reach the suite like this: home.corporatetambola.com (log
 - **Tests and test files only; nothing a visitor sees changed.** `tests/no-address.test.ts` holds eleven place words (built from pieces). Its mutation files `tools/mutations/no-address-*.json` write the planted words with unicode escapes so no plain word exists in the repository: never paste a plain word into a mutation file, a test or a doc.
 - **`tests/customer-text-guard.test.ts` is the general guard for customer wording** (erase words, first-person we/our/us, Rs before a number, fourteen hard words). A new sentence in `public/` that breaks it fails the suite; fix the sentence, do not weaken the guard. Mutations `customer-text-*` prove it goes red.
 - The `tests/gamesbar.test.ts` canonical-hash test was red because it read a folder outside git; since 0.4.6 it compares with `vendor/gamesbar/` (section 2j).
+
+## 2n. What 0.4.10 added (6 Dec 2026, not live yet) and where it lives
+- **Cache (urgent real-user bug).** Old browsers kept the preview `core/games.config.js` (4 h custom-domain cache + ES-module cache). Now every module address inside the shipped scripts carries `?v=<commit>` (`tools/cache-bust.mjs` `versionImports`), every page is `no-cache`, and `public/sw.js` is network-first with cache `console-shell-v2`.
+- **Build/deploy guard.** `node build.mjs --env live` (no default any more); deploy only via `node tools/deploy/deploy.mjs --branch main` (refuses a non-live dist for main).
+- `wrong-address` message in `public/core/errors.js`; `?currency=INR|USD` entry word in `public/core/currency.js`, passed to the game and preselected by the pay step. Tests: `tests/release-0-4-10.test.ts`.
 
 ## 2m. What 0.4.9 added (6 Dec 2026, not live yet) and where it lives
 - **INR and US$ (owner decisions 6 Dec 2026).** `functions/_lib/pay-core.ts`: `PRICE_TABLE` is the one price list (housie common.js TB.PACKS, exact figures, never changed here); `currencyByCountry` (request.cf.country, else CF-IPCountry: IN = INR, any other = USD, unknown = INR); `currencyOf` (the host's choice wins; anything but INR/USD is refused 400). `/pay/quote` answers `currency`, `currencyDefault`, `sizes`; `/pay/pay` and `/pay/buy` send the currency to Moneypenny `/v1/game_pay/start`.

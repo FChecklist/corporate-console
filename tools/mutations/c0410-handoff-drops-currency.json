@@ -1,0 +1,1 @@
+{"id": "c0410-handoff-drops-currency", "repo": ".", "file": "public/core/api.js", "find": "return { ok: true, url: withCurrency(url, savedCurrency()) };", "replace": "return { ok: true, url };", "test": "tests/release-0-4-10.test.ts", "note": "the currency does not go with the person to the game"}

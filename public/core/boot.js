@@ -11,6 +11,7 @@ import { startConsent, readOptional, currentState } from "./consent.js";
 import { syncOffline } from "./offline.js";
 import { setPageSeo } from "./page-seo.js";
 import { intentRoute } from "./intent.js";
+import { rememberEntryCurrency } from "./currency.js";
 
 export { menuItems };
 
@@ -100,6 +101,7 @@ export async function start() {
   const me = await app.api.auth.me();
   app.signedIn = !!me.json?.signedIn; app.email = me.json?.email || null;
   if (app.signedIn) app.api.connect(); // keys arrive in the background; each game on its own
+  rememberEntryCurrency(location.search); // ?currency=INR|USD on entry: kept for the session before the question part leaves the address bar (0.4.10)
   wanted = intentRoute(location.search, GAMES);
   if (wanted) history.replaceState(null, "", location.pathname + "#/" + wanted); // the question part leaves the address bar; the screen it asked for stays
   if (app.signedIn) wanted = null;

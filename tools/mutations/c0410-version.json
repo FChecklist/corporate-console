@@ -1,0 +1,1 @@
+{"id": "c0410-version", "repo": ".", "file": "package.json", "find": "\"version\": \"0.4.10\"", "replace": "\"version\": \"0.4.9\"", "test": "tests/release-0-4-10.test.ts", "note": "the version is not bumped"}

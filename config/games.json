@@ -220,7 +220,7 @@
    "freeCap": 10,
    "ready": true,
    "live": "https://luckydraw.corporatetambola.com",
-   "preview": "https://corporate-lucky-draw.pages.dev",
+   "preview": "https://corporate-luckydraw.pages.dev",
    "test": "http://127.0.0.1:9",
    "status": "live",
    "labels": [

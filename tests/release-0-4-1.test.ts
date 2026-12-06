@@ -12,7 +12,7 @@ const read = (p: string) => readFileSync(join(root, p), "utf8");
 const releases = JSON.parse(read("releases.json"));
 
 test("0.4.1 is in the release list (0.4.2 to 0.4.7 sit above it), with a time, a technical note and a plain sentence that holds no internal word", () => {
-  const r = releases[8];
+  const r = releases[9];
   expect(r.version).toBe("0.4.1");
   expect(/^\d{4}-\d{2}-\d{2}T/.test(r.releasedAt)).toBe(true);
   expect(r.note.length).toBeGreaterThan(40);
@@ -20,7 +20,7 @@ test("0.4.1 is in the release list (0.4.2 to 0.4.7 sit above it), with a time, a
   expect(/audit|commit|rollback|bridge|re-vendor|token|secret|worker|cache|cookie|CORS|api/i.test(r.userNote)).toBe(false);
   expect(/\b(we|our|us)\b/i.test(r.userNote)).toBe(false);
   expect(r.userNote).toMatch(/\byou\b/i);
-  expect(releases[9].version).toBe("0.4.0");
+  expect(releases[10].version).toBe("0.4.0");
 });
 
 test("CHANGELOG.md has the 0.4.1 entry on top: the switch, what is hidden, what is kept, the live commit it is based on, tests, audit and rollback lines", () => {
@@ -40,10 +40,10 @@ test("docs/KNOWLEDGE.md says 0.4.1 and names the switch and the files", () => {
 
 test("a build carries 0.4.1 in version.json, and every page's footer shows it with the what's-new link", async () => {
   const out = mkdtempSync(join(tmpdir(), "rel41-"));
-  build({ env: "live", out, version: releases[8].version, commit: "0123456789ab", releasedAt: releases[8].releasedAt });
+  build({ env: "live", out, version: releases[9].version, commit: "0123456789ab", releasedAt: releases[9].releasedAt });
   const v = JSON.parse(readFileSync(join(out, "version.json"), "utf8"));
   expect([v.version, v.consoleVersion, v.product]).toEqual(["0.4.1", "0.4.1", "corporate-console"]);
-  expect(v.changes.slice(0, 9).map((c: any) => c.version)).toEqual(["0.4.9", "0.4.8", "0.4.7", "0.4.6", "0.4.5", "0.4.4", "0.4.3", "0.4.2", "0.4.1"]);
+  expect(v.changes.slice(0, 10).map((c: any) => c.version)).toEqual(["0.4.10", "0.4.9", "0.4.8", "0.4.7", "0.4.6", "0.4.5", "0.4.4", "0.4.3", "0.4.2", "0.4.1"]);
   const { showVersion } = await import("../public/core/version.js");
   const doc: any = new Window({ url: "https://console.corporatetambola.com/" }).document;
   await showVersion(doc, async () => ({ json: async () => v }));
