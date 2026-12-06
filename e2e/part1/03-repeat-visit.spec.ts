@@ -179,3 +179,17 @@ scenario(4, "expired", "a one-tap link older than 30 minutes is refused", async 
     } finally { await o.stack.resetClock(); }
   });
 });
+
+// found by this suite on the 0.4.12 base (findings F4): the first screen waits for the games; a menu tap in that time changed the address but not the screen
+scenario(3, "slow", "a menu link pressed while the first screen is still loading takes the person there (the screen follows the address)", async () => {
+  await withOrg({}, async (o) => {
+    try {
+      await o.signIn(); await o.stack.createGame("tambola", o.email, { name: "Slow first screen" });
+      await o.stack.persona("tambola", "slow", 3000); // the game answers after 3 seconds, so Home is still waiting for it
+      await o.page.reload(); await o.page.waitForSelector("header.top nav a:has-text('My games')");
+      await o.page.click("header.top nav a:has-text('My games')");
+      await o.page.waitForSelector("#outlet h1:has-text('My games')", { timeout: 20_000 });
+      expect(o.page.url()).toContain("#/mygames");
+    } finally { await o.stack.persona("tambola", "normal"); }
+  });
+}, { timeout: 90_000 });

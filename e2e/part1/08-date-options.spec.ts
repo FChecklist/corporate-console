@@ -80,15 +80,15 @@ scenario(8, "returning+desktop", "a date moved in the game shows on the next vis
 blocked(8, "new+desktop", "picking the date and time in the game's wizard (calendar, past dates refused)", "The date picker is in the game repository. Here only the display of a date is tested.");
 
 // ---- step 9 ----
-scenario(9, "new+desktop", "Create cards show what each game declares: sizes, 'Try it first', price line from the game's own answer", async () => {
+scenario(9, "new+desktop", "Create cards show what each game declares: its rules lines and the price line from the game's own answer (no size boast)", async () => {
   await withOrg({}, async (o) => {
     await o.signIn(); await o.go("create"); await o.page.waitForSelector("label.gamecard[data-game=tambola]");
-    await o.page.waitForFunction(() => /From Rs/.test(document.querySelector("[data-price=tambola]")?.textContent || ""));
+    await o.page.waitForFunction(() => /From ₹/.test(document.querySelector("[data-price=tambola]")?.textContent || ""));
     await o.page.click("label.gamecard[data-game=tambola]");
     const t = await o.page.textContent("[data-for=tambola]");
-    expect(t).toContain("Up to 100,000 people, or 1,000 when a Host calls the numbers.");
-    expect(t).toContain("Try it first: up to 20 people, no prizes, no payment.");
-    expect(t).toMatch(/From Rs 2,399 for up to 100 people/); expect(t).toContain("Free up to 10 people.");
+    expect(t).not.toContain("Up to 100,000 people"); // 0.4.4: no 'Up to N people' boast any more; only what the game declares as rules
+    expect(t).toContain("Players press Claim when they have a winning line."); expect(t).toContain("The organizer has the final say on prizes after the game.");
+    expect(t).toMatch(/From ₹2,399 for up to 100 people/); expect(t).toContain("Free up to 10 people.");
   });
 });
 

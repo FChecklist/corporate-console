@@ -87,7 +87,7 @@ scenario(6, "wrong", "every game down: 'could not reach your games' with a Try a
 scenario(6, "returning+desktop", "a long list (120 games, fetched 50 at a time) is shown completely", async () => {
   await withOrg({}, async (o) => {
     await o.signIn(); for (let i = 0; i < 120; i++) await o.stack.createGame("tambola", o.email, { eid: "BULK" + String(i).padStart(3, "0"), name: "Bulk " + i, status: "finished", nextAction: "none" });
-    await o.go("mygames"); await o.page.waitForSelector("li.doneline");
+    await o.go("mygames"); await o.page.waitForSelector("li.doneline", { state: "attached" });
     await o.page.waitForFunction(() => document.querySelectorAll("li.doneline").length === 120, null, { timeout: 20_000 }); // finished games are one-line rows in the folded Completed list
   });
 }, { timeout: 120_000 });

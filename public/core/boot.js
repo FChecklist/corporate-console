@@ -106,10 +106,11 @@ export async function start() {
   if (wanted) history.replaceState(null, "", location.pathname + "#/" + wanted); // the question part leaves the address bar; the screen it asked for stays
   if (app.signedIn) wanted = null;
   const pick = () => designFor(window.innerWidth, readOverride());
-  await mount(root, copy, pick());
+  // the listeners come BEFORE the first screen is drawn: the first screen can take seconds (it waits for the games), and a menu tap in that time used to change the address but not the screen
   let t;
   window.addEventListener("resize", () => { clearTimeout(t); t = setTimeout(() => mount(root, copy, pick()), 80); });
   window.addEventListener("hashchange", () => { current = null; last = routeOf(); mount(root, copy, pick()); });
+  await mount(root, copy, pick());
   // the offline worker follows the cookie answer: none before an answer, none after "Only what is needed", one only after "Also remember your choices" (0.3.0)
   const worker = () => syncOffline({ state: currentState(), onUpdate: (reg) => updateBar(copy, reg) });
   window.addEventListener("cg-consent-changed", worker);
