@@ -44,7 +44,7 @@ Rules the suite follows when `E2E_BASE_URL` is set:
 
 ## How the stand-ins work (so a result can be trusted)
 - **Mail**: the console records every mail to an address ending `.invalid` (and a test mailer receives it); the tests read the code from `GET /__stack/mail`. No mail service is involved.
-- **Moneypenny / payment**: `POST /__stack/game/pay` with mode `ok` (provider confirms), `busy` (the safe "off / busy" state: nothing changes) or `fail`. It cannot take money and nothing in this repo calls a real provider.
+- **Moneypenny / payment**: since console 0.4.11/0.4.12 the stack runs the console's own pay routes for real (`/pay/link`, `/pay/<token>`, `/pay/credits`, `functions/_lib/pay-core.ts`) against the repo's Moneypenny stand-in (`tests/support/fake-moneypenny.ts`). `POST /__stack/pay/switch {on:false}` is `PAY_VIA_MONEYPENNY` off (the safe "busy" state: every pay route answers 503, nothing starts), `/__stack/pay/down` makes the provider not answer, `/__stack/pay/give` puts Moneypenny Credits on an e-mail. `POST /__stack/game/pay` (mode `ok`/`busy`/`fail`) only flips a stand-in game to paid or not. Nothing takes money and nothing calls a real provider.
 - **The games**: `tools/fake-game/server.mjs` plus the control route and the optional row fields of `docs/CONTROL_CONTRACT.md`. The games' own wizard, upload, payment page and play are not in this repository; those steps are marked `blocked` with the reason.
 - **Clock**: `POST /__stack/clock {advanceMs}` moves the console's and the fake games' clock (code expiry, sessions, 24 h / 365 d rules).
 
