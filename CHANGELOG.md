@@ -3,14 +3,14 @@
 Newest first. Rule: every deploy bumps the version and adds an entry here (standard of 20 Nov 2026).
 Numbering: 0.4.0 = `GET /api/me` for Home and the games. 0.3.2 = the line before it (audit fixes for 0.3.1: the one-time sign-in code survives a reload; the offline worker in browsers without `cookieStore`). 0.3.1 = audit fixes for 0.3.0: a decline ends the worker and cache on every page. 0.3.0 = consent order, step banner text, forms, 404 (the same branch; it was audited FAIL on its first head and is not deployed). 0.2.2 = banners, SEO, plain errors (live). 0.1.1 = PR #4 (bridge tests, no code change). 0.2.0 and 0.2.1 = PR #2 (these entries). They deploy together; the build carries 0.2.1.
 
-## 0.4.15 - 6 Dec 2026 (copy only; owner order)
+## 0.4.15 - 6 Dec 2026 (copy only; owner order; LIVE since 6 Dec 2026 about 21:55 IST, live file says 21:46: deploy `f3bf93c3-3112-49e8-b018-5ab90b4f83dd`, rollback `c74efaba-ab1d-4f3a-9b0b-1bfd8235e269` = 0.4.14, commit `9e6bc18`, merged to the default branch by PR #27)
 In plain words: the sign-in page says email instead of work e-mail, and the email box shows the word email.
 ### Changed
 - `public/screens/signin.js`, `public/index.html`, `public/pay-link.html`, `public/pay-link.js`, `seo.mjs`: wording only. No validation, behaviour or money change.
 ### Tests
 - `tests/release-0-4-15.test.ts`.
 
-## 0.4.14 - 6 Dec 2026 (not deployed; hotfix on 0.4.13, stacks on PR 25)
+## 0.4.14 - 6 Dec 2026 (not deployed when written; LIVE since 6 Dec 2026 18:10 IST, together with 0.4.13: Cloudflare Pages deploy `c74efaba-ab1d-4f3a-9b0b-1bfd8235e269`, rollback `8a5b4cf6` = 0.4.12; hotfix on 0.4.13, stacks on PR 25; superseded live by 0.4.15; status corrected 7 Dec 2026)
 In plain words: Billing shows a US$ credit in US$ (not as rupees), a game paid with credits says so instead of showing 0, and a payment link with nothing due no longer says "already paid".
 ### Fixed
 - F1 wording (`public/pay-link.js`): "Paid / This game is already paid for" only when the console's answer has `paid: true` (`functions/_lib/pay-core.ts` answers `covered:true, paid:false` for a Moneypenny `nothing_due` link). Otherwise the page says nothing is due on this link yet and the organizer should press Pay in the console. UI only: the console has no amount for a `nothing_due` link, so it does not invent one (the root cause, a US$ credit counted on an INR game, is fixed in Moneypenny 0.5.1).
@@ -22,7 +22,7 @@ In plain words: Billing shows a US$ credit in US$ (not as rupees), a game paid w
 - Offline worker cache `console-shell-v6` (screens changed). Older release tests: `releases.json` indexes moved up by one; 0.4.10-0.4.13 tests and `c0411-c0413-sw-cache-old` mutations point at cache v6; the 0.4.12 test's credit sentence follows the new wording.
 - No change to Pay, payments, prices, hand-off, or server money logic.
 
-## 0.4.13 - 6 Dec 2026 (not deployed; hotfix for 0.4.12)
+## 0.4.13 - 6 Dec 2026 (not deployed when written; LIVE since 6 Dec 2026 18:10 IST, together with 0.4.14: deploy `c74efaba-ab1d-4f3a-9b0b-1bfd8235e269`, rollback `8a5b4cf6` = 0.4.12; hotfix for 0.4.12; status corrected 7 Dec 2026)
 In plain words: My games no longer shows a stray "nullnullnull" for someone who has only finished games.
 ### Fixed
 - `public/screens/mygames.js`: the parts of the page (Your next game, Other coming-up games, Drafts, Completed) are filtered before `append()`; a missing part was handed over as `null`, which the DOM writes as the text "null" (three missing parts, "nullnullnull"). Found by the replica tests (group A, case R12). Every other `append`/`appendChild`/`replaceChildren`/`el()` call in `public/` was checked; this was the only real spot.
@@ -32,7 +32,7 @@ In plain words: My games no longer shows a stray "nullnullnull" for someone who 
 - Offline worker cache `console-shell-v5` (screens changed). Older release tests: `releases.json` indexes moved up by one.
 - No change to Pay, payments, prices, hand-off or server code.
 
-## 0.4.12 - 6 Dec 2026 (not deployed; clubbed with 0.4.11, deployed together as ONE deploy at version 0.4.12)
+## 0.4.12 - 6 Dec 2026 (not deployed when written; LIVE since 6 Dec 2026 13:01 IST: deploy `8a5b4cf6-ecea-4ac3-84b7-c54b2ef8c4e2`, rollback `0b7e2328` = 0.4.10; clubbed with 0.4.11, deployed together as ONE deploy at version 0.4.12; status corrected 7 Dec 2026)
 In plain words: creating a game starts with choosing the game, on three picture cards with a radio each; nothing is chosen for you.
 ### Changed
 - `public/screens/create.js`: Step 1 is **Choose your game**. A `fieldset` with `role="radiogroup"`, `aria-required="true"` and a visible legend holds one card per game, in this order: Corporate Housie (Tambola), Corporate Bingo, Corporate Lucky Draw (any other live game follows). Each card is a `label` (the whole card is the click target) with the game's logo, its name and a native radio (arrow keys and space work as the browser gives them). No radio is ticked on load, also when a link names a game (`#/create/<id>` only marks the card and puts the focus on its radio). Continue and "Free up to 10 people" are disabled until a game is chosen; pressing on without one (Enter in the form) shows "Please choose a game to go on." (`role="alert"`) and focuses the radio group. One card per row on a phone. The chosen game's short line, facts and price line appear under the cards. Games that are "Opening soon" or "Coming soon" stay calm tiles without a radio. The game's own screen still makes the draft (nothing changed in the games).
@@ -46,7 +46,7 @@ In plain words: creating a game starts with choosing the game, on three picture 
 ### Not changed
 - Prices, refund rule, currency rules, seller identity, the payment chain, the three games.
 
-## 0.4.11 - 6 Dec 2026 (not deployed)
+## 0.4.11 - 6 Dec 2026 (not deployed when written; LIVE since 6 Dec 2026 13:01 IST inside the 0.4.12 deploy `8a5b4cf6-ecea-4ac3-84b7-c54b2ef8c4e2`; never deployed alone; status corrected 7 Dec 2026)
 In plain words: Pay in Billing opens the payment window instead of sending the organizer back and forth between the console and the game; Copy Payment Link works again.
 ### Fixed
 - Root cause (seen live on a real phone, Housie 1.17.8 + console 0.4.10): Pay called `openGame(ctx, g, "pay")`, a hand-over to the game's `signin.html?...&to=pay`. Housie, Bingo and Lucky Draw all ignore `to` and land on `zc.html?e=<id>`, whose unpaid-game screen says the organizer pays in the console with an "Open my console" button, so console and game sent each other round in a circle. None of the three games has a payment window of its own (their pay routes answer 410 and their CSP has no payment host), and the console had no organizer pay screen of its own.
@@ -60,7 +60,7 @@ In plain words: Pay in Billing opens the payment window instead of sending the o
 - No price, seller identity, brand or MNP_MASTER_SECRET.
 - Tests: `tests/release-0-4-11.test.ts` with mutations `tools/mutations/c0411-*.json`; the two older tests that expected the game's paylink address now expect the console's.
 
-## 0.4.10 - 6 Dec 2026 (not deployed)
+## 0.4.10 - 6 Dec 2026 (not deployed when written; LIVE since 6 Dec 2026 08:30 IST: deploy `0b7e2328-2a7c-4487-9db7-384207c58bce`, rollback `303b22ce` = 0.4.9; status corrected 7 Dec 2026)
 In plain words: a browser that held an older console now picks up the new one on its next normal load, so Start opens the game again; a link can pick rupees or US$ for the pay step.
 ### Fixed
 - Cache: `tools/cache-bust.mjs` `versionImports` gives every local module address inside the shipped scripts `?v=<commit>` (static and dynamic imports, `/copy/en.json`; never `/sw.js`). `_headers`: `Cache-Control: no-cache` on every page and `/copy/*`. `public/sw.js`: network first (the kept copy only when offline), cache `console-shell-v2` (v1 copies dropped on activate).
@@ -72,7 +72,7 @@ In plain words: a browser that held an older console now picks up the new one on
 ### Needs
 - The games pick up the pay-step change only when they vendor this game-pack, and their sign-in page must keep `currency` on the way to the setup page.
 
-## 0.4.9 - 6 Dec 2026 (not deployed)
+## 0.4.9 - 6 Dec 2026 (not deployed when written; LIVE on 6 Dec 2026: deploy `303b22ce` (the rebuilt live build; first deploy `3c14a70d`), rollback `5b57b907` = 0.4.8; status corrected 7 Dec 2026)
 Numbering: rebased onto live 0.4.8 (CON-CRON-1, PR #19 + release stamp 3fc869b); 0.4.8 stays the previous release, the /cron/sweep code is unchanged.
 In plain words: prices in Indian rupees in India and in US dollars elsewhere, with a switch on the pay screen.
 ### Added
@@ -86,7 +86,7 @@ In plain words: prices in Indian rupees in India and in US dollars elsewhere, wi
 ### Needs
 - Moneypenny 0.5.0 (USD from the table, currency on quote) and IT Services 0.3.0 (USD credit orders) before a US$ payment can reach Razorpay.
 
-## 0.4.8 - 6 Dec 2026 (not deployed)
+## 0.4.8 - 6 Dec 2026 (not deployed when written; LIVE on 6 Dec 2026: deploy `5b57b907` (first attempt `0ef85d58`), rollback `3547a635` = 0.4.7; status corrected 7 Dec 2026)
 In plain words: the credits-back check and the daily clean-up run on time even when nobody has the console open, and the cron Worker no longer holds any console key (CON-CRON-1). Branch `con-cron-1`, from the 0.4.7 head 7d4eb03. Not deployed.
 ### Added
 - **`POST /cron/sweep`** (`functions/cron/sweep.ts` -> `functions/_lib/cron-core.ts`): runs the already-audited `returnCancelled` and, on the daily run (`{"daily":true}`), `purgeExpired` + `purgeOld`, with the console's own settings and database. Answers counts only.
@@ -97,7 +97,7 @@ In plain words: the credits-back check and the daily clean-up run on time even w
 ### Tests
 - `tests/cron-sweep.test.ts` CC-1 to CC-8 (CC-8, audit A-L1: a game already `returned` is skipped by the sweep's own branch: no second Moneypenny call, no new claim, a reopen recorded as a fault). `tests/release-0-4-8.test.ts`.
 
-## 0.4.7 - 5 Dec 2026 (not deployed)
+## 0.4.7 - 5 Dec 2026 (not deployed when written; LIVE on 5 Dec 2026: deploy `3547a635`, rollback `76a37a57` = 0.4.6; status corrected 7 Dec 2026)
 In plain words: a paid game cancelled before it starts gets its payment back as Moneypenny Credits (owner ruling of 5 Dec 2026, priority 1). Branch `console-cancel-credit`, from the live 0.4.6 stamp cdb136b. Not deployed.
 ### Owner ruling (recorded in `docs/CONSOLE_DECISIONS.md` and `docs/SUITE_RULES.md`)
 - The only chain for every game: any website or product -> console -> Moneypenny -> IT Services by Rajat Agarwal -> Razorpay.
@@ -136,7 +136,7 @@ In plain words: a paid game cancelled before it starts gets its payment back as 
 ### Not changed, on purpose
 No price, seller identity or `MNP_MASTER_SECRET`. No bridge or contract change. Before a deploy: run `migrations/0005_pay_refund.sql` on the console database; give the cron Worker `MNP_KEY` and `MNP_SECRET` from the existing `api_console` Moneypenny key (BOSS sets them at deploy with `wrangler secret put` from stdin; names only here, never in this repo). Housie must stop a console-paid cancelled game from being moved to a new date once its credits came back (described in the pull request; not done here).
 
-## 0.4.6 - 4 Dec 2026 (not deployed)
+## 0.4.6 - 4 Dec 2026 (not deployed when written; LIVE on 5 Dec 2026: deploy `76a37a57`, rollback `e32143c3` = 0.4.5; status corrected 7 Dec 2026)
 In plain words: the pay step opens (owner go of 4 Dec 2026, kept from the first commit of this branch), and the seven open follow-ups CONSOLE-0.4.6 / CL-CONSOLE-07 are done. Branch `console-0.4.6`, from the live 0.4.5 stamp 0328e97. Not pushed, not deployed.
 ### Settings (the WIP commit f5c9854, kept)
 - `wrangler.toml`: `MNP_URL = "https://moneypenny.corporatetambola.com"` (the only payment system the console calls) and `PAY_VIA_MONEYPENNY = "1"` (the pay step is open). `PAY_VIA_CONSOLE` is NOT a console setting: it is each game's own switch (its old pay screens redirect to the console when it is "1"); this repo does not set or read it. The spend key and the signed-notice secret (`MNP_KEY`, `MNP_SECRET`, `MNP_WEBHOOK_SECRET`) are Pages secrets, names only: whether they are set was NOT checked from this clone. The WIP note said "no code changes" and "set as secrets": that is replaced by this entry.
@@ -153,7 +153,7 @@ In plain words: the pay step opens (owner go of 4 Dec 2026, kept from the first 
 ### Not changed, on purpose
 No price number, refund wording or seller identity. No migration, bridge code, contract or secret. The games must take the new shared screens (`tools/vendor-pack.mjs --game <game>`) to show the new wording and messages. Audit: not yet audited. Rollback: re-promote the live 0.4.5 deployment (read its id in Cloudflare first).
 
-## 0.4.5 - 2 Dec 2026 (not deployed)
+## 0.4.5 - 2 Dec 2026 (not deployed when written; LIVE since 2 Dec 2026: deploy `e32143c3-76cd-4d15-b6ee-a42bfe7c9197`, rollback `6888f90a` = 0.4.3; status corrected 7 Dec 2026)
 In plain words: tests and test files only. No page, screen or setting changes. Fixes after the independent audit of 0.4.4 failed.
 ### Fixed
 - **(a) place-word list.** `tests/no-address.test.ts` now holds eleven words: the earlier seven, plus the building name, the sector, and both spellings of the second city (the colony word stays). The word count check says 11. The words stay split into pieces inside the test, and the planted-word self-test now plants every one of the eleven in a sentence.
@@ -163,7 +163,7 @@ In plain words: tests and test files only. No page, screen or setting changes. F
 ### Version
 - `package.json`, `releases.json` (so the built `version.json` and the version shown on the pages) and the release tests are at 0.4.5. The older release tests moved down by one row.
 
-## 0.4.4 - 2 Dec 2026 (not deployed)
+## 0.4.4 - 2 Dec 2026 (not deployed when written; no deploy of its own recorded: its independent audit failed and its content went live in the 0.4.5 deploy `e32143c3` of 2 Dec 2026; status corrected 7 Dec 2026)
 In plain words: wording and legal fixes only. Nothing about how a game is made, paid or played changes.
 ### Changed (owner orders of 2 Dec 2026)
 - **G-2 one name.** The first game is called "Corporate Housie (Tambola)" in `config/games.json`, the chooser, the Games bar, the payment names (`functions/_lib/pay-core.ts`) and every card.
@@ -182,7 +182,7 @@ In plain words: wording and legal fixes only. Nothing about how a game is made, 
 ### Tests
 `tests/wording-g.test.ts` (7 tests, one per item group; fails on 0.4.3, passes now); nine mutations `wording-g-*` in `tools/mutations`; `tests/release-0-4-4.test.ts`. Older release tests moved down by one release.
 
-## 0.4.3 - 1 Dec 2026 (not deployed)
+## 0.4.3 - 1 Dec 2026 (not deployed when written; LIVE since 1 Dec 2026 23:15 IST: deploy `6888f90a-789f-43d2-a3cf-e530e1373b11`; status corrected 7 Dec 2026)
 In plain words: the console now reads the address a person arrives with. This is step 1 of "every game is reached only through the console". It does not switch any game on.
 ### Changed
 - **`?demo=<game>`** (the "Try a free game" and "Try the demo" links on Home) opens Create with that game marked, its "Try a free game" button focused and one line saying what to press. It still works after signing in with the code on the same page. Home's `from=` and `visit=` words are still ignored.
