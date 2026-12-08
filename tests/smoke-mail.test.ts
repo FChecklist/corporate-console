@@ -128,6 +128,6 @@ test("M-signin-wording the sign-in mail and the screen text around it are in the
   recordedMail.length = 0;
   const r = await handleAuth(new Request(ORIGIN + "/auth/request", { method: "POST", headers: { "x-console": "1", origin: ORIGIN, "content-type": "application/json" }, body: JSON.stringify({ email: "asha\u0040acme-corp.in", consent: true }) }), env, OVER);
   expect(r.status).toBe(200);
-  const m = mails[0]; expect(m).toMatch(/^Your sign-in code is \d{6}\nYour code is \d{6}\. It works for 30 minutes\./); expect(m).not.toMatch(/\b(we|our|us)\b/i);
+  const m = mails[0]; expect(m).toMatch(/^Your sign-in code is \d{6}\n१३९\n\nYour code is \d{6}\. It works for 30 minutes\./); expect(m).not.toMatch(/\b(we|our|us)\b/i);
   expect((await r.clone().json() as any).message).toMatch(/^If that address can receive mail, a code is on its way\./);
 });
