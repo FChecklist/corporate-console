@@ -3,6 +3,15 @@
 Newest first. Rule: every deploy bumps the version and adds an entry here (standard of 20 Nov 2026).
 Numbering: 0.4.0 = `GET /api/me` for Home and the games. 0.3.2 = the line before it (audit fixes for 0.3.1: the one-time sign-in code survives a reload; the offline worker in browsers without `cookieStore`). 0.3.1 = audit fixes for 0.3.0: a decline ends the worker and cache on every page. 0.3.0 = consent order, step banner text, forms, 404 (the same branch; it was audited FAIL on its first head and is not deployed). 0.2.2 = banners, SEO, plain errors (live). 0.1.1 = PR #4 (bridge tests, no code change). 0.2.0 and 0.2.1 = PR #2 (these entries). They deploy together; the build carries 0.2.1.
 
+## 0.4.16 - 8 Dec 2026 (not deployed)
+In plain words: console e-mails begin with the mark १३९, and the console says participants instead of players.
+### Changed
+- `functions/_lib/auth-core.ts`: both mail senders put `१३९` and a blank line before the text (plain-text mail only; there is no HTML body).
+- Visible wording players to participants: `chooser.mjs`, `seo.mjs`, `public/core/{features,status,page-seo}.js`, `public/screens/{control,create,playerview}.js`. Code names unchanged.
+- Offline worker cache `console-shell-v8`.
+### Tests
+- `tests/release-0-4-16.test.ts`.
+
 ## 0.4.15 - 6 Dec 2026 (copy only; owner order; LIVE since 6 Dec 2026 about 21:55 IST, live file says 21:46: deploy `f3bf93c3-3112-49e8-b018-5ab90b4f83dd`, rollback `c74efaba-ab1d-4f3a-9b0b-1bfd8235e269` = 0.4.14, commit `9e6bc18`, merged to the default branch by PR #27)
 In plain words: the sign-in page says email instead of work e-mail, and the email box shows the word email.
 ### Changed

@@ -116,10 +116,10 @@ test("My games: the seven status words are exactly the console's, each card has 
     expect(o.querySelector("#approval-note")!.textContent).toContain("comes in with nothing else");
     expect(o.querySelector("#approval-note")!.textContent).toContain("Corporate Tambola:");
     const names = (eid: string) => [...tam.find((c) => c.dataset.eid === eid).querySelectorAll("button, a.btn")].map((b: any) => b.textContent);
-    expect(names("DRAFT01")).toEqual(["Open", "Publish", "See what players see", "Make a copy", "Delete draft"]);
-    expect(names("READY01")).toEqual(["Open control room", "See what players see", "Make a copy"]);
+    expect(names("DRAFT01")).toEqual(["Open", "Publish", "See what participants see", "Make a copy", "Delete draft"]);
+    expect(names("READY01")).toEqual(["Open control room", "See what participants see", "Make a copy"]);
     expect(tam.find((c) => c.dataset.eid === "BOBS001").querySelector(".role")!.textContent).toBe("Host");
-    expect(names("BOBS001")).toEqual(["Open control room", "See what players see"]); // a Host cannot copy the organizer's game
+    expect(names("BOBS001")).toEqual(["Open control room", "See what participants see"]); // a Host cannot copy the organizer's game
     expect(tam.find((c) => c.dataset.eid === "BOBS001").textContent).toContain("Invited by Bob Industries");
     expect(o.textContent).toContain("Tic-Tac-Toe is slow, try again.");
   } finally { w.stop(); }

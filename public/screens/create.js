@@ -12,8 +12,8 @@ import { stepBanner } from "../core/steps.js";
 /** the one wording of the free offer (owner, 2 Dec 2026) */
 export const FREE_LINE = "Free up to 10 people";
 const WORDS = {
-  tambola: "Numbers are called, players mark their tickets.",
-  bingo: "Numbers are called, players mark their cards.",
+  tambola: "Numbers are called, participants mark their tickets.",
+  bingo: "Numbers are called, participants mark their cards.",
   tictactoe: "A knock-out tournament of quick matches.",
   snakesladders: "A board race: everyone throws and climbs.",
   luckbychance: "Quick rounds where luck picks the winner.",

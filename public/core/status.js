@@ -69,7 +69,7 @@ export function rowActions(g, caps = {}, status = rowStatus(g)) {
   out.push({ id: "open", label: results ? "Results and game log" : "Open", main: true });
   if (mine && status === "draft") out.push({ id: "publish", label: "Publish", target: "publish" });
   if (mine && (status === "pending" || status === "overdue")) out.push({ id: "pay", label: "Pay now", target: "pay" });
-  if (caps && caps.features && caps.features.preview) out.push({ id: "preview", label: "See what players see" });
+  if (caps && caps.features && caps.features.preview) out.push({ id: "preview", label: "See what participants see" });
   if (mine && status !== "deleted") out.push({ id: "copy", label: "Make a copy" });
   if (mine && status === "draft") out.push({ id: "delete-draft", label: "Delete draft", danger: true });
   return out;

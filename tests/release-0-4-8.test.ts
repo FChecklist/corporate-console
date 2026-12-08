@@ -12,7 +12,7 @@ const read = (p: string) => readFileSync(join(root, p), "utf8");
 const releases = JSON.parse(read("releases.json"));
 
 test("0.4.8 is in the release list (0.4.9 sits above it), stamped at its deploy (5 Dec 2026 UTC), package.json is past it", () => {
-  const r = releases[7];
+  const r = releases[8];
   expect(r.version).toBe("0.4.8");
   expect(r.releasedAt).toBe("2026-12-05T19:34:52.435Z"); // stamped by the deployer at the 0.4.8 deploy (commit 3fc869b, Pages 5b57b907)
   expect(r.note).toContain("not deployed");
@@ -21,7 +21,7 @@ test("0.4.8 is in the release list (0.4.9 sits above it), stamped at its deploy 
   expect(/\b(we|our|us)\b/i.test(r.userNote)).toBe(false);
   expect(/\bfree\b/i.test(r.userNote)).toBe(false);
   expect(r.userNote).toMatch(/\byou\b/i);
-  expect(releases[8].version).toBe("0.4.7");
+  expect(releases[9].version).toBe("0.4.7");
   expect(JSON.parse(read("package.json")).version).toBe(releases[0].version); // 0.4.9 now sits above it
 });
 
@@ -35,7 +35,7 @@ test("CHANGELOG.md and docs/KNOWLEDGE.md carry 0.4.8; the runbook's cron step co
   for (const g of ["CON-CRON-1", "/cron/sweep", "CRON_SWEEP_TOKEN", "503", "deploy Pages first, then the Worker"]) expect([g, entry.includes(g)]).toEqual([g, true]);
   const k = read("docs/KNOWLEDGE.md");
   expect(k).toContain("## 2l. What 0.4.8 added");
-  expect(k).toContain("for version " + releases[2].version + ",");
+  expect(k).toContain("for version " + releases[3].version + ",");
   const rb = read("docs/GO_LIVE_RUNBOOK.md").replace(/\r/g, "");
   const s28 = rb.slice(rb.indexOf("**2.8 "), rb.indexOf("**2.9 "));
   expect(s28).toContain("CRON_SWEEP_TOKEN");
@@ -47,8 +47,8 @@ test("CHANGELOG.md and docs/KNOWLEDGE.md carry 0.4.8; the runbook's cron step co
 
 test("a build carries 0.4.8 in version.json", () => {
   const out = mkdtempSync(join(tmpdir(), "rel48-"));
-  build({ env: "live", out, version: releases[7].version, commit: "0123456789ab", releasedAt: releases[7].releasedAt });
+  build({ env: "live", out, version: releases[8].version, commit: "0123456789ab", releasedAt: releases[8].releasedAt });
   const v = JSON.parse(readFileSync(join(out, "version.json"), "utf8"));
   expect([v.version, v.consoleVersion, v.product]).toEqual(["0.4.8", "0.4.8", "corporate-console"]);
-  expect(v.changes[7]).toMatchObject({ version: "0.4.8" });
+  expect(v.changes[8]).toMatchObject({ version: "0.4.8" });
 });

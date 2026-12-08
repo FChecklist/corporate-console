@@ -91,7 +91,7 @@ export function llmsTxt(cfg, env, liveGames) {
 
 > The organizer's console for Corporate Games. Organizers and hosts sign in with an email (no password) to set up, share, pay for and run company games, with one sign-in for all of them.
 
-${PRIVACY_LINE} A game can be played with only an employee ID or an e-mail. Players do not sign in to this console: they open the link the organizer shares.
+${PRIVACY_LINE} A game can be played with only an employee ID or an e-mail. Participants do not sign in to this console: they open the link the organizer shares.
 
 ## Pages
 - [Games for your team](${origin}/games/): the games an organizer can create, with a Create button for each.

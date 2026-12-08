@@ -16,7 +16,7 @@ export function cardFacts(g) {
   const f = [];
   // 0.4.4: no 'Up to N people' boast on a card. The only size line is the free one, in the one wording the owner fixed (2 Dec 2026).
   if (Number.isInteger(g.freeCap) && g.freeCap > 0) f.push(FREE_LINE(g.freeCap));
-  f.push(g.goldenButton === "claim" ? "Players press Claim when they have a winning line." : "The game claims for the players. The button says You won.");
+  f.push(g.goldenButton === "claim" ? "Participants press Claim when they have a winning line." : "The game claims for the participants. The button says You won.");
   return f;
 }
 

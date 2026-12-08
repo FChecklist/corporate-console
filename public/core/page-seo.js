@@ -2,7 +2,7 @@
 // The app lives at one address ("/") and its screens are #/ routes. The first page a visitor sees, signed out, is public and may be indexed (its head says so).
 // Once someone is SIGNED IN, every screen shows personal things (games, billing, account): the page then says noindex,nofollow and carries a title of its own, so no signed-in screen
 // can be kept in a search result or an AI summary. Signing out puts the public head back. No inline script, no storage.
-export const SCREEN_TITLES = { home: "Home", mygames: "My games", create: "Create a new game", control: "Control room", billing: "Billing", account: "Account", view: "Player's screen view" };
+export const SCREEN_TITLES = { home: "Home", mygames: "My games", create: "Create a new game", control: "Control room", billing: "Billing", account: "Account", view: "Participant's screen view" };
 export const SITE = "Corporate Games console";
 
 /** the title of the screen for a route like "mygames" or "create/from" */

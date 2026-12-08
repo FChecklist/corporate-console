@@ -174,10 +174,10 @@ test("G1: a game that did not start (not_started) is NOT grouped as Completed: i
 });
 
 test("V1: version 0.4.12 is the newest release (clubbed with 0.4.11), dated 6 Dec 2026 after 0.4.11's stamp and already past, with a plain sentence; package.json, CHANGELOG, KNOWLEDGE and the offline worker cache agree", () => {
-  const r = releases[3]; // 0.4.13 now sits above it (hotfix)
+  const r = releases[4]; // 0.4.13 now sits above it (hotfix)
   expect(r.version).toBe("0.4.12");
-  expect(releases[4].version).toBe("0.4.11");
-  expect(Date.parse(r.releasedAt)).toBeGreaterThan(Date.parse(releases[4].releasedAt));
+  expect(releases[5].version).toBe("0.4.11");
+  expect(Date.parse(r.releasedAt)).toBeGreaterThan(Date.parse(releases[5].releasedAt));
   expect(r.releasedAt.slice(0, 10)).toBe("2026-12-06");
   expect(Date.parse(r.releasedAt)).toBeLessThan(Date.now());
   expect(r.note).toContain("Not deployed");
@@ -189,7 +189,7 @@ test("V1: version 0.4.12 is the newest release (clubbed with 0.4.11), dated 6 De
   expect(c.indexOf("## 0.4.12 ")).toBeLessThan(c.indexOf("## 0.4.11 ")); // both entries kept, 0.4.12 on top
   expect(c.indexOf("## 0.4.11 ")).toBeLessThan(c.indexOf("## 0.4.10 "));
   expect(read("docs/KNOWLEDGE.md")).toContain("## 2p. What 0.4.12 added");
-  expect(read("public/sw.js")).toContain('const CACHE = "console-shell-v7"');
+  expect(read("public/sw.js")).toContain('const CACHE = "console-shell-v8"');
   expect(read("public/sw.js")).not.toMatch(/v2 of the cache name/); // the stale comment is gone
 });
 

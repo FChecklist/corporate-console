@@ -119,9 +119,13 @@ export async function sessionOf(req: Request, env: Env, now: number): Promise<{ 
 /** Test addresses (owner rule 30 Oct: demoN@demo-test.invalid) can never be delivered, so nothing is ever sent to them: the mail is only RECORDED here (the last 50, in memory), never given to the mail service. */
 export const recordedMail: Array<{ to: string; subject: string; text: string }> = [];
 export const isTestAddress = (to: string) => /\.invalid$/i.test(String(to).trim());
+/** Owner order (25 Nov 2026): every console e-mail starts with the mark, then a blank line. Added here, in the two senders, so no mail can miss it. All console mail is plain text. */
+export const MAIL_MARK = "\u0967\u0969\u096F";
+const marked = (text: string) => `${MAIL_MARK}\n\n${text}`;
 /** One mail to several people at once, with optional attachments (the end-of-game report). Test addresses (.invalid) are only recorded, never given to the mail service. */
 export type Attachment = { filename: string; contentB64: string };
 export async function sendMailEx(env: Env, o: { to: string[]; subject: string; text: string; attachments?: Attachment[]; replyTo?: string; from?: string }): Promise<string | undefined> {
+  o = { ...o, text: marked(o.text) };
   const real = o.to.filter((a) => !isTestAddress(a));
   for (const a of o.to.filter(isTestAddress)) { recordedMail.push({ to: a, subject: o.subject, text: o.text }); if (recordedMail.length > 50) recordedMail.shift(); }
   if (!real.length) return;
@@ -131,7 +135,8 @@ export async function sendMailEx(env: Env, o: { to: string[]; subject: string; t
   if (!r.ok) throw await mailFailure(r);
   try { return String(((await r.json()) as any)?.id || "") || undefined; } catch { return undefined; } // the mail service's id of this mail, so a later bounce notice can be matched
 }
-async function sendMail(env: Env, to: string, subject: string, text: string) {
+async function sendMail(env: Env, to: string, subject: string, body: string) {
+  const text = marked(body);
   if (isTestAddress(to)) { recordedMail.push({ to, subject, text }); if (recordedMail.length > 50) recordedMail.shift(); if (env.MAILER) await env.MAILER(to, subject, text); return; } // a test mailer may watch it; the real mail service never does
   if (env.MAILER) return env.MAILER(to, subject, text);
   if (!env.RESEND_API_KEY) throw new Error("no mail key");

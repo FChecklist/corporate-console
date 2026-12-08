@@ -41,10 +41,10 @@ test("every address in the sitemap is the canonical address of a page that says 
 test("lastmod is given only where it is true: What's new carries the date of the newest release (0.4.12) which is dated (a blank date fails), the other pages carry none", () => {
   const r = rows(rd(live, "sitemap.xml"));
   const newest = String(releases[0].releasedAt).slice(0, 10);
-  expect(newest).toBe("2026-12-06"); // 0.4.9 carries its date; a blank release date must fail here
+  expect(newest).toBe("2026-12-08"); // 0.4.9 carries its date; a blank release date must fail here
   expect(r.find((x) => x.loc.endsWith("/changes"))!.lastmod).toBe(newest);
   expect(r.filter((x) => !x.loc.endsWith("/changes")).every((x) => x.lastmod === undefined)).toBe(true);
-  expect(releases[0].version).toBe("0.4.15");
+  expect(releases[0].version).toBe("0.4.16");
 });
 
 test("robots.txt: public pages open, private paths closed, training crawlers told no, and the sitemap named with its full live address", () => {
