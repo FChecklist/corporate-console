@@ -17,7 +17,7 @@ const releases = JSON.parse(read("releases.json"));
 const C = "0123456789ab";
 const walk = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)]));
 let built: string | null = null;
-const liveBuild = () => { if (!built) { built = mkdtempSync(join(tmpdir(), "rel410-")); build({ env: "live", out: built, version: releases[2].version, commit: C, releasedAt: releases[2].releasedAt }); } return built; };
+const liveBuild = () => { if (!built) { built = mkdtempSync(join(tmpdir(), "rel410-")); build({ env: "live", out: built, version: releases[3].version, commit: C, releasedAt: releases[3].releasedAt }); } return built; };
 
 // ---- 1. cache ----
 test("C1: every local module address inside the shipped scripts carries ?v=<commit> (static, dynamic, the ternary, the words file); the worker's own address never", () => {
@@ -56,7 +56,7 @@ async function swFetch(o: { cached?: string; net: string | "offline" }) {
 test("C3: the offline worker asks the network first (a kept copy is used only offline), and its cache name is the current one (v3 since 0.4.11) so older copies are dropped", async () => {
   expect(await swFetch({ cached: "OLD", net: "NEW" })).toBe("NEW");
   expect(await swFetch({ cached: "OLD", net: "offline" })).toBe("OLD");
-  expect(read("public/sw.js")).toContain('const CACHE = "console-shell-v7"');
+  expect(read("public/sw.js")).toContain('const CACHE = "console-shell-v8"');
 });
 
 // ---- 2. build and deploy guards ----
@@ -150,17 +150,17 @@ test("CY3: the pay step preselects the currency on its own address (?currency=US
 
 // ---- 5. version ----
 test("V1: 0.4.10 is in the release list (0.4.11 sits above it), dated 6 Dec 2026, not deployed, with a plain sentence; package.json, CHANGELOG.md and KNOWLEDGE.md agree; the build carries it", () => {
-  const r = releases[5];
+  const r = releases[6];
   expect(r.version).toBe("0.4.10");
   expect(r.releasedAt.slice(0, 10)).toBe("2026-12-06");
   expect(r.note).toContain("Not deployed");
   expect(r.userNote).toMatch(/\byou\b/i);
   expect(/\b(we|our|us)\b/i.test(r.userNote)).toBe(false);
-  expect(releases[6].version).toBe("0.4.9");
+  expect(releases[7].version).toBe("0.4.9");
   expect(JSON.parse(read("package.json")).version).toBe(releases[0].version); // 0.4.11 now sits above it
   const c = read("CHANGELOG.md");
   expect(c.indexOf("## 0.4.10 ")).toBeGreaterThan(-1);
   expect(c.indexOf("## 0.4.10 ")).toBeLessThan(c.indexOf("## 0.4.9 "));
   expect(read("docs/KNOWLEDGE.md")).toContain("## 2n. What 0.4.10 added");
-  expect(JSON.parse(readFileSync(join(liveBuild(), "version.json"), "utf8")).version).toBe(releases[2].version);
+  expect(JSON.parse(readFileSync(join(liveBuild(), "version.json"), "utf8")).version).toBe(releases[3].version);
 });

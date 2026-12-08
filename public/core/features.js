@@ -28,8 +28,8 @@ export const canStart = (game, role) => has(game, "manualStart") && (role === "o
 export function factLines(game) {
   const out = [], c = game && game.caps;
   // 0.4.4: no 'Up to N people' boast. The free offer has one wording ("Free up to 10 people"): it is on the free button and in the price line, not repeated here.
-  if (has(game, "claim")) out.push("Players press Claim when they have a winning line.");
-  else if (game && game.goldenButton === "announce") out.push("The system claims for the players. The button says You won.");
+  if (has(game, "claim")) out.push("Participants press Claim when they have a winning line.");
+  else if (game && game.goldenButton === "announce") out.push("The system claims for the participants. The button says You won.");
   if (has(game, "finalSay")) out.push("The organizer has the final say on prizes after the game.");
   return out;
 }

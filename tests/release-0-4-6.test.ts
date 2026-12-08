@@ -11,10 +11,10 @@ const root = join(import.meta.dir, "..");
 const read = (p: string) => readFileSync(join(root, p), "utf8");
 const releases = JSON.parse(read("releases.json"));
 const out = mkdtempSync(join(tmpdir(), "rel46-"));
-build({ env: "live", out, version: releases[9].version, commit: "0123456789ab", releasedAt: releases[9].releasedAt }); // the 0.4.6 build (0.4.7 sits above it)
+build({ env: "live", out, version: releases[10].version, commit: "0123456789ab", releasedAt: releases[10].releasedAt }); // the 0.4.6 build (0.4.7 sits above it)
 
 test("0.4.6 is in the release list (0.4.7 sits above it), dated 4 Dec 2026, not deployed, with a plain sentence for /changes", () => {
-  const r = releases[9];
+  const r = releases[10];
   expect(r.version).toBe("0.4.6");
   expect(r.releasedAt.slice(0, 10)).toMatch(/^2026-12-0[45]$/); // dated 4 Dec 2026; the deploy stamped it again on 5 Dec (commit cdb136b)
   expect(r.note).toContain("not deployed");
@@ -22,7 +22,7 @@ test("0.4.6 is in the release list (0.4.7 sits above it), dated 4 Dec 2026, not 
   expect(/\b(we|our|us)\b/i.test(r.userNote)).toBe(false);
   expect(/\bfree\b/i.test(r.userNote)).toBe(false);
   expect(r.userNote).toMatch(/\byou\b/i);
-  expect(releases[10].version).toBe("0.4.5");
+  expect(releases[11].version).toBe("0.4.5");
   expect(JSON.parse(read("package.json")).version).toBe(releases[0].version); // 0.4.7 sits above this release now
 });
 
@@ -36,13 +36,13 @@ test("CHANGELOG.md and docs/KNOWLEDGE.md say what 0.4.6 changed (items 1 to 7) a
   for (const g of ["(1)", "(2)", "(3)", "(4)", "(5)", "(6)", "(7)", "PAY_VIA_MONEYPENNY", "PAY_VIA_CONSOLE", "MNP_URL", "corporate-games-bar", "credit-order"]) expect([g, entry.includes(g)]).toEqual([g, true]);
   const k = read("docs/KNOWLEDGE.md");
   expect(k).toContain("## 2j. What 0.4.6 added");
-  expect(k).toContain("for version " + releases[2].version + ","); // the header names the newest release (0.4.7 now)
+  expect(k).toContain("for version " + releases[3].version + ","); // the header names the newest release (0.4.7 now)
 });
 
 test("a build carries 0.4.6 in version.json", () => {
   const v = JSON.parse(readFileSync(join(out, "version.json"), "utf8"));
   expect([v.version, v.consoleVersion, v.product]).toEqual(["0.4.6", "0.4.6", "corporate-console"]);
-  expect(v.changes[9]).toMatchObject({ version: "0.4.6" });
+  expect(v.changes[10]).toMatchObject({ version: "0.4.6" });
 });
 
 test("the pay settings: MNP_URL is Moneypenny, PAY_VIA_MONEYPENNY is 1, secrets are never written in wrangler.toml, and the console has no PAY_VIA_CONSOLE setting", () => {
