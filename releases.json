@@ -1,7 +1,7 @@
 [
  {
   "version": "0.4.16",
-  "releasedAt": "2026-12-08T12:12:16.591Z",
+  "releasedAt": "2026-12-08T12:29:25.884Z",
   "note": "console 0.4.16: (a) every console e-mail (sign-in code, game report, report resend, failure notice) starts with the mark and a blank line (functions/_lib/auth-core.ts); (b) customer-visible wording says participants, not players. No behaviour, rule, option, price or money change. Offline worker cache console-shell-v8. Not deployed.",
   "userNote": "The console now says participants, and its e-mails begin with the same small mark as its pages."
  },
