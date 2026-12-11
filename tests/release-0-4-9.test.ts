@@ -32,5 +32,5 @@ test("a build carries 0.4.9 in version.json", () => {
   build({ env: "live", out, version: releases[8].version, commit: "0123456789ab", releasedAt: releases[8].releasedAt });
   const v = JSON.parse(readFileSync(join(out, "version.json"), "utf8"));
   expect([v.version, v.consoleVersion]).toEqual(["0.4.9", "0.4.9"]);
-  expect(v.changes[7]).toMatchObject({ version: "0.4.9" });
+  expect(v.changes[8]).toMatchObject({ version: "0.4.9" });
 });

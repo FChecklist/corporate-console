@@ -58,7 +58,7 @@ test("a build carries 0.4.2 in version.json with the stamped release time, and e
   build({ env: "live", out, version: releases[15].version, commit: "0123456789ab", releasedAt: releases[15].releasedAt });
   const v = JSON.parse(readFileSync(join(out, "version.json"), "utf8"));
   expect([v.version, v.consoleVersion, v.product, v.releasedAt, v.releasedAtIST]).toEqual(["0.4.2", "0.4.2", "corporate-console", "2026-11-29T22:38:18.158Z", "30 Nov 2026, 04:08 IST"]);
-  expect(v.changes[14]).toMatchObject({ version: "0.4.2" });
+  expect(v.changes[15]).toMatchObject({ version: "0.4.2" });
   const { showVersion } = await import("../public/core/version.js");
   const doc: any = new Window({ url: "https://console.corporatetambola.com/" }).document;
   await showVersion(doc, async () => ({ json: async () => v }));
