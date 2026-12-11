@@ -1,4 +1,4 @@
-// Project: CORP_TAMBOLA (console) | Version: unversioned on this branch | Change ID: pending | Date: 2026-12-11
+// Project: CORP_TAMBOLA (console) | Version: 0.4.17 | Change ID: pending | Date: 2026-12-11
 // Purpose: the console must have a working Terms link and a working Privacy link. Before this fix, /terms and /privacy
 // (and the .html forms that the Account screen uses) returned 404, so the legal links led nowhere.
 // The test reads the source files, so it needs no build and no network: it checks that

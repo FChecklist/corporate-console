@@ -6,7 +6,8 @@ Numbering: 0.4.0 = `GET /api/me` for Home and the games. 0.3.2 = the line before
 ## 0.4.17 - 11 Dec 2026 (not deployed)
 
 ### Changed
-- Version bump only (patch). No wording, rule or behaviour change. Release tests now expect 0.4.17 on top and 0.4.16 directly under it.
+- The addresses `/terms`, `/terms.html`, `/privacy` and `/privacy.html` now forward (302) to the Terms page on the Home site. Before this, they showed a 404 page. So what a visitor sees does change: the Terms and Privacy links now open the Terms text. `/privacy` goes to the `#privacy` section of that page (live check, 11 Dec 2026: `home.corporatetambola.com/terms` has `<h2 id="privacy">`). File: `public/_redirects`, commit `a47c931`.
+- Release tests now expect 0.4.17 on top and 0.4.16 directly under it. No other wording or rule change.
 
 ### Tests
 - `tests/release-0-4-17.test.ts` (new); pins updated in `release-0-2-2`, `release-0-3-0`, `release-0-3-1`, `release-0-3-2`, `release-0-4-0`, `release-0-4-1`, `release-0-4-16`, `sitemap-content`.

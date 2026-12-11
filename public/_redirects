@@ -1,4 +1,4 @@
-# Project: CORP_TAMBOLA (console) | Version: unversioned on this branch | Change ID: pending | Date: 2026-12-11
+# Project: CORP_TAMBOLA (console) | Version: 0.4.17 | Change ID: pending | Date: 2026-12-11
 # Purpose: the console's legal links (public/screens/account.js LEGAL, and the sign-in screen) point at /terms.html and /privacy.html.
 # Until now those addresses returned 404. The Terms and Privacy text lives on the Home site (home.corporatetambola.com), which is the
 # one page the console already sends people to (public/core/boot.js TERMS_URL). So these routes only forward there: no new wording.
