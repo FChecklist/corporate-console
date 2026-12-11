@@ -3,6 +3,14 @@
 Newest first. Rule: every deploy bumps the version and adds an entry here (standard of 20 Nov 2026).
 Numbering: 0.4.0 = `GET /api/me` for Home and the games. 0.3.2 = the line before it (audit fixes for 0.3.1: the one-time sign-in code survives a reload; the offline worker in browsers without `cookieStore`). 0.3.1 = audit fixes for 0.3.0: a decline ends the worker and cache on every page. 0.3.0 = consent order, step banner text, forms, 404 (the same branch; it was audited FAIL on its first head and is not deployed). 0.2.2 = banners, SEO, plain errors (live). 0.1.1 = PR #4 (bridge tests, no code change). 0.2.0 and 0.2.1 = PR #2 (these entries). They deploy together; the build carries 0.2.1.
 
+## 0.4.17 - 11 Dec 2026 (not deployed)
+
+### Changed
+- Version bump only (patch). No wording, rule or behaviour change. Release tests now expect 0.4.17 on top and 0.4.16 directly under it.
+
+### Tests
+- `tests/release-0-4-17.test.ts` (new); pins updated in `release-0-2-2`, `release-0-3-0`, `release-0-3-1`, `release-0-3-2`, `release-0-4-0`, `release-0-4-1`, `release-0-4-16`, `sitemap-content`.
+
 ## 0.4.16 - 8 Dec 2026 (not deployed)
 In plain words: console e-mails begin with the mark १३९, and the console says participants instead of players.
 ### Changed

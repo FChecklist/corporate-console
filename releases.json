@@ -1,5 +1,11 @@
 [
  {
+  "version": "0.4.17",
+  "releasedAt": "2026-12-11T12:00:00.000Z",
+  "note": "console 0.4.17: release-hold patch. Test-only and version: the release-tests index now reads the release by version (no wording or behaviour change).",
+  "userNote": "No change to what you see. Internal release checks only."
+ },
+ {
   "version": "0.4.16",
   "releasedAt": "2026-12-08T12:29:25.884Z",
   "note": "console 0.4.16: (a) every console e-mail (sign-in code, game report, report resend, failure notice) starts with the mark and a blank line (functions/_lib/auth-core.ts); (b) customer-visible wording says participants, not players. No behaviour, rule, option, price or money change. Offline worker cache console-shell-v8. Not deployed.",
