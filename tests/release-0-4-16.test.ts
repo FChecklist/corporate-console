@@ -34,9 +34,9 @@ test("W1: no 'players' in visible console text", () => {
     expect([f, read(f).split(/\r?\n/).filter((l) => !/^\s*(\/\/|\/\*)/.test(l) && /\b[Pp]layers\b/.test(l))]).toEqual([f, []]);
   expect(read("public/core/page-seo.js")).toContain("Participant's screen view");
 });
-test("V1: 0.4.16 is the newest release; package.json, CHANGELOG and the offline worker cache agree", () => {
-  expect(JSON.parse(read("releases.json"))[0].version).toBe("0.4.16");
-  expect(JSON.parse(read("package.json")).version).toBe("0.4.16");
+test("V1: 0.4.16 sits under 0.4.17; package.json, CHANGELOG agree on the newest release", () => {
+  expect(JSON.parse(read("releases.json"))[1].version).toBe("0.4.16");
+  expect(JSON.parse(read("package.json")).version).toBe("0.4.17");
   expect(read("CHANGELOG.md").indexOf("## 0.4.16 ")).toBeLessThan(read("CHANGELOG.md").indexOf("## 0.4.15 "));
   expect(read("public/sw.js")).toContain('const CACHE = "console-shell-v8"');
 });
