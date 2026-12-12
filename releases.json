@@ -1,7 +1,7 @@
 [
  {
   "version": "0.4.17",
-  "releasedAt": "2026-12-11T12:00:00.000Z",
+  "releasedAt": "2026-12-12T08:09:31.142Z",
   "note": "console 0.4.17: release-hold patch. Adds the /terms and /privacy forwards (commit a47c931): these addresses used to show 404 and now forward to the Terms page on the Home site (privacy at its #privacy section). Release tests now read the release by version.",
   "userNote": "The Terms and Privacy links now open the Terms and Privacy text on the home site, instead of an error page."
  },
