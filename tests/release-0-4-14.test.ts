@@ -132,9 +132,9 @@ test("B2: the CSV of such a row has no 0.00 amount: Amount empty, Currency Credi
 
 // ---- release hygiene ----
 test("V1: version 0.4.14 is the newest release, dated 6 Dec 2026 after 0.4.13's stamp (08:10 UTC) and already past, with a plain sentence; package.json, CHANGELOG, KNOWLEDGE and the offline worker cache agree", () => {
-  const r = releases[2];
-  expect(releases[2].version).toBe("0.4.14"); // 0.4.15 now sits above it (copy only)
-  expect(releases[3].version).toBe("0.4.13");
+  const r = releases[3];
+  expect(releases[3].version).toBe("0.4.14"); // 0.4.15 now sits above it (copy only)
+  expect(releases[4].version).toBe("0.4.13");
   expect(Date.parse(r.releasedAt)).toBeGreaterThan(Date.parse("2026-12-06T08:10:00Z"));
   expect(Date.parse(r.releasedAt)).toBeLessThan(Date.now());
   expect(r.releasedAt.slice(0, 10)).toBe("2026-12-06");

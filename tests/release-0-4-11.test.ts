@@ -169,14 +169,14 @@ test("SW1: returning browsers pick up the new Pay code: the offline worker's cac
 });
 
 test("V1: 0.4.11 is in the release list (0.4.12 sits above it), dated 6 Dec 2026 and already past (IST), not deployed, with a plain sentence; package.json, CHANGELOG.md and KNOWLEDGE.md agree", () => {
-  const r = releases[5]; // 0.4.12 now sits above it (clubbed deploy)
+  const r = releases[6]; // 0.4.12 now sits above it (clubbed deploy)
   expect(r.version).toBe("0.4.11");
   expect(r.releasedAt.slice(0, 10)).toBe("2026-12-06");
   expect(Date.parse(r.releasedAt)).toBeLessThan(Date.now()); // never a future stamp
   expect(r.note).toContain("Not deployed");
   expect(r.userNote).toMatch(/\byou\b/i);
   expect(/\b(we|our|us)\b/i.test(r.userNote)).toBe(false);
-  expect(releases[6].version).toBe("0.4.10");
+  expect(releases[7].version).toBe("0.4.10");
   expect(JSON.parse(read("package.json")).version).toBe(releases[0].version); // 0.4.12 now
   const c = read("CHANGELOG.md");
   expect(c.indexOf("## 0.4.11 ")).toBeGreaterThan(-1);
