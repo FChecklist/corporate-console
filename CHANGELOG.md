@@ -3,18 +3,24 @@
 Newest first. Rule: every deploy bumps the version and adds an entry here (standard of 20 Nov 2026).
 Numbering: 0.4.0 = `GET /api/me` for Home and the games. 0.3.2 = the line before it (audit fixes for 0.3.1: the one-time sign-in code survives a reload; the offline worker in browsers without `cookieStore`). 0.3.1 = audit fixes for 0.3.0: a decline ends the worker and cache on every page. 0.3.0 = consent order, step banner text, forms, 404 (the same branch; it was audited FAIL on its first head and is not deployed). 0.2.2 = banners, SEO, plain errors (live). 0.1.1 = PR #4 (bridge tests, no code change). 0.2.0 and 0.2.1 = PR #2 (these entries). They deploy together; the build carries 0.2.1.
 
-## 0.4.16 addition - 18 Dec 2026 (PAY-FIX-1, finding C4: honest wording after a timeout; same unreleased version, NOT deployed)
-Version decision: no new number. 0.4.16 has not been deployed, so this wording ships with it. A new number (0.4.17) would move the index-based release tests (16 failures seen).
-In plain words: after a timeout or a 502 the payer was told "nothing has been taken from you". The server may already have taken the payment. The payer is now told that the payment could not be confirmed, not to pay again, and to check the balance in about a minute.
+## 0.4.16 (unreleased, this addition) - 18 Dec 2026 (PAY-FIX-1, finding C4: honest wording only for a call after a payment; NOT deployed; MUST NOT SHIP before the Moneypenny cron is verified live)
+In plain words: the old sentence "nothing has been taken from you" is kept for every call before a payment, where it is true. Only the calls that can come after a payment was taken (the confirm and the check of a game) now say that the payment could not be confirmed, that the payer must not pay again, and that money taken is credited automatically (see the gate below).
+### Gate: do not ship this before the cron is verified
+The new sentence promises that taken money is credited automatically. That depends on Moneypenny's 5-minute cron (moneypenny PR #20, version 0.5.7) and on the secret RECONCILE_KEY being set on both Workers. Until the owner has checked the cron live (its Worker log shows `job: scheduled` every 5 minutes with `its_credit_sweep` ok:true), do not deploy this wording. No time is promised in the wording.
 ### Changed
-- `functions/_lib/pay-core.ts` `MSG.busy`: the answer for every soft failure of Moneypenny or the game. The old sentence is gone.
-- `public/pay-link.js` `BUSY` (the page's own fallback text): same new wording.
-- `packages/game-pack/zc-flow.js` `busy` (the Step 6 pay screen): same new wording. The copies vendored into the game repos still carry the old text until each game is re-vendored (not done here).
-- Money logic unchanged: the same requests, idempotency keys and amounts. A retried start reuses the pending purchase order on Moneypenny, so a retry does not open a second credit order (Moneypenny 0.5.6, test `test/payfix1-retry.test.js` C4-1).
+- `functions/_lib/pay-core.ts`: a new message `MSG.unclear`: "Your payment could not be confirmed. Please do not pay again. If money was taken, your credits will be added automatically. If they are not there after a while, contact support with your order number." Deviation from the owner brief: the brief's "We" and "us" are first-person words that the console voice test (S-voice, customer-text-guard) forbids on pay-step screens, so the wording is written without them. The meaning is unchanged. It is used only by `/pay/confirm`, `/pay/link/confirm` and `/pay/check` (failure answers, and a failed call that is caught). Every other answer keeps `MSG.busy`, unchanged.
+- The catch-all (`catch`) now uses `MSG.unclear` only for those three paths; the comment that said "nothing was taken" on every catch is corrected.
+- Not changed: `public/pay-link.js` and `packages/game-pack/zc-flow.js` (client copies of the old pre-payment sentence stay). The vendored game-pack copies in the game repos are not touched.
+- No money logic changed. A retried start reuses the pending order on Moneypenny for the same pack, currency and payer; after the pending order expires, a retry opens a new order (Moneypenny 0.5.7, CHANGELOG).
+### Version
+No new number. 0.4.16 has not been deployed, so this addition travels with it. A new number (0.4.17) would move the index-based release tests (`tests/release-*.test.ts`, which pin positions in `releases.json`); that is a bigger change, not made here. The live version (0.4.17 per the portfolio) is unverified and is not in this repository.
 ### Tests
-- Updated to the new wording: `tests/pay-core.test.ts` (also asserts the old claim is gone), `tests/pay-chain-its.test.ts`, `tests/pay-step.test.ts`, `tests/release-0-4-11.test.ts`, `tests/customer-text-guard.test.ts`.
+- `tests/pay-core.test.ts` ("Moneypenny down"): the check path now expects `MSG.unclear`; the quote, buy and pay paths still expect the old sentence.
+- `tests/smoke-pay.test.ts` (S-timeout): the check path expects "We could not confirm your payment"; the other paths expect the old sentence.
+- Other wording tests (`pay-chain-its`, `pay-step`, `release-0-4-11`, `customer-text-guard`) are unchanged and still pass with the old sentence on pre-payment paths.
+- Run on this head: see the PR body for the counts.
 ### Not covered
-- Live pages not checked; the game repos still show the old text until they re-vendor game-pack; no deploy; no payment call.
+- Live pages not checked. The three-second timeout is unchanged. Whether the payer's bank has taken money is not known from the console.
 
 ## 0.4.16 - 8 Dec 2026 (not deployed)
 In plain words: console e-mails begin with the mark १३९, and the console says participants instead of players.

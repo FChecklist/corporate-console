@@ -47,7 +47,9 @@ const EID = /^[A-Za-z0-9_-]{4,40}$/, ITEM = /^[A-Za-z0-9_.-]{1,40}$/, TOKEN = /^
 
 const json = (status: number, body: unknown, extra: Record<string, string> = {}) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...extra } });
 const MSG = {
-  busy: "Your payment could not be confirmed just now. Please do not pay again. Check your balance in about a minute, then look at the game again.",
+  busy: "Payment is not available just now, so it has not started and nothing has been taken from you. Please wait a few minutes, then press the button again. The game stays as it is.",
+  // PAY-FIX-1 (C4, audit round 2): only for a call that may come AFTER a payment was taken (confirm, check). Never before a payment.
+  unclear: "Your payment could not be confirmed. Please do not pay again. If money was taken, your credits will be added automatically. If they are not there after a while, contact support with your order number.",
   notOpen: "Paying for games is not open yet. Please check again soon.",
   csrf: "This request did not come from a Corporate Games page. Please open the game from the console and try again.",
   signIn: "Please sign in to your console to pay for your game.",
@@ -70,6 +72,8 @@ const MSG = {
 };
 const fail = (status: number, error: string, message: string, extra: Record<string, unknown> = {}) => json(status, { ok: false, error, message, ...extra });
 const busy = () => fail(503, "busy", MSG.busy);
+// the answer when a payment may already have been taken and is not yet confirmed
+const unclear = () => fail(503, "busy", MSG.unclear);
 
 function origins(env: Env): Record<string, string> { try { return JSON.parse(env.GAME_ORIGINS); } catch { return {}; } }
 /** the pages that may call the signed-in pay routes: the console (also its other addresses) and the games */
@@ -191,7 +195,7 @@ async function settle(env: Env, doFetch: typeof fetch, now: number, db: D1, game
 }
 
 /** Moneypenny's error code -> our own soft words (its text is never shown). */
-function softError(code: string): Response {
+function softError(code: string, afterPayment = false): Response {
   switch (code) {
     case "no_item": case "no_pack_covers": return fail(404, "no_item", MSG.noItem);
     case "price_changed": return fail(409, "price_changed", MSG.price);
@@ -199,7 +203,7 @@ function softError(code: string): Response {
     case "game_ref_used": case "account_frozen": return fail(409, "review", MSG.review);
     case "already_paid": return fail(409, "paid", MSG.alreadyPaid);
     case "link_expired": case "no_link": return fail(404, "bad_link", MSG.link);
-    default: return busy();
+    default: return afterPayment ? unclear() : busy();
   }
 }
 const codeOf = (r: { status: number; body: any }) => String(r?.body?.error?.code ?? "");
@@ -265,7 +269,7 @@ export async function handlePay(req: Request, env: Env, now: number, deps: PayDe
       const resp = respOf(body), oid = typeof body?.orderId === "string" ? body.orderId : "";
       if (!resp || !oid) return reply(fail(400, "invalid", MSG.bad));
       const cf = await mnp.post("/v1/game_pay/confirm", { order_ref: String(L.order_ref), order_id: oid, ...resp });
-      if (cf.status !== 200 || !cf.body?.ok) return reply(softError(codeOf(cf)));
+      if (cf.status !== 200 || !cf.body?.ok) return reply(softError(codeOf(cf), true)); // the payment window has finished: money may be taken
       if (!cf.body.paid) return reply(json(200, { ok: true, paid: false, pending: true, message: MSG.pending }));
       const left = await settle(env, doFetch, now, db, String(L.product), String(L.order_ref), cf.body.item ?? L.item);
       return reply(left ?? json(200, { ok: true, paid: true }));
@@ -316,7 +320,7 @@ export async function handlePay(req: Request, env: Env, now: number, deps: PayDe
       { const no = await mine(a); if (no) return reply(no); }
       await noteGame(env, db, now, { ...me, ...a });
       const cf = await mnp.post("/v1/game_pay/confirm", { order_ref: a.eid, order_id: oid, ...resp });
-      if (cf.status !== 200 || !cf.body?.ok) return reply(softError(codeOf(cf)));
+      if (cf.status !== 200 || !cf.body?.ok) return reply(softError(codeOf(cf), true)); // the payment window has finished: money may be taken
       if (!cf.body.paid) return reply(json(200, { ok: true, paid: false, pending: true, message: MSG.pending }));
       const left = await settle(env, doFetch, now, db, a.game, a.eid, cf.body.item);
       return reply(left ?? json(200, { ok: true, paid: true }));
@@ -345,13 +349,14 @@ export async function handlePay(req: Request, env: Env, now: number, deps: PayDe
       if (!a || !origins(env)[a.game]) return reply(fail(400, "invalid", MSG.bad));
       { const no = await mine(a); if (no) return reply(no); }
       const s = await mnp.get(`/v1/game_pay/status?order_ref=${encodeURIComponent(a.eid)}`);
-      if (s.status !== 200 || !s.body?.ok) return reply(softError(codeOf(s)));
+      if (s.status !== 200 || !s.body?.ok) return reply(softError(codeOf(s), true)); // a game may already be paid: "check" is after payment
       if (s.body.paid === true || s.body.status === "paid") { await noteGame(env, db, now, { ...me, ...a }, false); const left = await settle(env, doFetch, now, db, a.game, a.eid, s.body.item); return reply(left ?? json(200, { ok: true, paid: true })); } // a game Moneypenny calls paid is told even when the console's own note is gone (older than 90 days, another database): the signed-in organizer is the owner the game just confirmed
       return reply(json(200, { ok: true, paid: false, review: s.body.status === "review" }));
     }
     return reply(fail(404, "not_found", "There is nothing at this address."));
   } catch {
-    return reply(busy()); // Moneypenny (or the game) did not answer: soft words, and nothing was taken
+    // Moneypenny (or the game) did not answer. Before a payment: the soft words. After one (confirm, check): the "could not confirm" words.
+    return reply(path === "/pay/confirm" || path === "/pay/check" || path === "/pay/link/confirm" ? unclear() : busy());
   }
 }
 

@@ -142,7 +142,7 @@ describe("customer text guard: what a visitor of the built console reads", () =>
     expect(hit(`throw new Error("invalid signature");`, "hard word")).toBe(0);
     const names = new Set(served.map(([f]) => f));
     for (const f of ["functions/_lib/pay-core.ts", "functions/_lib/auth-core.ts", "functions/_lib/report-core.ts", "packages/game-pack/zc-flow.js", "packages/report/src/report.ts"]) expect([f, names.has(f)]).toEqual([f, true]);
-    expect(served.some(([f, p]) => f === "functions/_lib/pay-core.ts" && /Please do not pay again/.test(p) && !/nothing has been taken from you/.test(p))).toBe(true);
+    expect(served.some(([f, p]) => f === "functions/_lib/pay-core.ts" && /nothing has been taken from you/.test(p))).toBe(true);
   });
 
   for (const rule of RULES) {

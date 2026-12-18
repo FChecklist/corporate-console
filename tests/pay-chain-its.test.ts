@@ -61,7 +61,7 @@ async function world(o: { its?: Parameters<typeof makeIts>[0]; packs?: number[];
   const mailbox = alice.email.toLowerCase();
   return { call, ask, its, fake, gameState, sent, price, item, mailbox, balance: () => fake.accounts.get(mailbox) ?? 0, raw };
 }
-const KIND = /^Your payment could not be confirmed just now\. Please do not pay again\. Check your balance in about a minute, then look at the game again\.$/;
+const KIND = /^Payment is not available just now, so it has not started and nothing has been taken from you\. Please wait a few minutes, then press the button again\. The game stays as it is\.$/;
 /** the pack a shortfall of `short` credits buys: the smallest one on IT Services' own list */
 const packFor = (short: number) => PACK_SIZES.find((p) => p >= short)!;
 
@@ -183,15 +183,17 @@ t("Moneypenny's payment side is NOT configured (what its /health shows today, ra
 t("Moneypenny itself is down: the quote, the buy and the link all give the kind words; nothing is taken or started", async () => {
   const w = await world();
   w.fake.state.down = true;
-  for (const [m, p, body] of [["GET", `/pay/quote?game=${GAME}&eid=${EID}&item=${w.item}`, undefined], ["POST", "/pay/buy", w.ask()], ["POST", "/pay/link", w.ask()], ["POST", "/pay/check", w.ask()]] as const) {
+  for (const [m, p, body] of [["GET", `/pay/quote?game=${GAME}&eid=${EID}&item=${w.item}`, undefined], ["POST", "/pay/buy", w.ask()], ["POST", "/pay/link", w.ask()]] as const) {
     const r = await w.call(m, p, body);
     expect([p, r.status, r.json.error]).toEqual([p, 503, "busy"]);
     expect(r.json.message).toMatch(KIND);
   }
+  // PAY-FIX-1 (round 2): "check" can run after a payment was taken, so it gets the unclear words, not the pre-payment kind words
+  { const r = await w.call("POST", "/pay/check", w.ask()); expect([r.status, r.json.error]).toEqual([503, "busy"]); expect(r.json.message).toMatch(/^Your payment could not be confirmed\. Please do not pay again\./); }
   expect(w.gameState().pay_state).toBe("waiting"); expect(w.balance()).toBe(0); expect(w.its.seen.requests.length).toBe(0);
 });
 t("the kind words say what is happening and what to do, with no first-person word and no threat", () => {
-  const msg = "Your payment could not be confirmed just now. Please do not pay again. Check your balance in about a minute, then look at the game again.";
+  const msg = "Payment is not available just now, so it has not started and nothing has been taken from you. Please wait a few minutes, then press the button again. The game stays as it is.";
   expect(msg).toMatch(KIND);
   expect(/\b(we|our|us|I|me|my)\b/i.test(msg)).toBe(false);
   expect(/refresh|error|failed|invalid|denied|rejected/i.test(msg)).toBe(false);
