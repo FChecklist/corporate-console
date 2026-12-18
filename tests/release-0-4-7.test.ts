@@ -13,7 +13,7 @@ const releases = JSON.parse(read("releases.json"));
 const S = "If you cancel a paid game before it starts, your payment comes back as Moneypenny Credits, valid for 365 days. Unused credits end at the end of the 365th day.";
 
 test("0.4.7 is in the release list (0.4.8 and 0.4.9 sit above it), dated 5 Dec 2026, not deployed, with the owner's sentence for /changes", () => {
-  const r = releases[9];
+  const r = releases[10];
   expect(r.version).toBe("0.4.7");
   expect(r.releasedAt.slice(0, 10)).toBe("2026-12-05");
   expect(r.note).toContain("not deployed");
@@ -22,7 +22,7 @@ test("0.4.7 is in the release list (0.4.8 and 0.4.9 sit above it), dated 5 Dec 2
   expect(/\b(we|our|us)\b/i.test(r.userNote)).toBe(false);
   expect(/\bfree\b/i.test(r.userNote)).toBe(false);
   expect(r.userNote).toMatch(/\byou\b/i);
-  expect(releases[10].version).toBe("0.4.6");
+  expect(releases[11].version).toBe("0.4.6");
   expect(JSON.parse(read("package.json")).version).toBe(releases[0].version); // 0.4.8 (CON-CRON-1) sits above it
 });
 
@@ -36,14 +36,14 @@ test("CHANGELOG.md, docs/KNOWLEDGE.md, CONSOLE_DECISIONS.md and SUITE_RULES.md c
   for (const g of ["(1)", "(2)", "(3)", "(4)", "(5)", "(6)", S, "0005_pay_refund.sql", "/v1/refund", "IT Services by Rajat Agarwal -> Razorpay", "payment notes are kept for ever"]) expect([g, entry.includes(g)]).toEqual([g, true]);
   const k = read("docs/KNOWLEDGE.md");
   expect(k).toContain("## 2k. What 0.4.7 added");
-  expect(k).toContain("for version " + releases[3].version + ",");
+  expect(k).toContain("for version " + releases[4].version + ",");
   for (const f of ["docs/CONSOLE_DECISIONS.md", "docs/SUITE_RULES.md"]) { const d = read(f); expect([f, d.includes(S), d.includes("5 Dec") || d.includes("5 December"), d.includes("IT Services by Rajat Agarwal -> Razorpay")]).toEqual([f, true, true, true]); }
 });
 
 test("a build carries 0.4.7 in version.json", () => {
   const out = mkdtempSync(join(tmpdir(), "rel47-"));
-  build({ env: "live", out, version: releases[9].version, commit: "0123456789ab", releasedAt: releases[9].releasedAt });
+  build({ env: "live", out, version: releases[10].version, commit: "0123456789ab", releasedAt: releases[10].releasedAt });
   const v = JSON.parse(readFileSync(join(out, "version.json"), "utf8"));
   expect([v.version, v.consoleVersion, v.product]).toEqual(["0.4.7", "0.4.7", "corporate-console"]);
-  expect(v.changes[9]).toMatchObject({ version: "0.4.7" });
+  expect(v.changes[10]).toMatchObject({ version: "0.4.7" });
 });

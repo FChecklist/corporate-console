@@ -1,5 +1,11 @@
 [
  {
+  "version": "0.4.18",
+  "releasedAt": "2026-12-18T21:23:10.000Z",
+  "note": "console 0.4.18 (PAY-FIX-1 round 4): honest wording for every capturing pay call on the game pack (start, buy and check failures use the post-payment words); Step 6 confirm already did. Wording and client code only. Must be rebased on the live 0.4.17 line before deploy (see CHANGELOG). Not deployed.",
+  "userNote": "If a payment could not be confirmed, the console now tells you not to pay again and that money taken is credited automatically (once that is live)."
+},
+{
   "version": "0.4.16",
   "releasedAt": "2026-12-08T12:29:25.884Z",
   "note": "console 0.4.16: (a) every console e-mail (sign-in code, game report, report resend, failure notice) starts with the mark and a blank line (functions/_lib/auth-core.ts); (b) customer-visible wording says participants, not players. No behaviour, rule, option, price or money change. Offline worker cache console-shell-v8. Not deployed.",

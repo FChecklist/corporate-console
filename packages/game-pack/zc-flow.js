@@ -810,7 +810,7 @@
     pay.timer = setInterval(async () => {
       if (++n > 240) { payStop(); payRedraw(); return; }
       try { const i = await call("GET", `/api/z/${state.eid}/info`); if (i && i.unpaid === false) return payPaid(); } catch { /* the next look tries again */ }
-      if (n % 3 === 0) { const r = await payCall("POST", "/pay/check", payAsk()); if (r.j && r.j.paid) return payPaid(); }
+      if (n % 3 === 0) { const r = await payCall("POST", "/pay/check", payAsk(), PAY.unclear); if (r.j && r.j.paid) return payPaid(); }
     }, 5000);
   }
   async function payPaid() { payStop(); payOverlayClose(); await refreshDash(); state.info = { ...(state.info || {}), published: true, paid: true }; state.done[6] = true; state.view = "steps"; state.open = 6; draw(); }
@@ -818,7 +818,8 @@
     if (pay.busyBtn) return;
     pay.busyBtn = which; pay.note = ""; payRedraw();
     const a = payAsk();
-    const r = await payCall("POST", which === "pay" ? "/pay/pay" : which === "buy" ? "/pay/buy" : "/pay/link", a);
+    // round 4 (A3 M-CC-1, B3 C-1): pay and buy can capture credits, so a network failure on them gets the unclear words. Link creation cannot.
+    const r = await payCall("POST", which === "pay" ? "/pay/pay" : which === "buy" ? "/pay/buy" : "/pay/link", a, which === "link" ? PAY.busy : PAY.unclear);
     pay.busyBtn = "";
     if (which === "pay") {
       if (r.j && r.j.paid) return payPaid();

@@ -93,9 +93,9 @@ test("N5: the code never hands a possibly missing part to append(): a source sca
 });
 
 test("V1: version 0.4.13 is the newest release, dated 6 Dec 2026 after 0.4.12's stamp (07:31 UTC) and already past, with a plain sentence; package.json, CHANGELOG, KNOWLEDGE and the offline worker cache agree", () => {
-  const r = releases[3];
+  const r = releases[4];
   expect(r.version).toBe("0.4.13");
-  expect(releases[4].version).toBe("0.4.12");
+  expect(releases[5].version).toBe("0.4.12");
   expect(Date.parse(r.releasedAt)).toBeGreaterThan(Date.parse("2026-12-06T07:31:00Z"));
   expect(Date.parse(r.releasedAt)).toBeLessThan(Date.now());
   expect(r.releasedAt.slice(0, 10)).toBe("2026-12-06");
