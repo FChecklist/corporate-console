@@ -7,12 +7,12 @@ const BUSY = "Payment is not available just now, so it has not started and nothi
 const UNCLEAR = "Your payment could not be confirmed. Please do not pay again. If money was taken, your credits will be added automatically. If they are not there after a while, contact support with your order number.";
 // failText: the words shown when the request does not reach the server. Confirm calls pass UNCLEAR (a payment may have been taken).
 const call = async (method, path, body, failText = BUSY) => {
-  try { const r = await fetch(path, { method, headers: { "content-type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) }); return { status: r.status, j: await r.json().catch(() => ({})) }; }
+  // round 5 (PAY1-B4 C-M1): a reply that is not JSON (an edge error page) says nothing about the outcome, so it gets failText, like a network error.
+  try { const r = await fetch(path, { method, headers: { "content-type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) }); const j = await r.json().catch(() => null); return { status: r.status, j: j && typeof j === "object" ? j : { message: failText } }; }
   catch { return { status: 503, j: { message: failText } }; }
 };
 const money = (d) => d.currency === "USD" ? "US$ " + (d.amountMinor / 100).toFixed(2) : (() => { const r = d.amountMinor / 100; return "₹" + r.toLocaleString("en-IN", { minimumFractionDigits: r % 1 ? 2 : 0, maximumFractionDigits: 2 }); })();
 const PENDING = "Your payment is on its way. It can take a few minutes. You do not need to pay again.";
-const NOTDONE = "The payment did not go through. Nothing has been taken. Press the payment button to try again.";
 // the secure payment window opens on top of this page (a frame): nobody leaves the console. When the money arrives this page says so by itself.
 let timer = null, listener = null;
 const closeFrame = () => { const o = $("overlay"); if (o) o.remove(); if (listener) { window.removeEventListener("message", listener); listener = null; } };
@@ -39,7 +39,7 @@ const openFrame = (frame) => {
       const r = await call("POST", "/pay/link/confirm", { t, orderId: frame.orderId, resp: ev.data.resp }, UNCLEAR);
       if (r.j && r.j.paid) return paidNow();
       $("msg").textContent = (r.j && r.j.message) || PENDING; watch();
-    } else if (m === "failed") { closeFrame(); $("msg").textContent = NOTDONE; }
+    } else if (m === "failed") { closeFrame(); $("msg").textContent = UNCLEAR; } // round 5 (C-M2): the window's "failed" cannot prove nothing was taken
     else if (m === "dismissed") closeFrame();
   };
   window.addEventListener("message", listener);
