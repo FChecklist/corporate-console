@@ -47,7 +47,7 @@ const EID = /^[A-Za-z0-9_-]{4,40}$/, ITEM = /^[A-Za-z0-9_.-]{1,40}$/, TOKEN = /^
 
 const json = (status: number, body: unknown, extra: Record<string, string> = {}) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...extra } });
 const MSG = {
-  busy: "Payment is not available just now, so it has not started and nothing has been taken from you. Please wait a few minutes, then press the button again. The game stays as it is.",
+  busy: "Your payment could not be confirmed just now. Please do not pay again. Check your balance in about a minute, then look at the game again.",
   notOpen: "Paying for games is not open yet. Please check again soon.",
   csrf: "This request did not come from a Corporate Games page. Please open the game from the console and try again.",
   signIn: "Please sign in to your console to pay for your game.",

@@ -224,7 +224,7 @@
     again: "Open the payment window again",
     checking: "Checking your payment. This page updates by itself.",
     notDone: "The payment did not go through. Nothing has been taken. You can try again.",
-    busy: "Payment is not available just now, so it has not started and nothing has been taken from you. Please wait a few minutes, then press the button again. The game stays as it is.",
+    busy: "Your payment could not be confirmed just now. Please do not pay again. Check your balance in about a minute, then look at the game again.",
     link: "Payment link copied. The person who pays adds credits to your account for this game, and your game is marked paid by itself.",
     waiting: "Waiting for your payment. This page updates by itself when it arrives. You do not need to do anything else.",
     paid: "Thank you. Your game is paid and ready.",

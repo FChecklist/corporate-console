@@ -83,7 +83,7 @@ test("PAY3: Home 'Waiting for payment' Pay and My games Pay take the same way", 
 
 test("PAY4: a Pay that could not start says so in plain words, goes nowhere, and can be pressed again", async () => {
   reset();
-  const said = "Payment is not available just now, so it has not started and nothing has been taken from you. Please wait a few minutes, then press the button again.";
+  const said = "Your payment could not be confirmed just now. Please do not pay again. Check your balance in about a minute, then look at the game again.";
   let n = 0; const { api, calls } = spyApi([row("WAIT0004")], async () => (++n === 1 ? { ok: false, error: "busy", message: said } : { ok: true, url: PAGE })); const gone: string[] = [];
   const g = row("WAIT0004"); const ctx = ctxOf(api, gone);
   expect(await openGame(ctx, g, "pay")).toBe(false);

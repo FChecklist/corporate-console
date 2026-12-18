@@ -3,6 +3,19 @@
 Newest first. Rule: every deploy bumps the version and adds an entry here (standard of 20 Nov 2026).
 Numbering: 0.4.0 = `GET /api/me` for Home and the games. 0.3.2 = the line before it (audit fixes for 0.3.1: the one-time sign-in code survives a reload; the offline worker in browsers without `cookieStore`). 0.3.1 = audit fixes for 0.3.0: a decline ends the worker and cache on every page. 0.3.0 = consent order, step banner text, forms, 404 (the same branch; it was audited FAIL on its first head and is not deployed). 0.2.2 = banners, SEO, plain errors (live). 0.1.1 = PR #4 (bridge tests, no code change). 0.2.0 and 0.2.1 = PR #2 (these entries). They deploy together; the build carries 0.2.1.
 
+## 0.4.16 addition - 18 Dec 2026 (PAY-FIX-1, finding C4: honest wording after a timeout; same unreleased version, NOT deployed)
+Version decision: no new number. 0.4.16 has not been deployed, so this wording ships with it. A new number (0.4.17) would move the index-based release tests (16 failures seen).
+In plain words: after a timeout or a 502 the payer was told "nothing has been taken from you". The server may already have taken the payment. The payer is now told that the payment could not be confirmed, not to pay again, and to check the balance in about a minute.
+### Changed
+- `functions/_lib/pay-core.ts` `MSG.busy`: the answer for every soft failure of Moneypenny or the game. The old sentence is gone.
+- `public/pay-link.js` `BUSY` (the page's own fallback text): same new wording.
+- `packages/game-pack/zc-flow.js` `busy` (the Step 6 pay screen): same new wording. The copies vendored into the game repos still carry the old text until each game is re-vendored (not done here).
+- Money logic unchanged: the same requests, idempotency keys and amounts. A retried start reuses the pending purchase order on Moneypenny, so a retry does not open a second credit order (Moneypenny 0.5.6, test `test/payfix1-retry.test.js` C4-1).
+### Tests
+- Updated to the new wording: `tests/pay-core.test.ts` (also asserts the old claim is gone), `tests/pay-chain-its.test.ts`, `tests/pay-step.test.ts`, `tests/release-0-4-11.test.ts`, `tests/customer-text-guard.test.ts`.
+### Not covered
+- Live pages not checked; the game repos still show the old text until they re-vendor game-pack; no deploy; no payment call.
+
 ## 0.4.16 - 8 Dec 2026 (not deployed)
 In plain words: console e-mails begin with the mark १३९, and the console says participants instead of players.
 ### Changed
