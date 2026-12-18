@@ -224,6 +224,7 @@
     again: "Open the payment window again",
     checking: "Checking your payment. This page updates by itself.",
     notDone: "The payment did not go through. Nothing has been taken. You can try again.",
+    unclear: "Your payment could not be confirmed. Please do not pay again. If money was taken, your credits will be added automatically. If they are not there after a while, contact support with your order number.",
     busy: "Payment is not available just now, so it has not started and nothing has been taken from you. Please wait a few minutes, then press the button again. The game stays as it is.",
     link: "Payment link copied. The person who pays adds credits to your account for this game, and your game is marked paid by itself.",
     waiting: "Waiting for your payment. This page updates by itself when it arrives. You do not need to do anything else.",
@@ -757,11 +758,12 @@
   const pay = { cur: savedCur(), closed: false, q: null, loading: false, loaded: false, err: "", signIn: "", note: "", waiting: false, frame: null, link: "", busyBtn: "", timer: null };
   api.pay = pay;
   const payBase = () => consoleBase(G, location.search, location.hostname);
-  async function payCall(method, path, body) {
+  // failText: the words for a request that never reached the server. After a payment may have been taken it is PAY.unclear (round 3, B2 CON-M1).
+  async function payCall(method, path, body, failText = PAY.busy) {
     try {
       const r = await fetch(payBase() + path, { method, credentials: "include", headers: { "content-type": "application/json", "x-console": "1" }, body: body === undefined ? undefined : JSON.stringify(body) });
       return { status: r.status, j: (await r.json().catch(() => ({}))) || {} };
-    } catch { return { status: 503, j: { ok: false, error: "busy", message: PAY.busy } }; }
+    } catch { return { status: 503, j: { ok: false, error: "busy", message: failText } }; }
   }
   const payAsk = () => ({ game: G.payGame, eid: state.eid, item: payItem(who.upTo, state.raw), ...(pay.q && pay.q.price && pay.q.price.credits ? { price: pay.q.price.credits } : {}), ...(pay.cur || (pay.q && pay.q.currency) ? { currency: pay.cur || pay.q.currency } : {}) });
   /** The host switches INR / US$: remembered for the session, the figures are asked again in that currency. */
@@ -793,7 +795,7 @@
       if (ev.source !== iframe.contentWindow || ev.origin !== frame.origin || !ev.data) return;
       const t = ev.data.t;
       if (t === "ready" && !sent) { sent = true; iframe.contentWindow.postMessage({ t: "open", opts: frame.opts }, frame.origin); }
-      else if (t === "paid") { payOverlayClose(); pay.note = PAY.checking; payRedraw(); const a = payAsk(); const r = await payCall("POST", "/pay/confirm", { ...a, orderId: frame.orderId, resp: ev.data.resp }); if (r.j && r.j.paid) return payPaid(); pay.note = r.j.message || PAY.busy; payWatch(); payRedraw(); }
+      else if (t === "paid") { payOverlayClose(); pay.note = PAY.checking; payRedraw(); const a = payAsk(); const r = await payCall("POST", "/pay/confirm", { ...a, orderId: frame.orderId, resp: ev.data.resp }, PAY.unclear); if (r.j && r.j.paid) return payPaid(); pay.note = r.j.message || PAY.unclear; payWatch(); payRedraw(); }
       else if (t === "failed") { payOverlayClose(); pay.note = PAY.notDone; payRedraw(); }
       else if (t === "dismissed") { payOverlayClose(); payRedraw(); }
     };

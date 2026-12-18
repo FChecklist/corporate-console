@@ -114,7 +114,7 @@ const SCENARIOS: Scenario[] = [
   ["timeout", "Moneypenny does not answer: soft words, nothing marked, nothing taken", async (w) => {
     w.fake.state.down = true;
     for (const [m, p, b] of [["GET", w.Q(), undefined], ["POST", "/pay/pay", w.ask()], ["POST", "/pay/buy", w.ask()], ["POST", "/pay/link", w.ask()], ["POST", "/pay/check", w.ask()]] as const) {
-      const r = await w.call(m, p, b); expect([p, r.status, r.json.error]).toEqual([p, 503, "busy"]); expect(r.json.message).toMatch(p === "/pay/check" ? /Your payment could not be confirmed/ : /Nothing has been taken|try again/i);
+      const r = await w.call(m, p, b); expect([p, r.status, r.json.error]).toEqual([p, 503, "busy"]); expect(r.json.message).toMatch(["/pay/pay", "/pay/buy", "/pay/check"].includes(p) ? /Your payment could not be confirmed/ : /Nothing has been taken|try again/i); // round 3: every capturing call gets the unclear words
       expect(r.json.message).not.toMatch(/moneypenny|razorpay|it services|api|server|error/i);
     }
     expect(w.state().pay_state).toBe("waiting");

@@ -195,6 +195,13 @@ async function settle(env: Env, doFetch: typeof fetch, now: number, db: D1, game
 }
 
 /** Moneypenny's error code -> our own soft words (its text is never shown). */
+// PAY-FIX-1 (round 3): every console call that can capture or settle a payment. A failure on these gets the unclear words.
+// Classified from the code: /pay/pay and /pay/buy (game start: trySettle captures credits), /pay/confirm (payment window finished),
+// /pay/check (asks whether a game is paid and settles it), /pay/link/confirm (payee confirms after a payment).
+// Not in this set (no capture, the old pre-payment words stay true): /pay/quote, /pay/link/info, /pay/link/start (opens an order
+// only), /pay/link (creates a link), /pay/credits (returns credits for a cancelled paid game; no money is taken).
+const CAPTURING_PATHS = new Set(["/pay/pay", "/pay/buy", "/pay/confirm", "/pay/check", "/pay/link/confirm"]);
+
 function softError(code: string, afterPayment = false): Response {
   switch (code) {
     case "no_item": case "no_pack_covers": return fail(404, "no_item", MSG.noItem);
@@ -307,11 +314,13 @@ export async function handlePay(req: Request, env: Env, now: number, deps: PayDe
       { const no = await mine(a); if (no) return reply(no); }
       await noteGame(env, db, now, { ...me, ...a });
       const s = await mnp.post("/v1/game_pay/start", { ...gp(a), currency: cur }, { fresh: true });
-      if (s.status !== 200 || !s.body?.ok) return reply(softError(codeOf(s)));
+      // PAY-FIX-1 (round 3, A2 CON-M1): game/start can capture the payer's credits (Moneypenny trySettle), so a failure here is a
+      // post-capture case: the unclear words, never "nothing has been taken".
+      if (s.status !== 200 || !s.body?.ok) return reply(softError(codeOf(s), true));
       if (s.body.paid === true || s.body.status === "paid") { const left = await settle(env, doFetch, now, db, a.game, a.eid, s.body.item); return reply(left ?? json(200, { ok: true, paid: true })); }
       if (path === "/pay/pay") return reply(fail(402, "short", MSG.short));
       const frame = frameOf(env, s.body.order, me.email);
-      return reply(frame ? json(200, { ok: true, frame }) : busy());
+      return reply(frame ? json(200, { ok: true, frame }) : unclear()); // start ran: it may have captured
     }
 
     if (req.method === "POST" && path === "/pay/confirm") { // the payment window finished: Moneypenny checks what really happened and pays the game
@@ -356,7 +365,7 @@ export async function handlePay(req: Request, env: Env, now: number, deps: PayDe
     return reply(fail(404, "not_found", "There is nothing at this address."));
   } catch {
     // Moneypenny (or the game) did not answer. Before a payment: the soft words. After one (confirm, check): the "could not confirm" words.
-    return reply(path === "/pay/confirm" || path === "/pay/check" || path === "/pay/link/confirm" ? unclear() : busy());
+    return reply(CAPTURING_PATHS.has(path) ? unclear() : busy());
   }
 }
 

@@ -150,13 +150,15 @@ test("Moneypenny down: soft words, nothing taken, no hard error", async () => {
   const w = await world();
   try {
     w.fake.give(w.alice.email, 6000); w.fake.state.down = true;
-    for (const [m, p, b] of [["GET", Q, undefined], ["POST", "/pay/buy", ASK], ["POST", "/pay/pay", ASK]] as const) {
+    for (const [m, p, b] of [["GET", Q, undefined]] as const) {
       const r = await w.call(m, p, b);
       expect([r.status, r.json.error]).toEqual([503, "busy"]);
       expect(r.json.message).toContain("nothing has been taken from you"); expect(r.json.message).not.toMatch(/error|failed|exception/i);
     }
     // PAY-FIX-1 (C4, audit round 2): "check" can run after a payment was taken, so it gets the honest words, never "nothing has been taken"
     { const r = await w.call("POST", "/pay/check", ASK); expect([r.status, r.json.error]).toEqual([503, "busy"]); expect(r.json.message).toContain("Your payment could not be confirmed"); expect(r.json.message).toContain("Please do not pay again"); expect(r.json.message).not.toMatch(/nothing has been taken/i); }
+    // round 3 (A2 CON-M1): start (pay, buy) can capture credits, so a failure there gets the unclear words too
+    for (const p of ["/pay/pay", "/pay/buy"]) { const r = await w.call("POST", p, ASK); expect([r.status, r.json.error]).toEqual([503, "busy"]); expect(r.json.message).toContain("Your payment could not be confirmed"); expect(r.json.message).not.toMatch(/nothing has been taken/i); }
     expect(w.fake.accounts.get(w.alice.email.toLowerCase())).toBe(6000); expect(w.state("WAIT001").status).toBe("waiting_payment");
     w.fake.state.down = false;
     expect((await w.call("POST", "/pay/pay", ASK)).json.paid).toBe(true); // the next click simply works
