@@ -81,8 +81,6 @@ export function afterCapture(kind: "claim" | "noCredit" | "review" | "pending", 
   if (kind === "noCredit") return fail(status ?? 409, "help", MSG.noCredit);
   return fail(status ?? 503, "busy", MSG.claim);
 }
-const claimWords = () => afterCapture("claim");
-const unclear = () => afterCapture("unclear");
 
 /** Codes after which Moneypenny adds NO credit for the order (the payment side took the money, or nothing was credited). Source: moneypenny src/gamepay.js:247,280;
  *  src/gate.js:235,238,239; src/wallet.js:139,142,154,170,174 (checked by the refusal table test against the list of Moneypenny codes). */
@@ -344,10 +342,14 @@ export async function handlePay(req: Request, env: Env, now: number, deps: PayDe
       const q = await mnp.get(`/v1/game_pay/quote?order_ref=${encodeURIComponent(a.eid)}&product=${encodeURIComponent(a.game)}&item=${encodeURIComponent(a.item)}&email=${encodeURIComponent(me.email)}&currency=${cur}`);
       if (q.status !== 200 || !q.body?.ok) return reply(softError(codeOf(q), "read"));
       const Q = q.body;
-      if (Q.paid === true || Q.status === "paid") { await noteGame(env, db, now, { ...me, ...a }, false); const left = await settle(env, doFetch, now, db, a.game, a.eid, Q.item); return reply(left ?? json(200, { ok: true, paid: true, game: a.game, eid: a.eid })); }
-      if (Q.status === "review") return reply(afterCapture("review")); // Moneypenny: credits arrived, the game is not paid yet (a capture exists)
+      if (Q.paid === true || Q.status === "paid") { await noteGame(env, db, now, { ...me, ...a }, false); // a quote issues no capture. Moneypenny says the game is paid: the answer says so only once the game has been told (settle returned nothing).
+        const left = await settle(env, doFetch, now, db, a.game, a.eid, Q.item);
+        if (left) return reply(fail(409, "review", MSG.notNow)); // the game is not told yet: no 'paid' on the screen, and no claim on a quote
+        return reply(json(200, { ok: true, paid: true, game: a.game, eid: a.eid })); }
+      // Moneypenny sets review for payment reasons AND for non-payment reasons (account frozen, no item): a quote never claims a payment, so the accurate no-claim words
+      if (Q.status === "review") return reply(fail(409, "review", MSG.notNow));
       const enough = Q.can_pay_now === true || Number(Q.short_by) <= 0;
-      if (!enough && !(Q.to_buy && Number.isSafeInteger(Q.to_buy.credits))) return reply(ownWords("no_item") as Response);
+      if (!enough && !(Q.to_buy && Number.isSafeInteger(Q.to_buy.credits))) return reply(ownWords("no_pack_covers") as Response); // no credit pack covers the shortfall (the quote has no purchase option)
       return reply(json(200, { ok: true, paid: false, waiting: Q.status === "awaiting_payment", game: a.game, gameName: GAME_NAMES[a.game], eid: a.eid, item: a.item, label: "Moneypenny", price: { credits: Number(Q.cost_credits), usd: String(Q.cost_usd), inrMinor: Number(Q.cost_inr_minor) }, balance: await worth(mnp, Math.max(0, Number(Q.balance) || 0)), short: enough ? await worth(mnp, 0) : await worth(mnp, Q.to_buy.credits), enough, currency: cur, currencyDefault: currencyByCountry(req), sizes: sizesIn(cur) }));
     }
 

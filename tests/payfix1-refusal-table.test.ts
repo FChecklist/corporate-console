@@ -218,13 +218,29 @@ test("ownership refusals: 403 always, with the accurate words (not in your accou
   expect(bad).toEqual([]);
 }, 120_000);
 
-test("review and pending answers (Moneypenny says the credits arrived, or not paid yet) carry the payment-claim words", async () => {
+test("review and pending answers: a quote never shows the claim (review: no-claim words); start and window routes keep the claim", async () => {
   const bad: string[] = [];
   const review = { status: 200, body: { ok: true, paid: false, status: "review" } };
-  { const w = await world(); w.forced.set("GET /v1/game_pay/quote", review); const r = await w.call("GET", "/pay/quote?game=bingo&eid=WAIT001&item=250"); if (r.status !== 409 || r.j.message !== CLAIM) bad.push(`quote review: ${r.status}`); }
+  // a quote issues no capture: review (which Moneypenny also uses for non-payment reasons) gets the accurate no-claim words
+  { const w = await world(); w.forced.set("GET /v1/game_pay/quote", review); const r = await w.call("GET", "/pay/quote?game=bingo&eid=WAIT001&item=250"); if (r.status !== 409 || r.j.message !== NOTNOW) bad.push(`quote review: ${r.status} "${r.j.message}"`); }
+  // start: the start call was sent, so review carries the claim
   { const w = await world(); w.forced.set("POST /v1/game_pay/start", review); const r = await w.call("POST", "/pay/pay", ASK); if (r.status !== 409 || r.j.message !== CLAIM) bad.push(`pay review: ${r.status}`); }
   { const w = await world(); w.forced.set("POST /v1/game_pay/confirm", { status: 200, body: { ok: true, paid: false } }); const r = await w.call("POST", "/pay/confirm", { ...ASK, orderId: "o1", resp: RESP }); if (r.status !== 202 || r.j.message !== CLAIM) bad.push(`confirm pending: ${r.status}`); }
   expect(bad).toEqual([]);
+});
+
+test("a quote with no purchase option (no pack covers the shortfall) shows the pack words, never the claim or the item words", async () => {
+  const w = await world();
+  w.forced.set("GET /v1/game_pay/quote", { status: 200, body: { ok: true, paid: false, status: "awaiting_payment", can_pay_now: false, short_by: 500 } });
+  const r = await w.call("GET", "/pay/quote?game=bingo&eid=WAIT001&item=250");
+  expect([r.status, r.j.message]).toEqual([404, MSG.noPack]);
+});
+
+test("a quote whose settle fails is not 'paid' on screen: 409 review with the no-claim words (the game is not told yet)", async () => {
+  const w = await world(undefined, "down");
+  w.forced.set("GET /v1/game_pay/quote", { status: 200, body: { ok: true, paid: true, status: "paid", item: "250" } });
+  const r = await w.call("GET", "/pay/quote?game=bingo&eid=WAIT001&item=250");
+  expect([r.status, r.j.error, r.j.message]).toEqual([409, "review", NOTNOW]);
 });
 
 test("settle answers (Moneypenny says paid; the game refuses the notice, or cannot be reached) carry the payment-claim words", async () => {
@@ -250,8 +266,10 @@ test("R5 the code list: every code in every Moneypenny src/**/*.js file is in th
     const s = readFileSync(new URL(f, src), "utf8");
     for (const p of pats) for (const m of s.matchAll(p)) found.add(m[1]);
   }
-  const apiSrc = readFileSync(new URL("api.js", src), "utf8");
-  expect(apiSrc).toContain("'try_again'"); // the fixture's extra code: it is a ternary in api.js, not a literal after a colon
+  // the ternary codes the regexes cannot see: each must still be in its file
+  expect(readFileSync(new URL("api.js", src), "utf8")).toContain("'try_again'");
+  expect(readFileSync(new URL("wallet.js", src), "utf8")).toContain("'payment_already_used'");
+  for (const c of ["try_again", "payment_already_used"]) if (!CODES.includes(c)) found.add(c);
   const missing = [...found].filter((c) => !CODES.includes(c));
   expect(missing).toEqual([]);
 });

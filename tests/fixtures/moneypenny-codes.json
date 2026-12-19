@@ -3,6 +3,7 @@
  "source": "FChecklist/moneypenny at commit 27eeccd (reviewed checkout); the local checkout at 9bfd0ef has the same 116 codes.",
  "refresh": "To refresh: check out FChecklist/moneypenny at the reviewed commit (or master), apply the four regular expressions of the code-list test in tests/payfix1-refusal-table.test.ts to every src/**/*.js file, add the extra codes, and rewrite this file. A new code in Moneypenny fails the code-list test until it is added here. CI has no Moneypenny checkout: this file is the CI control; the live compare runs only where the sibling checkout exists (../../moneypenny).",
  "extra": [
+  "payment_already_used",
   "try_again"
  ],
  "codes": [
@@ -88,6 +89,7 @@
   "paused",
   "paused_global",
   "payer_mismatch",
+  "payment_already_used",
   "payment_conflict",
   "payment_mismatch",
   "payment_not_verified",
@@ -123,5 +125,9 @@
   "wrong_key_type",
   "wrong_product",
   "wrong_state"
- ]
+ ],
+ "extra_where": {
+  "payment_already_used": "src/wallet.js (ApiError 409 ternary: kind === 'order' ? 'payment_already_used' : 'duplicate_ref')",
+  "try_again": "src/api.js (ternary: r.error === 'busy' ? 'try_again' : ...)"
+ }
 }

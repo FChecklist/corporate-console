@@ -5,6 +5,7 @@ const $ = (id) => document.getElementById(id);
 // PAY-FIX-1 (round 3, B2 CON-M1): after a payment was taken, a failed confirm must not say "nothing has been taken". Same words as the server (pay-core.ts MSG.unclear).
 const CLAIM = "Your payment could not be confirmed. Please do not pay again. If money was taken and no credits appear, contact support and say which game.";
 const NOTNOW = "Payment is not available just now. The game stays as it is.";
+const WINDOW_FAILED = "The payment window reported a problem. This page is checking the payment status.";
 // round 6 (PAY1-B5 CC-M2): the call has the same 30-second limit as the game pack payCall (zc-flow.js), so a hung request ends with failText.
 // failText: the words shown when the request does not reach the server. Confirm calls pass CLAIM (a payment may have been taken).
 // round 8 (A7 C-M1 class): the payee's order is not known until the server answers, so a failed call shows the after-payment words, never "nothing has been taken".
@@ -42,7 +43,7 @@ const openFrame = (frame) => {
       if (r.j && r.j.paid) return paidNow();
       // round 6 (CC-M2): a failed confirm with no message gets the unclear words; a successful answer that is not paid yet gets the pending words.
       $("msg").textContent = (r.j && r.j.message) || CLAIM; watch();
-    } else if (m === "failed") { closeFrame(); $("msg").textContent = CLAIM; } // round 5 (C-M2): the window's "failed" cannot prove nothing was taken
+    } else if (m === "failed") { closeFrame(); $("msg").textContent = WINDOW_FAILED; watch(); } // a failed window proves neither payment nor no payment: the page checks the status // round 5 (C-M2): the window's "failed" cannot prove nothing was taken
     else if (m === "dismissed") closeFrame();
   };
   window.addEventListener("message", listener);

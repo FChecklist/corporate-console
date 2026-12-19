@@ -225,6 +225,7 @@
     checking: "Checking your payment. This page updates by itself.",
     claim: "Your payment could not be confirmed. Please do not pay again. If money was taken and no credits appear, contact support and say which game.",
     notNow: "Payment is not available just now. The game stays as it is.",
+    windowFailed: "The payment window reported a problem. This page is checking the payment status.",
     link: "Payment link copied. The person who pays adds credits to your account for this game, and your game is marked paid by itself.",
     waiting: "Waiting for your payment. This page updates by itself when it arrives. You do not need to do anything else.",
     paid: "Thank you. Your game is paid and ready.",
@@ -784,7 +785,7 @@
     const r = await payCall("GET", "/pay/quote?game=" + encodeURIComponent(a.game) + "&eid=" + encodeURIComponent(a.eid) + "&item=" + encodeURIComponent(a.item) + (pay.cur ? "&currency=" + pay.cur : ""));
     pay.loading = false; pay.loaded = true;
     pay.closed = r.j && r.j.error === "not_open"; // the console has not opened paying yet: the game's own pay link stays
-    if (r.status === 200 && r.j.ok) { pay.q = r.j; if (r.j.paid) return payPaid(); if (r.j.waiting && !pay.waiting) payWatch(); } else { pay.q = null; pay.err = r.j.message || PAY.claim; pay.signIn = r.status === 401 ? (r.j.signIn || payBase()) : ""; }
+    if (r.status === 200 && r.j.ok) { pay.q = r.j; if (r.j.paid) return payPaid(); if (r.j.waiting && !pay.waiting) payWatch(); } else { pay.q = null; pay.err = r.j.message || PAY.notNow; pay.signIn = r.status === 401 ? (r.j.signIn || payBase()) : ""; }
     payRedraw();
   }
   /** The secure payment window opens ON TOP of this page (a frame), so nobody leaves the console. `frame` is the console's answer ({url, origin, opts, orderId}). The window says when it is ready, we hand it the order, and it hands back what happened. */
@@ -805,7 +806,7 @@
       else if (t === "paid") { payOverlayClose(); pay.note = PAY.checking; payRedraw(); const a = payAsk(); const r = await payCall("POST", "/pay/confirm", { ...a, orderId: frame.orderId, resp: ev.data.resp }, PAY.claim); if (r.j && r.j.paid) return payPaid(); pay.note = r.j.message || PAY.claim; payWatch(); payRedraw(); }
       // round 5 (PAY1-B4 C-M2): the payment window's own "failed" does not prove that nothing was taken (this page cannot see the payment),
       // so it gets the unclear words. "Nothing has been taken" is no longer shown on any path that can capture money.
-      else if (t === "failed") { payOverlayClose(); pay.note = PAY.claim; payRedraw(); }
+      else if (t === "failed") { payOverlayClose(); pay.note = PAY.windowFailed; payRedraw(); payWatch(); } // a failed window proves neither payment nor no payment: the page checks the status
       else if (t === "dismissed") { payOverlayClose(); payRedraw(); }
     };
     window.addEventListener("message", payListener);
