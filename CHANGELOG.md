@@ -121,8 +121,8 @@ The changes that matter most, named here as well:
 - The PR base is `claude/master-console-complete-882589` at `9bbe244`. The live commit `d8abc5f16c58` (0.4.17) is not in that base; it is in this PR head.
 
 ### Tests
-- Full suite: FULL_COUNTS (bun 1.3.14, `bun test --isolate tests`). Type check: `tsc --noEmit -p tsconfig.json` passes.
-- New or rewritten: `tests/payfix1-refusal-table.test.ts` (13 tests), `tests/payfix1-words-scan.test.ts` (6 tests), `tests/payfix12-release.test.ts` (4 tests). On the previous head bb19c41 the new and rewritten tests give BASE13 (the failures are the quote review and settle tests, and the release-visibility tests).
+- Full suite: 1702 pass, 0 fail, 108 files (bun 1.3.14, `bun test --isolate tests`, commit e6f9c0b70946). Type check: `tsc --noEmit -p tsconfig.json` passes (pay-core and the payee page are in its scope).
+- New or rewritten: `tests/payfix1-refusal-table.test.ts` (13 tests), `tests/payfix1-words-scan.test.ts` (6 tests), `tests/payfix12-release.test.ts` (4 tests). On the previous head bb19c41 the new and rewritten tests give 18 pass and 1 fail (the words-scan rule that forbids the old rate-limit text); `tests/payfix12-release.test.ts` does not load there (it imports `publicReleases`, which bb19c41 lacks).
 - Mutation checks on this head (each file restored byte-for-byte): A, the claim sentence on the 402 answer: 2 tests fail. B, "Nothing has been taken from you" on the read fallback: 5 tests fail. C, `too_many_new_accounts` dropped from the snapshot: 1 test fails.
 
 ## 0.4.17 - 12 Dec 2026 (LIVE; commit d8abc5f16c58, merged into 0.4.18 by PR 35 in round 5)

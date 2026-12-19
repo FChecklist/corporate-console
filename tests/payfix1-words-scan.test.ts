@@ -19,6 +19,8 @@ const FORBIDDEN = [
   "nothing has been taken", "nothing was taken", "no money has moved", "money has moved", "money has been taken", "was taken from you",
   "try again", "press the button again", "pay now", "pay with the e-mail", "use another", "new link", "ask the organizer for a new", "on its way", "credits are safe",
   "credited automatically", "will be added automatically", "a few minutes", "went wrong", "please pay", "pay the game", "you can pay", "try later",
+  // round 13: the retired retry prompts (the old rate-limit text, the old payee help line)
+  "please wait a little", "ask the person who sent you", "for a new one", "press try again",
 ];
 // the only sentences allowed to say "pay again": the claim and the help sentence (exact text), and their client copies
 const PAY_AGAIN = ["pay again"];
