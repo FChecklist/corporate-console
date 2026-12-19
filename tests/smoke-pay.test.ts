@@ -240,7 +240,8 @@ const SCENARIOS: Scenario[] = [
   }],
   ["stranger-and-host", "a stranger and a host of this game cannot quote, pay, buy, link or check it: refused before Moneypenny is asked", async (w) => {
     const bob = w.ctx.people.bob; await w.sign(bob.email, bob.sub, "c".repeat(64));
-    for (const [m, p, b] of [["GET", w.Q(), undefined], ["POST", "/pay/pay", w.ask()], ["POST", "/pay/buy", w.ask()], ["POST", "/pay/link", w.ask()], ["POST", "/pay/check", w.ask()]] as const) { const r = await w.call(m, p, b, { sid: "c".repeat(64) }); expect([p, r.status, r.json.error]).toEqual([p, 403, "not_yours"]); }
+    // round 7: after a payment window (check) every refusal gets the after-payment words (503 busy); before it, the own words (403 not_yours)
+    for (const [m, p, b] of [["GET", w.Q(), undefined], ["POST", "/pay/pay", w.ask()], ["POST", "/pay/buy", w.ask()], ["POST", "/pay/link", w.ask()], ["POST", "/pay/check", w.ask()]] as const) { const r = await w.call(m, p, b, { sid: "c".repeat(64) }); const want = p === "/pay/check" ? [503, "busy"] : [403, "not_yours"]; expect([p, r.status, r.json.error]).toEqual([p, ...want]); }
     expect(w.fake.state.calls).toEqual([]);
   }],
   ["forged-window-answer", "a payment-window answer with a wrong signature is not 'paid': the game stays unpaid and the person is told it is being checked", async (w) => {
@@ -301,7 +302,9 @@ for (const game of GAMES) for (const [id, name, fn] of SCENARIOS) {
 }
 
 // ---------- Moneypenny's error codes become the console's own soft words ----------
-const CODES: Array<[string, number, string]> = [["no_item", 404, "no_item"], ["no_pack_covers", 404, "no_item"], ["price_changed", 409, "price_changed"], ["payer_mismatch", 409, "payer"], ["game_ref_used", 409, "review"], ["account_frozen", 409, "review"], ["already_paid", 409, "paid"], ["link_expired", 404, "bad_link"], ["no_link", 404, "bad_link"], ["something_new", 503, "busy"], ["", 503, "busy"]];
+// round 7 (refusal table, CHANGELOG): game start shows its own words only for the codes proven to come before any capture;
+// payer_mismatch shows the help words ("help"); every other code gets the after-payment words ("busy").
+const CODES: Array<[string, number, string]> = [["no_item", 404, "no_item"], ["no_pack_covers", 404, "no_item"], ["price_changed", 409, "price_changed"], ["payer_mismatch", 409, "help"], ["game_ref_used", 409, "refused"], ["account_frozen", 409, "refused"], ["already_paid", 503, "busy"], ["link_expired", 503, "busy"], ["no_link", 503, "busy"], ["something_new", 503, "busy"], ["", 503, "busy"]];
 for (const [code, status, error] of CODES) {
   test(`S-code-${code || "empty"} Moneypenny says '${code}': the person reads soft words (${error}), never Moneypenny's own text`, async () => {
     const w = await world();

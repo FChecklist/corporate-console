@@ -56,14 +56,17 @@ const MSG = {
   noItem: "This game size is not on the price list yet. Please try again later.",
   enough: "You already have enough credits for this game.",
   short: "You need a few more credits for this game.",
-  refused: "This game could not accept the payment. Your payment is safe and is being checked.",
-  pending: "Your payment is on its way. It can take a few minutes. You do not need to pay again.",
-  review: "Your payment is being checked. Your credits are safe.",
+  // PAY-FIX-1 (round 7): before any capture (see the refusal table in CHANGELOG.md). Nothing is taken on these paths, so the words say so.
+  refusedBefore: "This game could not be paid just now. Nothing has been taken from you. Please ask for help if this happens again.",
+  // PAY-FIX-1 (round 7): after a capture. No "on its way" (not a success) and no "credits are safe" (the console cannot verify it).
+  pending: "Your payment is being checked. It can take a few minutes. Please do not pay again.",
+  review: "Your payment is being checked. Please do not pay again.",
+  // PAY-FIX-1 (round 7): payer_mismatch and order_mismatch add NO credit on Moneypenny, so these words never promise credits.
+  noCredit: "Your payment needs help. Please do not pay again. Contact support with your order number.",
   link: "This payment link is not valid any more. Please ask the organizer for a new one.",
   bad: "The request is not complete.",
   currency: "Payment is in Indian rupees or US dollars. Please pick one of the two.",
   price: "The price of this game has just changed. Please check the new amount and try again.",
-  payer: "This payment was made with a different e-mail address. Please pay with the e-mail address of the account that owns the game.",
   alreadyPaid: "This game is already paid. Thank you.",
   notYours: "This game is not in your account. Only the organizer who made the game can pay for it.",
   sizeChanged: "The size of this game has changed. Please open your game again to see the new price.",
@@ -72,8 +75,15 @@ const MSG = {
 };
 const fail = (status: number, error: string, message: string, extra: Record<string, unknown> = {}) => json(status, { ok: false, error, message, ...extra });
 const busy = () => fail(503, "busy", MSG.busy);
-// the answer when a payment may already have been taken and is not yet confirmed
-const unclear = () => fail(503, "busy", MSG.unclear);
+/** THE ONE function for every message a payer may see after a payment may already have been taken (the refusal table in CHANGELOG.md
+ *  lists each route that reaches it). Nothing else builds these words, so no path can show "nothing has been taken" or an invitation to pay again here. */
+export function afterCapture(kind: "unclear" | "noCredit" | "review" | "pending"): Response {
+  if (kind === "pending") return json(202, { ok: true, paid: false, pending: true, message: MSG.pending });
+  if (kind === "review") return fail(409, "review", MSG.review);
+  if (kind === "noCredit") return fail(409, "help", MSG.noCredit);
+  return fail(503, "busy", MSG.unclear); // the answer when a payment may already have been taken and is not yet confirmed
+}
+const unclear = () => afterCapture("unclear");
 
 function origins(env: Env): Record<string, string> { try { return JSON.parse(env.GAME_ORIGINS); } catch { return {}; } }
 /** the pages that may call the signed-in pay routes: the console (also its other addresses) and the games */
@@ -186,9 +196,10 @@ async function settle(env: Env, doFetch: typeof fetch, now: number, db: D1, game
   const o = await db.prepare("SELECT order_ref, email_hash, game, eid, item, state FROM pay_order WHERE order_ref=?").bind(ref).first<any>();
   if (!o) return null; // not a game this console is paying for: nothing to tell
   if (o.state === "told") return null;
-  if (typeof paidItem !== "string" || !ITEM.test(paidItem)) return fail(409, "review", MSG.review); // no paid size from Moneypenny: tell nothing
+  // Moneypenny says PAID, so money was captured: every answer here is an after-payment answer and goes through afterCapture().
+  if (typeof paidItem !== "string" || !ITEM.test(paidItem)) return afterCapture("review"); // no paid size from Moneypenny: tell nothing
   try { await tellGamePaid(env, doFetch, now, { game: o.game, eid: o.eid, item: paidItem, orderRef: o.order_ref, emailHash: o.email_hash }); } // the size Moneypenny says it was PAID for: a game edited to a bigger size after paying is refused by the game, never marked paid at the new size
-  catch (e: any) { return e?.definite ? fail(409, "review", MSG.review) : json(202, { ok: true, paid: false, pending: true, message: MSG.pending }); } // the payment is safe at Moneypenny; the next look tells the game again
+  catch (e: any) { return e?.definite ? afterCapture("review") : afterCapture("pending"); } // the next look tells the game again
   await db.prepare("UPDATE pay_order SET state='told' WHERE order_ref=?").bind(ref).run();
   await watchNote(db, { orderRef: ref, emailHash: o.email_hash, game: o.game, eid: o.eid }, now); // paid now: looked at on the next run
   return null;
@@ -202,20 +213,31 @@ async function settle(env: Env, doFetch: typeof fetch, now: number, db: D1, game
 // only), /pay/link (creates a link), /pay/credits (returns credits for a cancelled paid game; no money is taken).
 const CAPTURING_PATHS = new Set(["/pay/pay", "/pay/buy", "/pay/confirm", "/pay/check", "/pay/link/confirm"]);
 
-export function softError(code: string, afterPayment: boolean | "window" = false): Response {
-  // PAY-FIX-1 (round 6, B5 CC-M1): once a payment window has finished, money may already be taken, so EVERY refusal
-  // (payer_mismatch, price_changed, already_paid, order_mismatch, and the rest) gets the unclear words: they do not invite
-  // a second payment and say how to get help. Only refusals before any capture keep their own messages below.
-  if (afterPayment === "window") return unclear();
+/** Where a refusal happens, as far as money goes (each route's stage is in the CHANGELOG refusal table):
+ *  "before": no call on this route can capture (quote, link info, link start, link create, ownership checks before those);
+ *  "start": the organizer's game start (/pay/pay, /pay/buy), which CAN capture. Only the codes Moneypenny refuses before any capture keep their own words;
+ *  "window": after a payment window finished (confirm, payee confirm, check): money may be taken, so every code gets the after-payment words. */
+export type Stage = "before" | "start" | "window";
+// Codes that Moneypenny's game start refuses BEFORE it writes or captures anything (moneypenny src/gamepay.js: gameStart 213-223 and
+// openOrder after trySettle returned 'insufficient', 157). Proof lines are in the CHANGELOG table.
+const PRE_CAPTURE_START = ["no_item", "no_pack_covers", "price_changed", "account_frozen", "game_ref_used"];
+/** A refusal that is proven to come before any capture: its own words. Null for every other code. */
+function preCapture(code: string): Response | null {
   switch (code) {
     case "no_item": case "no_pack_covers": return fail(404, "no_item", MSG.noItem);
     case "price_changed": return fail(409, "price_changed", MSG.price);
-    case "payer_mismatch": return fail(409, "payer", MSG.payer);
-    case "game_ref_used": case "account_frozen": return fail(409, "review", MSG.review);
+    case "game_ref_used": case "account_frozen": return fail(409, "refused", MSG.refusedBefore);
     case "already_paid": return fail(409, "paid", MSG.alreadyPaid);
     case "link_expired": case "no_link": return fail(404, "bad_link", MSG.link);
-    default: return afterPayment ? unclear() : busy();
+    default: return null;
   }
+}
+export function softError(code: string, stage: Stage = "before"): Response {
+  // Moneypenny adds NO credit for these two, so they never get the "credits will be added" words: the payment needs help.
+  if (code === "payer_mismatch" || code === "order_mismatch") return afterCapture("noCredit");
+  if (stage === "window") return afterCapture("unclear"); // a payment window finished: every other code gets the unclear words
+  if (stage === "start") return (PRE_CAPTURE_START.includes(code) && preCapture(code)) || afterCapture("unclear");
+  return preCapture(code) ?? busy();
 }
 const codeOf = (r: { status: number; body: any }) => String(r?.body?.error?.code ?? "");
 
@@ -258,14 +280,17 @@ export async function handlePay(req: Request, env: Env, now: number, deps: PayDe
       const kind = path === "/pay/link/info" ? "info" : "act"; // looking is cheap and repeated by an open tab; acting is not
       if (!(await bump(env, "pay:ip:" + kind + ":" + (await sha256hex("ip|" + ip)), kind === "info" ? PAYEE_INFO_PER_HOUR : PAYEE_ACTIONS_PER_HOUR, now)).ok) return reply(fail(429, "slow", MSG.slow));
       if (path !== "/pay/link/info" && !(await bump(env, "pay:link:" + (await sha256hex("pl|" + t)), PAYEE_STARTS_PER_HOUR, now)).ok) return reply(fail(429, "slow", MSG.slow));
+      // only the payee's confirm comes after a payment window (the payer has paid): its refusals get the after-payment words
+      const afterWindow = path === "/pay/link/confirm";
       const li = await mnp.get(`/v1/game_pay/link?token=${encodeURIComponent(t)}`);
-      if (li.status !== 200 || !li.body?.ok) return reply(softError(codeOf(li)));
+      if (li.status !== 200 || !li.body?.ok) return reply(softError(codeOf(li), afterWindow ? "window" : "before"));
       const L = li.body, gameName = GAME_NAMES[String(L.product)] ?? "a game";
       if (L.status === "paid" || L.status === "nothing_due") {
         if (L.status === "paid") await settle(env, doFetch, now, db, String(L.product), String(L.order_ref), L.item); // the payee's page looks every 20 s: it also carries the news to the game when Moneypenny's notice was lost (nothing to tell if the console has no note of this game)
         return reply(json(200, { ok: true, covered: true, paid: L.status === "paid", gameName }));
       }
-      if (L.status !== "open") return reply(fail(409, "price_changed", MSG.price));
+      // a status that is not open: after a window it gets the after-payment words; before, price_changed keeps its own, anything else the link words
+      if (L.status !== "open") return reply(afterWindow ? afterCapture("unclear") : softError(L.status === "price_changed" ? "price_changed" : "link_expired", "before"));
       const due = { currency: String(L.currency), amountMinor: Number(L.amount_minor) };
       if (path === "/pay/link/info") return reply(json(200, { ok: true, covered: false, gameName, due, expiresMs: Number(L.expires_at) || null }));
       if (path === "/pay/link/start") {
@@ -281,7 +306,7 @@ export async function handlePay(req: Request, env: Env, now: number, deps: PayDe
       if (!resp || !oid) return reply(fail(400, "invalid", MSG.bad));
       const cf = await mnp.post("/v1/game_pay/confirm", { order_ref: String(L.order_ref), order_id: oid, ...resp });
       if (cf.status !== 200 || !cf.body?.ok) return reply(softError(codeOf(cf), "window")); // the payment window has finished: money may be taken
-      if (!cf.body.paid) return reply(json(200, { ok: true, paid: false, pending: true, message: MSG.pending }));
+      if (!cf.body.paid) return reply(afterCapture("pending")); // the window finished and Moneypenny has not said paid yet
       const left = await settle(env, doFetch, now, db, String(L.product), String(L.order_ref), cf.body.item ?? L.item);
       return reply(left ?? json(200, { ok: true, paid: true }));
     }
@@ -292,7 +317,14 @@ export async function handlePay(req: Request, env: Env, now: number, deps: PayDe
     const me = await whoIs(req, env, now);
     if (!me) return reply(fail(401, "sign_in", MSG.signIn, { signIn: env.CONSOLE_ORIGIN }));
     const gp = (a: { game: string; eid: string; item: string; price?: number }) => ({ order_ref: a.eid, product: a.game, item: a.item, email: me.email, ...(a.price ? { credits: a.price } : {}) }); // credits = the price the screen showed: if the list moved since, Moneypenny says so instead of charging a price nobody saw
-    const mine = async (a: { game: string; eid: string; item: string }): Promise<Response | null> => { const g = await ownGame(env, doFetch, now, me, a); return g.yours ? null : fail(403, g.owner ? "size_changed" : "not_yours", g.owner ? MSG.sizeChanged : MSG.notYours); }; // C-1: the game decides who owns it. The organizer with an old size on screen is told the size changed, not that the game is not theirs.
+    // C-1: the game decides who owns it. The organizer with an old size on screen is told the size changed, not that the game is not theirs.
+    // stage "window" (confirm, check): the payment window may have finished, so a refusal gets the after-payment words (round 7 table); "before" keeps its own words.
+    const mine = async (a: { game: string; eid: string; item: string }, stage: "before" | "window" = "before"): Promise<Response | null> => {
+      const g = await ownGame(env, doFetch, now, me, a);
+      if (g.yours) return null;
+      if (stage === "window") return afterCapture("unclear");
+      return fail(403, g.owner ? "size_changed" : "not_yours", g.owner ? MSG.sizeChanged : MSG.notYours);
+    };
 
     if (req.method === "GET" && path === "/pay/quote") {
       const a = asks({ game: url.searchParams.get("game"), eid: url.searchParams.get("eid"), item: url.searchParams.get("item") });
@@ -318,9 +350,9 @@ export async function handlePay(req: Request, env: Env, now: number, deps: PayDe
       { const no = await mine(a); if (no) return reply(no); }
       await noteGame(env, db, now, { ...me, ...a });
       const s = await mnp.post("/v1/game_pay/start", { ...gp(a), currency: cur }, { fresh: true });
-      // PAY-FIX-1 (round 3, A2 CON-M1): game/start can capture the payer's credits (Moneypenny trySettle), so a failure here is a
-      // post-capture case: the unclear words, never "nothing has been taken".
-      if (s.status !== 200 || !s.body?.ok) return reply(softError(codeOf(s), true));
+      // PAY-FIX-1 (round 3, A2 CON-M1): game/start can capture the payer's credits (Moneypenny trySettle). Stage "start" (round 7): only the codes
+      // proven to be refused before any capture keep their own words (see PRE_CAPTURE_START); every other failure gets the unclear words.
+      if (s.status !== 200 || !s.body?.ok) return reply(softError(codeOf(s), "start"));
       if (s.body.paid === true || s.body.status === "paid") { const left = await settle(env, doFetch, now, db, a.game, a.eid, s.body.item); return reply(left ?? json(200, { ok: true, paid: true })); }
       if (path === "/pay/pay") return reply(fail(402, "short", MSG.short));
       const frame = frameOf(env, s.body.order, me.email);
@@ -330,11 +362,11 @@ export async function handlePay(req: Request, env: Env, now: number, deps: PayDe
     if (req.method === "POST" && path === "/pay/confirm") { // the payment window finished: Moneypenny checks what really happened and pays the game
       const a = asks(body), resp = respOf(body), oid = typeof body?.orderId === "string" ? body.orderId : "";
       if (!a || !resp || !oid || !origins(env)[a.game]) return reply(fail(400, "invalid", MSG.bad));
-      { const no = await mine(a); if (no) return reply(no); }
+      { const no = await mine(a, "window"); if (no) return reply(no); }
       await noteGame(env, db, now, { ...me, ...a });
       const cf = await mnp.post("/v1/game_pay/confirm", { order_ref: a.eid, order_id: oid, ...resp });
       if (cf.status !== 200 || !cf.body?.ok) return reply(softError(codeOf(cf), "window")); // the payment window has finished: money may be taken
-      if (!cf.body.paid) return reply(json(200, { ok: true, paid: false, pending: true, message: MSG.pending }));
+      if (!cf.body.paid) return reply(afterCapture("pending")); // the window finished and Moneypenny has not said paid yet
       const left = await settle(env, doFetch, now, db, a.game, a.eid, cf.body.item);
       return reply(left ?? json(200, { ok: true, paid: true }));
     }
@@ -360,7 +392,7 @@ export async function handlePay(req: Request, env: Env, now: number, deps: PayDe
     if (req.method === "POST" && path === "/pay/check") { // a closed tab, a missed notice: ask Moneypenny whether this game is paid
       const a = asks(body);
       if (!a || !origins(env)[a.game]) return reply(fail(400, "invalid", MSG.bad));
-      { const no = await mine(a); if (no) return reply(no); }
+      { const no = await mine(a, "window"); if (no) return reply(no); }
       const s = await mnp.get(`/v1/game_pay/status?order_ref=${encodeURIComponent(a.eid)}`);
       if (s.status !== 200 || !s.body?.ok) return reply(softError(codeOf(s), "window")); // a game may already be paid: "check" is after payment
       if (s.body.paid === true || s.body.status === "paid") { await noteGame(env, db, now, { ...me, ...a }, false); const left = await settle(env, doFetch, now, db, a.game, a.eid, s.body.item); return reply(left ?? json(200, { ok: true, paid: true })); } // a game Moneypenny calls paid is told even when the console's own note is gone (older than 90 days, another database): the signed-in organizer is the owner the game just confirmed

@@ -134,9 +134,11 @@ test("C-1: only the game's own organizer can use any pay route: a stranger, a ho
     await w.signAs(bob.email, bob.sub);
     w.fake.give(bob.email, 9000);
     const eve = { cookie: "cbsess=" + "b".repeat(64) };
+    // round 7: a refusal after a payment window (check, confirm) gets the after-payment words (503 busy); before it, the own words (403 not_yours)
     for (const [m, p, b] of [["GET", Q, undefined], ["POST", "/pay/pay", ASK], ["POST", "/pay/buy", ASK], ["POST", "/pay/link", ASK], ["POST", "/pay/check", ASK], ["POST", "/pay/confirm", { ...ASK, orderId: "x", resp: { razorpay_order_id: "a", razorpay_payment_id: "b", razorpay_signature: "c" } }]] as const) {
       const r = await w.callAs("b".repeat(64), m, p, b);
-      expect([m + p, r.status, r.json.error]).toEqual([m + p, 403, "not_yours"]);
+      const want = p === "/pay/check" || p === "/pay/confirm" ? [503, "busy"] : [403, "not_yours"];
+      expect([m + p, r.status, r.json.error]).toEqual([m + p, ...want]);
     }
     expect(w.fake.state.calls).toEqual([]); // Moneypenny was never asked and no game was claimed
     expect(w.fake.games.size).toBe(0);
@@ -172,7 +174,7 @@ test("the game fails to save right after Moneypenny took the credits: 'on its wa
     const real = w.h.adapter.markPaid!;
     w.h.adapter.markPaid = async () => { throw new Error("disk went away"); };
     const r = await w.call("POST", "/pay/pay", ASK);
-    expect([r.status, r.json.pending]).toEqual([202, true]); expect(r.json.message).toContain("You do not need to pay again");
+    expect([r.status, r.json.pending]).toEqual([202, true]); expect(r.json.message).toContain("Please do not pay again"); expect(r.json.message).not.toContain("on its way");
     expect(w.state("WAIT001").status).toBe("waiting_payment");
     w.h.adapter.markPaid = real;
     w.h.clock.ms += 31_000;

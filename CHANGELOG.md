@@ -3,8 +3,8 @@
 Newest first. Rule: every deploy bumps the version and adds an entry here (standard of 20 Nov 2026).
 Numbering: 0.4.0 = `GET /api/me` for Home and the games. 0.3.2 = the line before it (audit fixes for 0.3.1: the one-time sign-in code survives a reload; the offline worker in browsers without `cookieStore`). 0.3.1 = audit fixes for 0.3.0: a decline ends the worker and cache on every page. 0.3.0 = consent order, step banner text, forms, 404 (the same branch; it was audited FAIL on its first head and is not deployed). 0.2.2 = banners, SEO, plain errors (live). 0.1.1 = PR #4 (bridge tests, no code change). 0.2.0 and 0.2.1 = PR #2 (these entries). They deploy together; the build carries 0.2.1.
 
-## 0.4.18 - 19 Dec 2026 (PAY-FIX-1 finding C4, rounds 1 to 6; NOT deployed; MUST NOT SHIP before the Moneypenny cron is verified live)
-In plain words: when a call that can take money fails, the payer now sees "could not be confirmed, please do not pay again". That covers a network error, a timeout, a reply that is not JSON (an error page from the edge), and an error answer with no message. The check that runs while a payer waits now shows a message when it fails. "Nothing has been taken" is shown only on calls that cannot take money.
+## 0.4.18 - 19 Dec 2026 (PAY-FIX-1 finding C4, rounds 1 to 7; NOT deployed; MUST NOT SHIP before the Moneypenny cron is verified live)
+In plain words: when a call that can take money fails, the payer now sees "could not be confirmed, please do not pay again". That covers a network error, a timeout, a reply that is not JSON (an error page from the edge), and an error answer with no message. The check that runs while a payer waits now shows a message when it fails. "Nothing has been taken" is shown only where the refusal is proven to come before any capture (the table below).
 
 ### Version decision (round 5)
 - Live console: 0.4.17, commit d8abc5f16c58 on branch `fix/console-release-holds-2026-12-11`. Records: `version-history.csv` line 423 and `releases.csv` line 200 in ops-register (0.4.17, 2026-12-12, deployment 3e9a2b54), and `portfolio/FINAL-REPORT-2026-12-13.md` line 26 ("Console 0.4.17"). `VERSIONS.csv` has no 0.4.17 row (it stops at 0.4.15); that is a gap in the registry, not a different version.
@@ -16,34 +16,95 @@ In plain words: when a call that can take money fails, the payer now sees "could
 - Deploy only from this branch head, only after the owner approves, and only after two audits pass on that exact head.
 - Do not ship before the Moneypenny cron is verified live: "your credits will be added automatically" depends on it (moneypenny PR 20 checklist, steps 1 to 8).
 
-### Changed in round 6 (audits PAY1-A5 and PAY1-B5 on 47c7cd9)
-- CC-M1 (Major): `functions/_lib/pay-core.ts` `softError` has a window rule. On POST /pay/confirm, POST /pay/link/confirm and POST /pay/check, every refusal (payer_mismatch, price_changed, already_paid, game_ref_used, account_frozen, no_item, no_pack_covers, link_expired, no_link, order_mismatch, and any other code) now gets the unclear words. Reason: Moneypenny refuses these after the Razorpay capture, so money may already be taken. The old text for payer_mismatch ("pay with the e-mail address of the account that owns the game") invited a second payment. `softError` is exported so the test can call it.
-- CC-M1 (scope): a refusal before any capture (for example, not enough credits on POST /pay/pay) still keeps its own message. POST /pay/buy and game start can also settle from credits; on those routes a code the list does not name gets the unclear words.
-- CC-M2 (Major): `public/pay-link.js` `call` has the same 30-second timeout as the game pack's `payCall` (`AbortSignal.timeout(30000)`; a hung request ends with the failure words). A failed payee confirm with no `message` now shows the unclear words. "on its way, you do not need to pay again" is shown only for a successful answer that is not paid yet.
-- Deploy gate for the payer-facing words "your credits will be added automatically" (in the unclear words, here and in the game pack): these words are true only after the Moneypenny cron (the 5-minute sweep and the outbox) is live and verified. This repository cannot enforce that. It is a written instruction to the owner: deploy Moneypenny 0.5.7 first, verify its cron, then deploy this console.
-- Tests: `tests/payfix6-round6.test.ts` (4 tests): every refusal after a window gets the unclear words; the unclear words contain the three required parts; a pre-capture payer_mismatch keeps the e-mail words; pay-link.js has the timeout and the confirm fallback. The last two are source-text checks, not runtime tests of the payee page.
-- Not verified: whether a payer can reach support with the order number on screen; whether the payment window's "failed" event means nothing was taken (the window is not in this repo).
+### Changed in round 7 (audits PAY1-A6 and PAY1-B6 on 6344a2f; this head is round 7)
+- CC-M1 (Major, A6 and B6): the answers `settle()` gives (pay-core.ts) used their own words after a payment. They now go through `afterCapture()`, the one function for every after-payment message. The "Your credits are safe" words are removed (not verifiable from this repo) and "on its way" is no longer used for a pending answer (it is a success word).
+- CC-M1 (Major, A6): POST /pay/link/confirm refusals. The payee lookup (`GET /v1/game_pay/link`) and a link that is not open now use the after-payment words. Before, they showed link words, busy words ("nothing has been taken") or price words after the window.
+- CC-M1 (Major, A6): ownership refusals (`not_yours`, `size_changed`) on POST /pay/confirm and POST /pay/check now use the after-payment words. On the routes before any capture they keep their own words (quote, pay, buy, link).
+- CC-M1c (Major, A6 and B6): `payer_mismatch` and `order_mismatch` never show "credits will be added automatically". Moneypenny adds no credit for these (moneypenny `src/gamepay.js:247` "no credit, nothing noted"; `:280`). They show NO_CREDIT (words below), which says the payment needs help.
+- CC-M2 (Major, A6 and B6): POST /pay/pay and POST /pay/buy call `softError(..., "start")`. Only the five codes in `PRE_CAPTURE_START` keep their own words, and each is proven to be refused before any capture (table, row "start"). Every other failure gets the after-payment words. `payer_mismatch` is never produced by game start, so the e-mail words are removed.
+- `game_ref_used` and `account_frozen` on quote, payee link and game start used to say "Your credits are safe". They now show REFUSED_BEFORE, which says nothing was taken. That is true on each of those paths, with proof in the table.
+- Payee page (`public/pay-link.js`): the fallback pending words match the server's. A pending answer is not "on its way".
+- Stage names (pay-core.ts `Stage`): "before" (no capture possible), "start" (game start can capture), "window" (after a payment window). Every message after a capture goes through `afterCapture()`.
+- Tests: `tests/payfix1-refusal-table.test.ts` (new, 5 tests) drives the real routes with a forced Moneypenny code for every route x every code, and checks each answer against the table. `tests/payfix6-round6.test.ts` (4 tests) is updated to the round 7 words.
+- Round 6 (audits PAY1-A5 and PAY1-B5) added the window rule, the pay-link.js timeout and the confirm fallback. Round 7 changed the words and the routes of that rule (above).
 
-### Classification of every console pay call (after round 6)
-| Call | Can capture or credit? | Failure words |
+### The refusal table (every words-to-payer answer of the console, after round 7)
+"Capture before this answer?" is what is proven about THIS call's own actions. Moneypenny calls that capture: `gameStart` (via `trySettle`, `src/gamepay.js:231`), `settleForOrder` (`:132`, a credited order) and `settleOpen` (`:143`, the sweep). `gameQuote` (`:178`), `linkInfo` (`:330`), `createLink` (`:302`) and `linkStart` (`:359`, `:369` openOrder only) do not capture.
+
+**A. Before any capture: GET /pay/quote, POST /pay/link (create), GET /pay/link/info, POST /pay/link/start (payee), and ownership on quote, pay, buy and link**
+| Code (Moneypenny, or console) | Words the payer sees | Proof |
 |---|---|---|
-| GET /pay/quote | no (read) | busy words: "nothing has been taken" (true: nothing is captured) |
-| GET /pay/link/info | no (read) | busy words (true) |
-| POST /pay/link/start (payee) | no: opens the payee's order only (Moneypenny linkStart does not settle) | busy words (true) |
-| POST /pay/link (create the payment link) | no | busy words (true) |
-| POST /pay/credits (cancel a paid game) | no money taken; returns credits | busy words (true: no money) |
-| POST /pay/pay and POST /pay/buy | yes: game start settles from credits (trySettle) | unclear words on every failure (round 5) |
-| POST /pay/confirm | yes: the payment window finished | unclear words for every refusal (round 6) |
-| POST /pay/check | yes: asks Moneypenny and settles a paid game | unclear words for every refusal (round 6); the poll shows them when its look fails (round 5) |
-| POST /pay/link/confirm (payee) | yes: the payee's payment window finished | unclear words for every refusal (round 6) |
-| payment window "failed" event (game pack and payee page) | unknown: this branch cannot see the payment | unclear words (round 5; was "nothing has been taken") |
+| no_item, no_pack_covers | NO_ITEM | no_item: `src/gamepay.js:38` (catalogue, before any write) |
+| price_changed | PRICE | linkStart `:368`; linkInfo `:339` returns status price_changed (console maps it, `pay-core.ts` link path) |
+| game_ref_used, account_frozen | REFUSED_BEFORE | createLink `:309`, `:313`; quote `:184`, `:189` (no capture in quote) |
+| already_paid | ALREADY | linkStart `:362` (no capture) |
+| link_expired, no_link | LINK | linkOf `:294`, `:296`, `:297` |
+| payer_mismatch, order_mismatch | NO_CREDIT | not thrown on these routes (only confirm, `:247`, `:280`) |
+| not_yours, size_changed (game says so) | NOT_YOURS, SIZE_CHANGED | ownership check runs before any call (`mine`, `pay-core.ts`) |
+| any other code (bad_currency, rate_stale, bad_email, bad_request, nothing_due, ...) | BUSY | no capture on these routes |
 
-Server side (unchanged in round 5): `CAPTURING_PATHS` in functions/_lib/pay-core.ts, and the start and confirm call sites with `softError(..., true)`. Client side: `payCall` in packages/game-pack/zc-flow.js and `call` in public/pay-link.js.
+**B. Game start: POST /pay/pay and POST /pay/buy (stage "start", can capture)**
+| Code | Words the payer sees | Proof (before any capture) |
+|---|---|---|
+| no_item | NO_ITEM | `catalogueItem` (`src/gamepay.js:213`) throws before `trySettle` (`:231`) |
+| price_changed | PRICE | `gameStart` `:214`, before any write |
+| account_frozen | REFUSED_BEFORE | `:217`, before `trySettle` |
+| game_ref_used | REFUSED_BEFORE | `:223`, before `trySettle` |
+| no_pack_covers | NO_ITEM | `openOrder` `:157` runs only after `trySettle` returned insufficient (`:232`); a shortfall captures nothing |
+| payer_mismatch, order_mismatch | NO_CREDIT | not thrown by game start (only confirm, `:247`, `:280`) |
+| every other code (bad_request, bad_currency, rate_stale, payment_conflict, unknown) | UNCLEAR | not proven, so the after-payment words |
+| frame missing on buy (no payframe) | UNCLEAR | the window may be open |
 
-### Sentences that remain, and why each is true
-- "Payment is not available just now, so it has not started and nothing has been taken from you" (busy words): shown only on quote, link and the other calls in the first table block. None of them captures money, so the sentence is true there.
-- Server (round 6, pay-core.ts `softError`): on POST /pay/confirm, POST /pay/link/confirm and POST /pay/check (each after a payment may have been taken), EVERY refusal gets the unclear words, whatever its code (for example payer_mismatch, price_changed, already_paid, order_mismatch). On POST /pay/pay and /pay/buy, a refusal before any capture keeps its own message (for example, not enough credits): nothing was taken in that case. Those two routes also show the unclear words for any code they do not list. The unclear words say money may have been taken and to contact support with the order number.
-- No other client path shows "nothing has been taken" on a call that can capture money.
+**C. After a payment window: POST /pay/confirm, POST /pay/check, POST /pay/link/confirm (lookup and confirm)**
+| Code | Words the payer sees |
+|---|---|
+| every code (incl. no_game, no_order, rail_not_configured, rail_unavailable, payment_conflict, link_expired, no_link, price_changed, already_paid, game_ref_used, account_frozen, no_item, not_yours, size_changed, unknown) | UNCLEAR |
+| payer_mismatch, order_mismatch | NO_CREDIT |
+| Moneypenny says not paid yet (confirm, payee confirm) | PENDING (HTTP 202) |
+| a link that is not open after the window (payee confirm) | UNCLEAR |
+
+**D. Settle (Moneypenny says the game is paid; the console tells the game): any route**
+| Case | Words |
+|---|---|
+| paid answer with no valid size (`item`) | REVIEW |
+| the game refuses the paid notice (definite) | REVIEW |
+| the game cannot be reached (unclear) | PENDING (HTTP 202) |
+
+**E. Exceptions: a call that throws (network, bad JSON, Moneypenny down)**
+| Route | Words |
+|---|---|
+| pay, buy, confirm, check, payee confirm (`CAPTURING_PATHS`) | UNCLEAR |
+| quote, payee info and start, link create | BUSY |
+
+**F. Payment window events (front end; the window is not in this repo)**
+| Event | Words | Status |
+|---|---|---|
+| `paid` | the confirm call, then the table row C | the window's meaning is in the next line |
+| `failed` (game pack zc-flow.js and payee page pay-link.js) | UNCLEAR | UNVERIFIED: whether "failed" always means nothing was taken |
+
+### The exact words (pay-core.ts MSG, and the payee page copies)
+- BUSY: "Payment is not available just now, so it has not started and nothing has been taken from you. Please wait a few minutes, then press the button again. The game stays as it is."
+- UNCLEAR: "Your payment could not be confirmed. Please do not pay again. If money was taken, your credits will be added automatically. If they are not there after a while, contact support with your order number."
+- NO_CREDIT: "Your payment needs help. Please do not pay again. Contact support with your order number."
+- REVIEW: "Your payment is being checked. Please do not pay again."
+- PENDING: "Your payment is being checked. It can take a few minutes. Please do not pay again."
+- REFUSED_BEFORE: "This game could not be paid just now. Nothing has been taken from you. Please ask for help if this happens again."
+- PRICE: "The price of this game has just changed. Please check the new amount and try again."
+- NO_ITEM: "This game size is not on the price list yet. Please try again later."
+- LINK: "This payment link is not valid any more. Please ask the organizer for a new one."
+- ALREADY: "This game is already paid. Thank you."
+- NOT_YOURS: "This game is not in your account. Only the organizer who made the game can pay for it."
+- SIZE_CHANGED: "The size of this game has changed. Please open your game again to see the new price."
+
+### Known limits (round 7, stated, not changed)
+- The window's "failed" event is taken to mean nothing was taken, as round 5 did. This is UNVERIFIED (the window is not in this repo).
+- The game pack copies (`packages/game-pack/zc-flow.js`) keep their own copies of UNCLEAR and BUSY. The game pack shows the server's message when it has one. Vendored copies in the game repos are not re-vendored here.
+- A quote or payee info call that fails after an earlier payment still shows BUSY ("nothing has been taken"). That sentence is true for the call, not for the earlier payment (B6 CC-m4, pre-existing).
+- The payment watch in the game pack stops after about 20 minutes with no message (zc-flow.js, `n > 240`; pre-existing, B6 CC-m3).
+- A clean decline's "failed" event says "do not pay again" and does not start a watch (B6 CC-m1; stated in round 5).
+- "It can take a few minutes" in PENDING is an estimate (B6 CC-m2, pre-existing).
+- The payee page and the game pack are checked by source-text tests, not by running them (B6 CC-m7). The route table is checked at runtime.
+- Release-list tests moved to version lookups (B6 CC-m6; PR body item 5).
 
 ### Changed in round 5
 - `packages/game-pack/zc-flow.js`: `payCall` (a 30-second timeout; a network error, a non-JSON reply, or a non-2xx answer without a message gives the failure words); new `payCheckOnce` (the check poll: shows a message when a look fails, shows nothing for "not paid yet"); pay and buy fall back to the unclear words; the payment window's "failed" event shows the unclear words; the unused "did not go through" text is removed.
@@ -55,6 +116,8 @@ Server side (unchanged in round 5): `CAPTURING_PATHS` in functions/_lib/pay-core
 
 ### Tests and how to run them
 - CI (`.github/workflows/test.yml`) runs `bun install` then `bun test --isolate tests`. Run locally with the same bun version as CI when possible (CI pins 1.4.4).
+- Round 7: `tests/payfix1-refusal-table.test.ts` (new, 5 tests). It drives the real routes against a Moneypenny stand-in that answers one forced code per call, for every route x 22 codes, and checks each answer against the table above. Run: `bun test tests/payfix1-refusal-table.test.ts`. Base proof: on the round 6 head 6344a2f the same file gives 1 pass and 4 fail (the table, the ownership rows, the forbidden-phrase rule and the settle rows fail; the voice rule passes).
+- Full suite on this branch's head (`bun install`, then `bun test --isolate tests`, 106 files, 19 Dec 2026): 1684 pass, 0 fail. The round 6 head was reported at 1679 pass, 0 fail; round 7 adds 5 tests.
 - `tests/payfix5-round5.test.ts` (new, round 5): C5-1 pay with a non-JSON 502; C5-2 buy with a non-JSON 504; C5-3 pay with a 500 that has no message; C5-4 check with the network down; C5-5 check with a non-JSON 502; C5-6 a normal "not paid yet" answer shows no message.
 - `tests/payfix1-round4.test.ts` and the other test files from earlier rounds are unchanged.
 - Release tests moved for the merged list (0.4.18, then 0.4.17, then 0.4.16 ...): `tests/release-0-2-2.test.ts`, `release-0-3-0`, `release-0-3-1`, `release-0-3-2`, `release-0-4-0`, `release-0-4-1`, `release-0-4-16`, `tests/seo.test.ts`, `tests/sitemap-content.test.ts`.

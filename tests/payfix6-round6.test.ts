@@ -15,10 +15,13 @@ const body = async (r: Response) => (await r.json()) as { ok: boolean; error: st
 
 const REFUSALS = ["payer_mismatch", "price_changed", "already_paid", "game_ref_used", "account_frozen", "no_item", "no_pack_covers", "link_expired", "no_link", "order_mismatch", "rail_unavailable", "some_unknown_code"];
 
-test("CC-M1: after a payment window every refusal gets the unclear words (no second-payment invitation)", async () => {
+// round 7: a no-credit code (Moneypenny adds nothing) gets the help words, never the "credits will be added" words.
+const NO_CREDIT = "Your payment needs help. Please do not pay again. Contact support with your order number.";
+test("CC-M1: after a payment window every refusal gets the after-payment words (no second-payment invitation)", async () => {
   for (const code of REFUSALS) {
     const b = await body(softError(code, "window"));
-    expect({ code, message: b.message }).toEqual({ code, message: UNCLEAR });
+    const want = code === "payer_mismatch" || code === "order_mismatch" ? NO_CREDIT : UNCLEAR;
+    expect({ code, message: b.message }).toEqual({ code, message: want });
   }
 });
 
@@ -29,10 +32,11 @@ test("CC-M1: the unclear words say money may have been taken, not to pay again w
   expect(UNCLEAR).not.toMatch(/\bI\b|\bmy\b|\bwe\b/);
 });
 
-test("CC-M1: before any capture a refusal keeps its own message (payer_mismatch on pay is the e-mail words, not the unclear words)", async () => {
-  const b = await body(softError("payer_mismatch", false));
-  expect(b.error).toBe("payer");
-  expect(b.message).toContain("different e-mail address");
+test("CC-M1 (round 7): before any capture a proven refusal keeps its own message; payer_mismatch never shows the e-mail words", async () => {
+  const price = await body(softError("price_changed", "start"));
+  expect(price.error).toBe("price_changed");
+  expect(price.message).toContain("price of this game has just changed");
+  expect((await body(softError("payer_mismatch", "before"))).message).toBe(NO_CREDIT);
 });
 
 test("CC-M2: the payee page uses the unclear words for a failed confirm with no message, and has a 30-second call timeout", () => {

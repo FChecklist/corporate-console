@@ -13,7 +13,8 @@ const call = async (method, path, body, failText = BUSY) => {
   catch { return { status: 503, j: { message: failText } }; }
 };
 const money = (d) => d.currency === "USD" ? "US$ " + (d.amountMinor / 100).toFixed(2) : (() => { const r = d.amountMinor / 100; return "₹" + r.toLocaleString("en-IN", { minimumFractionDigits: r % 1 ? 2 : 0, maximumFractionDigits: 2 }); })();
-const PENDING = "Your payment is on its way. It can take a few minutes. You do not need to pay again.";
+// round 7: the same words as the server's pending answer (pay-core.ts MSG.pending). Not "on its way": a pending answer is not a success.
+const PENDING = "Your payment is being checked. It can take a few minutes. Please do not pay again.";
 // the secure payment window opens on top of this page (a frame): nobody leaves the console. When the money arrives this page says so by itself.
 let timer = null, listener = null;
 const closeFrame = () => { const o = $("overlay"); if (o) o.remove(); if (listener) { window.removeEventListener("message", listener); listener = null; } };
@@ -39,7 +40,7 @@ const openFrame = (frame) => {
       closeFrame(); $("msg").textContent = "Checking your payment. This page updates by itself.";
       const r = await call("POST", "/pay/link/confirm", { t, orderId: frame.orderId, resp: ev.data.resp }, UNCLEAR);
       if (r.j && r.j.paid) return paidNow();
-      // round 6 (CC-M2): a failed confirm with no message gets the unclear words; only a successful answer that is not paid yet says "on its way".
+      // round 6 (CC-M2): a failed confirm with no message gets the unclear words; a successful answer that is not paid yet gets the pending words.
       $("msg").textContent = (r.j && r.j.message) || (r.status >= 200 && r.status < 300 && r.j && r.j.ok ? PENDING : UNCLEAR); watch();
     } else if (m === "failed") { closeFrame(); $("msg").textContent = UNCLEAR; } // round 5 (C-M2): the window's "failed" cannot prove nothing was taken
     else if (m === "dismissed") closeFrame();
