@@ -111,7 +111,7 @@ test("short of credits: 'pay' answers 402 with the unclear words", async () => {
   try {
     w.fake.give(w.alice.email, 2000);
     const r = await w.call("POST", "/pay/pay", ASK);
-    expect(r.status).toBe(402); expect(r.json.message).toMatch(/^Your payment could not be confirmed\./);
+    expect(r.status).toBe(402); expect(r.json.message).toBe("You need a few more credits for this game.");
     expect(w.fake.accounts.get(w.alice.email.toLowerCase())).toBe(2000); expect(w.state("WAIT001").status).toBe("waiting_payment");
   } finally { w.stop(); }
 });
@@ -138,7 +138,7 @@ test("C-1: only the game's own organizer can use any pay route: a stranger, a ho
     for (const [m, p, b] of [["GET", Q, undefined], ["POST", "/pay/pay", ASK], ["POST", "/pay/buy", ASK], ["POST", "/pay/link", ASK], ["POST", "/pay/check", ASK], ["POST", "/pay/confirm", { ...ASK, orderId: "x", resp: { razorpay_order_id: "a", razorpay_payment_id: "b", razorpay_signature: "c" } }]] as const) {
       const r = await w.callAs("b".repeat(64), m, p, b);
       expect([m + p, r.status, r.json.error]).toEqual([m + p, 403, "not_yours"]);
-      if (p === "/pay/check" || p === "/pay/confirm") expect(r.json.message).toContain("could not be confirmed");
+      if (p === "/pay/check" || p === "/pay/confirm") expect(r.json.message).toContain("This game is not in your account");
     }
     expect(w.fake.state.calls).toEqual([]); // Moneypenny was never asked and no game was claimed
     expect(w.fake.games.size).toBe(0);
@@ -155,7 +155,7 @@ test("Moneypenny down: soft words, nothing taken, no hard error", async () => {
     for (const [m, p, b] of [["GET", Q, undefined]] as const) {
       const r = await w.call(m, p, b);
       expect([r.status, r.json.error]).toEqual([503, "busy"]);
-      expect(r.json.message).toMatch(/^Your payment could not be confirmed\./); expect(r.json.message).not.toMatch(/error|failed|exception/i);
+      expect(r.json.message).toBe("Payment is not available just now. The game stays as it is."); expect(r.json.message).not.toMatch(/error|failed|exception/i);
     }
     // PAY-FIX-1 (C4, audit round 2): "check" can run after a payment was taken, so it gets the honest words, never "nothing has been taken"
     { const r = await w.call("POST", "/pay/check", ASK); expect([r.status, r.json.error]).toEqual([503, "busy"]); expect(r.json.message).toContain("Your payment could not be confirmed"); expect(r.json.message).toContain("Please do not pay again"); expect(r.json.message).not.toMatch(/nothing has been taken/i); }
@@ -251,7 +251,7 @@ test("payment link: a console page /pay/<token>; the payee sees only an amount d
     expect(done.json).toEqual({ ok: true, paid: true });
     expect(w.state("WAIT001")).toEqual({ status: "ready", pay_state: "paid" });
     expect((await w.call("GET", "/pay/link/info?t=" + t, undefined, { cookie: false })).json).toMatchObject({ ok: true, covered: true, paid: true });
-    expect((await w.call("GET", "/pay/link/info?t=" + "0".repeat(48), undefined, { cookie: false })).status).toBe(503); // round 8: a failed payee lookup gets the after-payment words
+    expect((await w.call("GET", "/pay/link/info?t=" + "0".repeat(48), undefined, { cookie: false })).status).toBe(404); // round 10: an unknown link is refused with the link words
   } finally { w.stop(); }
 });
 
@@ -274,7 +274,7 @@ test("a game that is already paid cannot be bought twice from a link or from Buy
     const l = await w.call("POST", "/pay/link", ASK); const t = l.json.url.split("/pay/")[1];
     await w.call("POST", "/pay/pay", ASK);
     expect((await w.call("GET", "/pay/link/info?t=" + t, undefined, { cookie: false })).json).toMatchObject({ covered: true, paid: true });
-    const again = await w.call("POST", "/pay/link", ASK); expect(again.status).toBe(503); expect(again.json.message).toMatch(/^Your payment could not be confirmed\./); // round 9: already paid is not proven before a capture: the unclear words
+    const again = await w.call("POST", "/pay/link", ASK); expect(again.status).toBe(409); expect(again.json.message).toBe("This game is already paid. Thank you."); // round 10: its own words (the game is paid)
   } finally { w.stop(); }
 });
 
@@ -375,7 +375,7 @@ test("C-2: a second payment link for the same game is made, has its own token, a
     w.fake.give(w.alice.email, 2000);
     const a = await w.call("POST", "/pay/link", ASK), b = await w.call("POST", "/pay/link", ASK);
     expect(a.json.ok && b.json.ok).toBe(true); expect(a.json.url).not.toBe(b.json.url);
-    expect((await w.call("GET", "/pay/link/info?t=" + a.json.url.split("/pay/")[1], undefined, { cookie: false })).status).toBe(503); // round 8: a replaced link may belong to a capture: after-payment words
+    expect((await w.call("GET", "/pay/link/info?t=" + a.json.url.split("/pay/")[1], undefined, { cookie: false })).status).toBe(404); // round 10: a replaced link is refused with the link words
     expect((await w.call("GET", "/pay/link/info?t=" + b.json.url.split("/pay/")[1], undefined, { cookie: false })).json.ok).toBe(true);
   } finally { w.stop(); }
 });

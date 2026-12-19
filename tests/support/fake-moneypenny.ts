@@ -29,13 +29,14 @@ export function makeFakeMoneypenny(o: { packs?: number[]; catalogue?: Array<{ pr
     if (!g) return { status: "unknown", paid: false };
     const ord = g.orderId ? orders.get(g.orderId) : null;
     const waiting = ord && (ord.status === "awaiting_payment" || ord.status === "pending_rail");
-    return { order_ref: g.ref, status: g.status === "open" && waiting ? "awaiting_payment" : g.status, paid: g.status === "paid", hold_id: g.status === "paid" ? "h_" + g.ref : null, product: g.product, item: g.item, credits: g.credits, order: ord ? { order_id: ord.id, status: ord.status, credits: ord.credits, currency: "INR", amount_minor: ord.amountMinor, ...(waiting && ord.payframe ? { payframe: ord.payframe } : waiting && !o.rail ? { payframe: { key: "rzp_test_stub", order_id: "order_" + ord.id, amount: ord.amountMinor, currency: "INR" } } : {}) } : null };
+    return { order_ref: g.ref, status: g.status === "open" && waiting ? "awaiting_payment" : g.status, paid: g.status === "paid", reason: (g as any).reason ?? null, hold_id: g.status === "paid" ? "h_" + g.ref : null, product: g.product, item: g.item, credits: g.credits, order: ord ? { order_id: ord.id, status: ord.status, credits: ord.credits, currency: "INR", amount_minor: ord.amountMinor, ...(waiting && ord.payframe ? { payframe: ord.payframe } : waiting && !o.rail ? { payframe: { key: "rzp_test_stub", order_id: "order_" + ord.id, amount: ord.amountMinor, currency: "INR" } } : {}) } : null };
   };
   const trySettle = (g: Game, source: string) => {
     if (g.status === "paid") return;
     const have = accounts.get(g.email) ?? 0;
-    if (have < g.credits) return;
-    accounts.set(g.email, have - g.credits); g.status = "paid"; g.paidSource = source;
+    // as moneypenny src/gamepay.js: a game that cannot be settled stays open with reason insufficient_credits (line 110), and paid clears it
+    if (have < g.credits) { (g as any).reason = "insufficient_credits"; return; }
+    accounts.set(g.email, have - g.credits); g.status = "paid"; g.paidSource = source; (g as any).reason = null;
   };
   const event = (g: Game) => ({ id: "ev_" + g.ref, type: "game.paid", created_at: Date.now(), data: { game_ref: g.ref, product: g.product, item: g.item, credits: g.credits, hold_id: "h_" + g.ref, account_id: "acc", source: g.paidSource, paid_at: Date.now() } });
   const openOrder = (g: Game, payer: string | null) => {

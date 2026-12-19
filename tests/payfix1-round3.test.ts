@@ -10,14 +10,14 @@ const UNCLEAR = "Your payment could not be confirmed. Please do not pay again.";
 test("R3-C1 pay-link.js: a failed confirm after the payment frame says the unclear words, not nothing-taken", () => {
   const src = read("public/pay-link.js");
   expect(src).toContain(UNCLEAR);
-  expect(src).toMatch(/call\("POST", "\/pay\/link\/confirm", \{[^}]*\}, UNCLEAR\)/);
+  expect(src).toMatch(/call\("POST", "\/pay\/link\/confirm", \{[^}]*\}, CLAIM\)/);
 });
 
 test("R3-C2 zc-flow.js: the confirm after a payment passes the unclear words as its failure text", () => {
   const src = read("packages/game-pack/zc-flow.js");
   expect(src).toContain(UNCLEAR);
-  expect(src).toMatch(/payCall\("POST", "\/pay\/confirm", [^;]*PAY\.unclear\)/);
-  expect(src).toMatch(/async function payCall\(method, path, body, failText = PAY\.unclear\)/);
+  expect(src).toMatch(/payCall\("POST", "\/pay\/confirm", [^;]*PAY\.claim\)/);
+  expect(src).toMatch(/async function payCall\(method, path, body, failText = PAY\.notNow\)/);
 });
 
 test("R3-C3 the client shows no pre-payment words on the payee page (round 9: the unclear words only)", () => {

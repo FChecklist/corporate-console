@@ -47,34 +47,41 @@ const EID = /^[A-Za-z0-9_-]{4,40}$/, ITEM = /^[A-Za-z0-9_.-]{1,40}$/, TOKEN = /^
 
 const json = (status: number, body: unknown, extra: Record<string, string> = {}) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...extra } });
 export const MSG = {
-  // THE ONE payer-facing wording after a payment may have been taken (simplified in round 9: no capture mark, no route stage).
-  // Every answer on a payment path uses it, except a pure input error, a pre-call gate, or one of the five game-start codes proven before any capture.
-  unclear: "Your payment could not be confirmed. Please do not pay again. If money was taken and no credits appear, contact support with your order number.",
+  // THE PAYMENT-CLAIM SENTENCE (round 10). Shown ONLY where a capture call was issued in this request (game start after the call was sent) or where the
+  // payer's payment status is being asked after a payment window (confirm, check, payee confirm, payframe "failed"), and when that call fails.
+  claim: "Your payment could not be confirmed. Please do not pay again. If money was taken and no credits appear, contact support and say which game.",
+  // the help words for the codes after which Moneypenny adds NO credit: a capture route only (a payment exists there)
+  noCredit: "Your payment needs help. Please do not pay again. Contact support and say which game.",
+  // a failed call that issued NO capture (quote, link create, payee look and start): no money claim and no invitation to pay again
+  notNow: "Payment is not available just now. The game stays as it is.",
   notOpen: "Paying for games is not open yet. Please check again soon.",
   csrf: "This request did not come from a Corporate Games page. Please open the game from the console again.",
   signIn: "Please sign in to your console to pay for your game.",
-  // the five proven pre-capture refusals (PRE_CAPTURE_START below): only these may say that nothing was taken
-  noItem: "This game size is not on the price list yet. Please try again later.",
-  noPack: "No credit pack covers this game yet. Nothing has been taken from you. Please ask for help.",
-  price: "The price of this game has just changed. Please check the new amount and try again.",
-  refusedBefore: "This game could not be paid just now. Nothing has been taken from you. Please ask for help if this happens again.",
-  // Moneypenny adds NO credit for these codes (NO_CREDIT_CODES): help words, no credit promise
-  noCredit: "Your payment needs help. Please do not pay again. Contact support with your order number.",
-  link: "This payment link is not valid any more. Please ask the organizer for a new one.",
   bad: "The request is not complete.",
   currency: "Payment is in Indian rupees or US dollars. Please pick one of the two.",
-  slow: "Please wait a little, then look again.",
   email: "Please type your e-mail address. The system uses it to match your payment to the right game.",
+  slow: "Please wait a little, then look again.",
+  // accurate refusal words: the base wording, minus anything that claims money was (not) taken or invites a second payment
+  short: "You need a few more credits for this game.",
+  noItem: "This game size is not on the price list yet.",
+  noPack: "No credit pack covers this game yet. Please ask for help.",
+  price: "The price of this game has just changed. Please check the new amount.",
+  refusedBefore: "This game could not be paid just now. Please ask for help.",
+  startBlocked: "This payment cannot start just now. Please ask for help.",
+  alreadyPaid: "This game is already paid. Thank you.",
+  link: "This payment link is not valid any more.",
+  notYours: "This game is not in your account. Only the organizer who made the game can pay for it.",
+  sizeChanged: "The size of this game has changed. Please open your game again to see the new price.",
 };
 const fail = (status: number, error: string, message: string, extra: Record<string, unknown> = {}) => json(status, { ok: false, error, message, ...extra });
-/** THE ONE function for every payer-facing answer on a payment path after which a payment may already have been taken (the route list is in CHANGELOG.md).
- *  Nothing else builds these words, so no path shows "nothing has been taken" or an invitation to pay again. */
-export function afterCapture(kind: "unclear" | "noCredit" | "review" | "pending", status?: number): Response {
-  if (kind === "pending") return json(status ?? 202, { ok: true, paid: false, pending: true, message: MSG.unclear });
-  if (kind === "review") return fail(status ?? 409, "review", MSG.unclear);
+/** THE ONE function for the payment-claim answers (see MSG.claim). Nothing else builds them. */
+export function afterCapture(kind: "claim" | "noCredit" | "review" | "pending", status?: number): Response {
+  if (kind === "pending") return json(status ?? 202, { ok: true, paid: false, pending: true, message: MSG.claim });
+  if (kind === "review") return fail(status ?? 409, "review", MSG.claim);
   if (kind === "noCredit") return fail(status ?? 409, "help", MSG.noCredit);
-  return fail(status ?? 503, "busy", MSG.unclear);
+  return fail(status ?? 503, "busy", MSG.claim);
 }
+const claimWords = () => afterCapture("claim");
 const unclear = () => afterCapture("unclear");
 
 /** Codes after which Moneypenny adds NO credit for the order (the payment side took the money, or nothing was credited). Source: moneypenny src/gamepay.js:247,280;
@@ -202,25 +209,38 @@ async function settle(env: Env, doFetch: typeof fetch, now: number, db: D1, game
 }
 
 /** Moneypenny's error code -> our own soft words (its text is never shown). */
-// Refusals that Moneypenny's game start proves are refused BEFORE it writes or captures anything (moneypenny src/gamepay.js: gameStart 213-223,
-// and openOrder after trySettle returned 'insufficient', 157). Only these five codes, and only on the game start (/pay/pay and /pay/buy), keep their own words.
-// Proof lines are in the CHANGELOG refusal table.
-const PRE_CAPTURE_START = ["no_item", "no_pack_covers", "price_changed", "account_frozen", "game_ref_used"];
-/** The own words of a proven pre-capture refusal; null for any other code. */
-function preCapture(code: string): Response | null {
+// Round 10: each refusal's words follow from the ROUTE (not from a default code list):
+//  "start"  the game start (/pay/pay, /pay/buy): the start call is a capture call, so a failure after it sends the payment-claim words.
+//           Own words only for codes that are refused with NO capture in that call (PROVEN_START, proof in CHANGELOG.md), too_many_new_accounts, already_paid.
+//  "window" a payment window has finished (/pay/confirm, /pay/check, /pay/link/confirm): every failure sends the payment-claim words, except already_paid.
+//  "read"   no capture call (quote, link create, payee look and start, ownership check): accurate refusal words, or the no-claim words (notNow).
+export type Route = "start" | "window" | "read";
+// codes the game start refuses before any capture in THAT call (moneypenny src/gamepay.js: no_item :38 catalogue check; no_pack_covers :157 after
+// trySettle answered insufficient_credits :232; price_changed :214 in gameStart before any write; account_frozen :217 and game_ref_used :223 in gameStart
+// before any write). Full table in CHANGELOG.md.
+const PROVEN_START = ["no_item", "no_pack_covers", "price_changed", "account_frozen", "game_ref_used"];
+/** The accurate refusal words of a code; null when the code has no own words. */
+function ownWords(code: string): Response | null {
   switch (code) {
     case "no_item": return fail(404, "no_item", MSG.noItem);
     case "no_pack_covers": return fail(404, "no_pack", MSG.noPack);
     case "price_changed": return fail(409, "price_changed", MSG.price);
-    case "game_ref_used": case "account_frozen": return fail(409, "refused", MSG.refusedBefore);
+    case "account_frozen": case "game_ref_used": return fail(409, "refused", MSG.refusedBefore);
+    case "already_paid": return fail(409, "paid", MSG.alreadyPaid);
+    case "link_expired": case "no_link": return fail(404, "bad_link", MSG.link);
+    case "too_many_new_accounts": return fail(429, "blocked", MSG.startBlocked);
     default: return null;
   }
 }
-/** Every refusal from Moneypenny becomes: the no-credit help words (NO_CREDIT_CODES), the own words of a proven pre-capture code on the game start, or the unclear words. */
-export function softError(code: string, start = false): Response {
-  if (NO_CREDIT_CODES.includes(code)) return afterCapture("noCredit");
-  if (start && PRE_CAPTURE_START.includes(code)) return preCapture(code) as Response;
-  return afterCapture("unclear");
+const START_OWN = [...PROVEN_START, "too_many_new_accounts", "already_paid"];
+const WINDOW_OWN = ["already_paid"];
+/** A Moneypenny refusal -> the words for this route. */
+export function softError(code: string, route: Route): Response {
+  if (NO_CREDIT_CODES.includes(code)) return route === "read" ? fail(409, "blocked", MSG.startBlocked) : afterCapture("noCredit");
+  if (route === "read") return ownWords(code) ?? fail(503, "busy", MSG.notNow);
+  const own = route === "start" ? START_OWN : WINDOW_OWN;
+  if (own.includes(code)) return ownWords(code) as Response;
+  return afterCapture("claim");
 }
 const codeOf = (r: { status: number; body: any }) => String(r?.body?.error?.code ?? "");
 
@@ -239,6 +259,9 @@ export async function handlePay(req: Request, env: Env, now: number, deps: PayDe
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: { ...c, "access-control-max-age": "600" } });
   if (env.PAY_VIA_MONEYPENNY !== "1") return reply(fail(503, "not_open", MSG.notOpen));
   const doFetch = deps.fetch ?? fetch, mnp = deps.mnp ?? mnpClient(env, doFetch), db = tables(env);
+  // true once a call that may capture money has been SENT in this request: a failure after that gets the payment-claim words
+  let captureSent = false;
+  const WINDOW_PATHS = ["/pay/confirm", "/pay/check", "/pay/link/confirm"]; // a payment window has finished on these
   try {
     const rawText = req.method === "POST" ? await req.text().catch(() => "") : "";
     let body: any = null; try { body = rawText ? JSON.parse(rawText) : null; } catch { body = null; }
@@ -259,36 +282,40 @@ export async function handlePay(req: Request, env: Env, now: number, deps: PayDe
     if (path === "/pay/link/info" || path === "/pay/link/start" || path === "/pay/link/confirm") {
       const t = path.endsWith("info") ? url.searchParams.get("t") : body?.t;
       if (typeof t !== "string" || !TOKEN.test(t)) return reply(fail(404, "bad_link", MSG.link));
-      // round 8: a rate limit on the payee's confirm comes after a payment window (the payer has paid): after-payment words; the others keep "slow"
-      const slowFor = (p: string) => (p === "/pay/link/confirm" ? unclear() : fail(429, "slow", MSG.slow));
+      const isConfirm = path === "/pay/link/confirm"; // the payer has finished the payment window: after-payment words
+      // a rate limit on the payee's confirm comes after a payment window: the payment-claim words; the others keep "slow" (no call was made)
+      const slowFor = (p: string) => (p === "/pay/link/confirm" ? afterCapture("claim") : fail(429, "slow", MSG.slow));
       const ip = req.headers.get("cf-connecting-ip") || "none"; // each call here makes a signed call to Moneypenny: nobody may use up its budget
       const kind = path === "/pay/link/info" ? "info" : "act"; // looking is cheap and repeated by an open tab; acting is not
       if (!(await bump(env, "pay:ip:" + kind + ":" + (await sha256hex("ip|" + ip)), kind === "info" ? PAYEE_INFO_PER_HOUR : PAYEE_ACTIONS_PER_HOUR, now)).ok) return reply(slowFor(path));
       if (path !== "/pay/link/info" && !(await bump(env, "pay:link:" + (await sha256hex("pl|" + t)), PAYEE_STARTS_PER_HOUR, now)).ok) return reply(slowFor(path));
       const li = await mnp.get(`/v1/game_pay/link?token=${encodeURIComponent(t)}`);
-      if (li.status !== 200 || !li.body?.ok) return reply(softError(codeOf(li)));
+      // the token does not name the order until Moneypenny answers
+      if (li.status !== 200 || !li.body?.ok) return reply(softError(codeOf(li), isConfirm ? "window" : "read"));
       const L = li.body, gameName = GAME_NAMES[String(L.product)] ?? "a game";
       if (L.status === "paid" || L.status === "nothing_due") {
         if (L.status === "paid") await settle(env, doFetch, now, db, String(L.product), String(L.order_ref), L.item); // the payee's page looks every 20 s: it also carries the news to the game when Moneypenny's notice was lost (nothing to tell if the console has no note of this game)
         return reply(json(200, { ok: true, covered: true, paid: L.status === "paid", gameName }));
       }
-      // a status that is not open: after a window it gets the after-payment words; before, price_changed keeps its own, anything else the link words
-      if (L.status !== "open") return reply(afterCapture("unclear")); // a link that is not open: no code here is proven before a capture
+      // a link that is not open: before a payment the link words (price_changed keeps its own words); after a window the payment-claim words
+      if (L.status !== "open") return reply(isConfirm ? afterCapture("claim") : softError(L.status === "price_changed" ? "price_changed" : "link_expired", "read"));
       const due = { currency: String(L.currency), amountMinor: Number(L.amount_minor) };
       if (path === "/pay/link/info") return reply(json(200, { ok: true, covered: false, gameName, due, expiresMs: Number(L.expires_at) || null }));
       if (path === "/pay/link/start") {
         const email = typeof body?.email === "string" ? body.email.trim() : "";
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 120) return reply(fail(400, "email", MSG.email));
+        // creates the order only (no capture call): a failure here is not a payment claim
         const s = await mnp.post("/v1/game_pay/link/start", { token: t, payer_email: email, currency: L.currency }, { fresh: true });
-        if (s.status !== 200 || !s.body?.ok) return reply(softError(codeOf(s)));
+        if (s.status !== 200 || !s.body?.ok) return reply(softError(codeOf(s), "read"));
         const frame = frameOf(env, s.body.order, email);
-        return reply(frame ? json(200, { ok: true, frame }) : unclear());
+        return reply(frame ? json(200, { ok: true, frame }) : softError("", "read"));
       }
       // confirm: the payment window finished; Moneypenny checks what really happened
       const resp = respOf(body), oid = typeof body?.orderId === "string" ? body.orderId : "";
       if (!resp || !oid) return reply(fail(400, "invalid", MSG.bad));
+      captureSent = true; // the window finished: a capture may exist from here on
       const cf = await mnp.post("/v1/game_pay/confirm", { order_ref: String(L.order_ref), order_id: oid, ...resp });
-      if (cf.status !== 200 || !cf.body?.ok) return reply(softError(codeOf(cf))); // the payment window has finished: money may be taken
+      if (cf.status !== 200 || !cf.body?.ok) return reply(softError(codeOf(cf), "window"));
       if (!cf.body.paid) return reply(afterCapture("pending")); // the window finished and Moneypenny has not said paid yet
       // the size Moneypenny says was paid; if its answer carries none, the size on this payee link (what the payer was shown). settle() refuses any size that is not valid, so an invalid answer gets the review words and nothing is told to the game.
       const left = await settle(env, doFetch, now, db, String(L.product), String(L.order_ref), cf.body.item ?? L.item);
@@ -301,27 +328,26 @@ export async function handlePay(req: Request, env: Env, now: number, deps: PayDe
     const me = await whoIs(req, env, now);
     if (!me) return reply(fail(401, "sign_in", MSG.signIn, { signIn: env.CONSOLE_ORIGIN }));
     const gp = (a: { game: string; eid: string; item: string; price?: number }) => ({ order_ref: a.eid, product: a.game, item: a.item, email: me.email, ...(a.price ? { credits: a.price } : {}) }); // credits = the price the screen showed: if the list moved since, Moneypenny says so instead of charging a price nobody saw
-    // C-1: the game decides who owns it. The organizer with an old size on screen is told the size changed, not that the game is not theirs.
-    // Every ownership refusal gets the unclear words (the check is a call to the game, and a capture may exist for the order); the status stays 403.
+    // C-1: the game decides who owns it. Its refusals keep their accurate words (the check issues no capture).
     const mine = async (a: { game: string; eid: string; item: string }): Promise<Response | null> => {
       const g = await ownGame(env, doFetch, now, me, a);
       if (g.yours) return null;
-      return fail(403, g.owner ? "size_changed" : "not_yours", MSG.unclear);
+      return fail(403, g.owner ? "size_changed" : "not_yours", g.owner ? MSG.sizeChanged : MSG.notYours);
     };
 
-    if (req.method === "GET" && path === "/pay/quote") {
+    if (req.method === "GET" && path === "/pay/quote") { // no capture call: a failure is not a payment claim
       const a = asks({ game: url.searchParams.get("game"), eid: url.searchParams.get("eid"), item: url.searchParams.get("item") });
       if (!a || !origins(env)[a.game]) return reply(fail(400, "invalid", MSG.bad));
       const cur = currencyOf(req, url.searchParams.get("currency"));
       if (!cur) return reply(fail(400, "currency", MSG.currency));
       { const no = await mine(a); if (no) return reply(no); }
       const q = await mnp.get(`/v1/game_pay/quote?order_ref=${encodeURIComponent(a.eid)}&product=${encodeURIComponent(a.game)}&item=${encodeURIComponent(a.item)}&email=${encodeURIComponent(me.email)}&currency=${cur}`);
-      if (q.status !== 200 || !q.body?.ok) return reply(softError(codeOf(q)));
+      if (q.status !== 200 || !q.body?.ok) return reply(softError(codeOf(q), "read"));
       const Q = q.body;
       if (Q.paid === true || Q.status === "paid") { await noteGame(env, db, now, { ...me, ...a }, false); const left = await settle(env, doFetch, now, db, a.game, a.eid, Q.item); return reply(left ?? json(200, { ok: true, paid: true, game: a.game, eid: a.eid })); }
       if (Q.status === "review") return reply(afterCapture("review")); // Moneypenny: credits arrived, the game is not paid yet (a capture exists)
       const enough = Q.can_pay_now === true || Number(Q.short_by) <= 0;
-      if (!enough && !(Q.to_buy && Number.isSafeInteger(Q.to_buy.credits))) return reply(afterCapture("unclear"));
+      if (!enough && !(Q.to_buy && Number.isSafeInteger(Q.to_buy.credits))) return reply(ownWords("no_item") as Response);
       return reply(json(200, { ok: true, paid: false, waiting: Q.status === "awaiting_payment", game: a.game, gameName: GAME_NAMES[a.game], eid: a.eid, item: a.item, label: "Moneypenny", price: { credits: Number(Q.cost_credits), usd: String(Q.cost_usd), inrMinor: Number(Q.cost_inr_minor) }, balance: await worth(mnp, Math.max(0, Number(Q.balance) || 0)), short: enough ? await worth(mnp, 0) : await worth(mnp, Q.to_buy.credits), enough, currency: cur, currencyDefault: currencyByCountry(req), sizes: sizesIn(cur) }));
     }
 
@@ -333,20 +359,20 @@ export async function handlePay(req: Request, env: Env, now: number, deps: PayDe
       if (!cur) return reply(fail(400, "currency", MSG.currency));
       { const no = await mine(a); if (no) return reply(no); }
       await noteGame(env, db, now, { ...me, ...a });
+      captureSent = true; // game start may capture the payer's credits: from here on a failure gets the payment-claim words
       const s = await mnp.post("/v1/game_pay/start", { ...gp(a), currency: cur }, { fresh: true });
-      // game/start can capture the payer's credits (Moneypenny trySettle): only the five codes in PRE_CAPTURE_START keep their own words; every other failure gets the unclear words.
-      if (s.status !== 200 || !s.body?.ok) return reply(softError(codeOf(s), true));
-      if (s.body.status === "review") return reply(afterCapture("review")); // round 8 (A7 C-M2): credits arrived, the game is not paid: a capture exists
+      if (s.status !== 200 || !s.body?.ok) return reply(softError(codeOf(s), "start"));
+      if (s.body.status === "review") return reply(afterCapture("review")); // credits arrived, the game is not paid: a capture exists
       if (s.body.paid === true || s.body.status === "paid") { const left = await settle(env, doFetch, now, db, a.game, a.eid, s.body.item); return reply(left ?? json(200, { ok: true, paid: true })); }
-      // round 8 (A7 C-M2): Moneypenny answers without an error when the price moved (no capture); that answer gets the price words, not "a few more credits"
-      if (s.body.reason === "price_changed") return reply(softError("price_changed", true));
+      // Moneypenny answers without an error when the price moved (no capture in this call): the price words
+      if (s.body.reason === "price_changed") return reply(ownWords("price_changed") as Response);
       if (path === "/pay/pay") {
-        // "short": Moneypenny says the credits are short. Its words are the unclear words, because no capture mark is kept to prove that no capture was made (CHANGELOG residual).
-        const short = s.body.reason == null || s.body.reason === "insufficient_credits";
-        return reply(short ? fail(402, "short", MSG.unclear) : unclear());
+        // 402 "short": only when Moneypenny says the credits are short (insufficient_credits); any other unpaid answer is a payment-claim answer
+        if (s.body.reason === "insufficient_credits") return reply(fail(402, "short", MSG.short));
+        return reply(afterCapture("claim"));
       }
       const frame = frameOf(env, s.body.order, me.email);
-      return reply(frame ? json(200, { ok: true, frame }) : unclear()); // start ran: it may have captured
+      return reply(frame ? json(200, { ok: true, frame }) : afterCapture("claim")); // start ran: it may have captured
     }
 
     if (req.method === "POST" && path === "/pay/confirm") { // the payment window finished: Moneypenny checks what really happened and pays the game
@@ -354,14 +380,15 @@ export async function handlePay(req: Request, env: Env, now: number, deps: PayDe
       if (!a || !resp || !oid || !origins(env)[a.game]) return reply(fail(400, "invalid", MSG.bad));
       { const no = await mine(a); if (no) return reply(no); }
       await noteGame(env, db, now, { ...me, ...a });
+      captureSent = true;
       const cf = await mnp.post("/v1/game_pay/confirm", { order_ref: a.eid, order_id: oid, ...resp });
-      if (cf.status !== 200 || !cf.body?.ok) return reply(softError(codeOf(cf))); // the payment window has finished: money may be taken
+      if (cf.status !== 200 || !cf.body?.ok) return reply(softError(codeOf(cf), "window"));
       if (!cf.body.paid) return reply(afterCapture("pending")); // the window finished and Moneypenny has not said paid yet
       const left = await settle(env, doFetch, now, db, a.game, a.eid, cf.body.item);
       return reply(left ?? json(200, { ok: true, paid: true }));
     }
 
-    if (req.method === "POST" && path === "/pay/link") {
+    if (req.method === "POST" && path === "/pay/link") { // creates a payment link (no capture call)
       const a = asks(body);
       if (!a || !origins(env)[a.game]) return reply(fail(400, "invalid", MSG.bad));
       { const no = await mine(a); if (no) return reply(no); }
@@ -369,7 +396,7 @@ export async function handlePay(req: Request, env: Env, now: number, deps: PayDe
       if (!lcur) return reply(fail(400, "currency", MSG.currency));
       await noteGame(env, db, now, { ...me, ...a }); // so the game is told even if the payee pays after this tab is closed
       const l = await mnp.post("/v1/game_pay/link", { ...gp(a), currency: lcur }, { fresh: true }); // a new link each time (the old one stops); never an old answer without its token
-      if (l.status !== 200 || !l.body?.ok || typeof l.body.token !== "string") return reply(softError(codeOf(l)));
+      if (l.status !== 200 || !l.body?.ok || typeof l.body.token !== "string") return reply(softError(codeOf(l), "read"));
       return reply(json(200, { ok: true, url: `${env.CONSOLE_ORIGIN}/pay/${l.body.token}`, expiresMs: Number(l.body.expires_at) || null }));
     }
 
@@ -383,16 +410,18 @@ export async function handlePay(req: Request, env: Env, now: number, deps: PayDe
       const a = asks(body);
       if (!a || !origins(env)[a.game]) return reply(fail(400, "invalid", MSG.bad));
       { const no = await mine(a); if (no) return reply(no); }
+      captureSent = true; // the payment status is being asked after a payment window
       const s = await mnp.get(`/v1/game_pay/status?order_ref=${encodeURIComponent(a.eid)}`);
-      if (s.status !== 200 || !s.body?.ok) return reply(softError(codeOf(s))); // a game may already be paid: "check" is after payment
-      if (s.body.status === "review") return reply(afterCapture("review")); // round 8 (A7 C-M2): a silent 200 here left the payer with no words
+      if (s.status !== 200 || !s.body?.ok) return reply(softError(codeOf(s), "window"));
+      if (s.body.status === "review") return reply(afterCapture("review"));
       if (s.body.paid === true || s.body.status === "paid") { await noteGame(env, db, now, { ...me, ...a }, false); const left = await settle(env, doFetch, now, db, a.game, a.eid, s.body.item); return reply(left ?? json(200, { ok: true, paid: true })); } // a game Moneypenny calls paid is told even when the console's own note is gone (older than 90 days, another database): the signed-in organizer is the owner the game just confirmed
       return reply(json(200, { ok: true, paid: false })); // not paid yet: silent by design (the poll keeps looking)
     }
     return reply(fail(404, "not_found", "There is nothing at this address."));
   } catch {
-    // Moneypenny (or the game) did not answer, or the code failed: a payment may have been taken, so every such answer gets the unclear words.
-    return reply(unclear());
+    // a call that may capture money was sent, or a payment window has finished: the payment-claim words. Otherwise no money was asked for: the no-claim words.
+    const claimRoute = captureSent || WINDOW_PATHS.includes(path);
+    return reply(claimRoute ? afterCapture("claim") : fail(503, "busy", MSG.notNow));
   }
 }
 

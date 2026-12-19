@@ -1,17 +1,17 @@
-// PAY-FIX-1 round 9 (audit rounds 1-8), console 0.4.18. THE REFUSAL TABLE TEST (simplified: there is no capture mark any more).
-// It drives the real console routes (handlePay) against a Moneypenny stand-in that answers one forced code per route, and against the
-// REAL Moneypenny client (mnpClient) with a network that throws, times out, returns a 5xx or returns a page that is not JSON.
-// The rule the table checks (the owner's rule, CHANGELOG.md 0.4.18 "Refusal table"):
-//  1. every answer on a payment path shows the ONE unclear words, except:
-//     a. the five game-start codes proven before any capture (PRE_START), on the game start only (/pay/pay, /pay/buy): their own words;
-//     b. the codes after which Moneypenny adds no credit (NO_CREDIT_CODES): the help words, with no credit promise;
-//  2. the words "nothing has been taken" appear only in the proven own words of (a);
-//  3. every network failure, timeout, 5xx, non-JSON answer and thrown error gives the unclear words (never the own words);
-//  4. ownership refusals keep status 403 and use the unclear words; the 402 "short" answer keeps its status and code and uses the unclear words;
-//  5. no first-person words in any message the pay step can show (every MSG value);
-//  6. the code list is the fixture, and the fixture must list every code the Moneypenny source can send to the console (the test reads the source
-//     when its checkout is next to this repo, and fails when the source gains a code that is not in the fixture).
-// Run: bun test tests/payfix1-refusal-table.test.ts. It FAILS on the 0.4.18 head 30e4313 (the base proof is in the PR body).
+// PAY-FIX-1 round 10 (audits PAY1-A9, PAY1-B9), console 0.4.18. THE REFUSAL TABLE TEST.
+// It drives the real console routes (handlePay) once per route x Moneypenny code, and the real Moneypenny client over a network that throws, times
+// out, returns a 5xx or returns a page that is not JSON. Each route is classified by its KIND (below), and the expected words follow from the kind:
+//   "start"  the game start (/pay/pay, /pay/buy). The start call IS a capture call: a failure after it sends the payment-claim words.
+//            Own words only for codes refused with no capture in that call (PROVEN_START), too_many_new_accounts and already_paid.
+//   "window" a payment window has finished (/pay/confirm, /pay/check, /pay/link/confirm): every failure sends the payment-claim words, except already_paid.
+//   "read"   no capture call (quote, link create, payee look and start): the accurate refusal words for the code, else the no-claim words.
+// The rules this file enforces (the owner's rule, CHANGELOG.md 0.4.18):
+//  R1 the payment-claim sentence ("Your payment could not be confirmed...") appears ONLY on "start" and "window" routes, and only after a capture call was sent;
+//  R2 "nothing has been taken" (and the other forbidden phrases) appear nowhere on a payment path;
+//  R3 the 402 "short of credits" answer, ownership 403s, link expired / not valid, too_many_new_accounts and the other refusals carry their accurate words;
+//  R4 every route x every code of tests/fixtures/moneypenny-codes.json is checked (the fixture is the snapshot of Moneypenny's source; see its "refresh" note);
+//  R5 a Moneypenny code that the source has and the fixture lacks fails the code-list test; the live compare runs where the sibling checkout exists.
+// Run: bun test tests/payfix1-refusal-table.test.ts. It FAILS on the 0.4.18 head 66871462 (the base proof is in the PR body).
 import { test, expect } from "bun:test";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { makeCtx } from "../packages/bridge/test-kit/kit.mjs";
@@ -26,28 +26,28 @@ const ASK = { game: "bingo", eid: "WAIT001", item: "250", price: 5000 };
 const RESP = { razorpay_order_id: "order_x", razorpay_payment_id: "pay_x", razorpay_signature: "sig_x" };
 const CODES: string[] = JSON.parse(readFileSync(new URL("./fixtures/moneypenny-codes.json", import.meta.url), "utf8")).codes;
 
-// ---- the words (the same text as functions/_lib/pay-core.ts MSG; the copies in the client are checked in payfix1-words-scan.test.ts) ----
-const UNCLEAR = "Your payment could not be confirmed. Please do not pay again. If money was taken and no credits appear, contact support with your order number.";
-const NO_CREDIT = "Your payment needs help. Please do not pay again. Contact support with your order number.";
-const NO_ITEM = "This game size is not on the price list yet. Please try again later.";
-const NO_PACK = "No credit pack covers this game yet. Nothing has been taken from you. Please ask for help.";
-const PRICE = "The price of this game has just changed. Please check the new amount and try again.";
-const REFUSED_BEFORE = "This game could not be paid just now. Nothing has been taken from you. Please ask for help if this happens again.";
-const PRE_WORDS: Record<string, string> = { no_item: NO_ITEM, no_pack_covers: NO_PACK, price_changed: PRICE, game_ref_used: REFUSED_BEFORE, account_frozen: REFUSED_BEFORE };
-// the five codes Moneypenny's game start refuses before any capture (moneypenny src/gamepay.js: gameStart 213-223; openOrder 157 after trySettle 'insufficient')
-const PRE_START = Object.keys(PRE_WORDS);
-// the codes after which Moneypenny adds NO credit (src/gamepay.js:247,280; src/gate.js:235,238,239; src/wallet.js:139,142,154,170,174)
+// the words the table expects (the text of pay-core MSG; the client copies are checked in payfix1-words-scan.test.ts)
+const CLAIM = MSG.claim, NOTNOW = MSG.notNow;
+const PROVEN_START = ["no_item", "no_pack_covers", "price_changed", "account_frozen", "game_ref_used"];
 const NO_CREDIT_CODES = ["payer_mismatch", "order_mismatch", "payment_mismatch", "order_already_paid", "duplicate_ref", "payment_conflict", "payment_reversed", "amount_exceeds_payment"];
-const FORBIDDEN = ["nothing has been taken", "nothing was taken", "credits will be added", "credited automatically", "on its way", "credits are safe", "try again"];
+// the accurate refusal words of a code (the same mapping as ownWords in pay-core.ts)
+const OWN: Record<string, string> = { no_item: MSG.noItem, no_pack_covers: MSG.noPack, price_changed: MSG.price, account_frozen: MSG.refusedBefore, game_ref_used: MSG.refusedBefore, already_paid: MSG.alreadyPaid, link_expired: MSG.link, no_link: MSG.link, too_many_new_accounts: MSG.startBlocked };
+const START_OWN = [...PROVEN_START, "too_many_new_accounts", "already_paid"];
+const FORBIDDEN = ["nothing has been taken", "nothing was taken", "no money", "try again", "press the button again", "use another", "new link", "ask the organizer for a new", "credits are safe", "on its way", "credited automatically", "a few minutes"];
 
-/** The words a (route, code) must show. The table in CHANGELOG.md is this function written out. */
-function expected(route: string, code: string): string {
-  if ((route === "pay" || route === "buy") && PRE_START.includes(code)) return PRE_WORDS[code];
-  if (NO_CREDIT_CODES.includes(code)) return NO_CREDIT;
-  return UNCLEAR;
+type Kind = "start" | "window" | "read";
+/** The expected words of a code on a route of a given kind. Explicit per kind: no default code list decides the claim. */
+function expected(kind: Kind, code: string): string {
+  if (kind === "read") {
+    if (NO_CREDIT_CODES.includes(code)) return MSG.startBlocked;
+    return OWN[code] ?? NOTNOW;
+  }
+  if (NO_CREDIT_CODES.includes(code)) return MSG.noCredit; // a capture route: the payment exists
+  if (kind === "start") return START_OWN.includes(code) ? OWN[code] : CLAIM;
+  return code === "already_paid" ? MSG.alreadyPaid : CLAIM; // window
 }
 
-// ---- the world: real console routes and real D1; the Moneypenny calls are the forced answers (or the real client on a failing network) ----
+// ---- the world: real console routes and real D1; Moneypenny is the forced answers (or the real client on a failing network) ----
 async function world(net?: "throw" | "timeout" | "5xx" | "html", paidMode: "ok" | "refused" | "down" = "ok") {
   const ctx = await makeCtx();
   const { db, raw } = makeD1(MIGRATIONS);
@@ -101,26 +101,26 @@ async function world(net?: "throw" | "timeout" | "5xx" | "html", paidMode: "ok" 
 const fail = (code: string) => ({ status: 409, body: { ok: false, error: { code, message: "x" } } });
 const LINK_OK = { status: 200, body: { ok: true, status: "open", product: "bingo", item: "250", order_ref: "WAIT001", currency: "INR", amount_minor: 350000, expires_at: 9e15 } };
 
-// Each row: the route, the Moneypenny call it forces, and how to send the request.
+// Each row: its kind, the Moneypenny call it forces, and how to send the request.
 type W = Awaited<ReturnType<typeof world>>;
-type Row = { name: string; route: string; forcedKey: string; go: (w: W) => Promise<{ status: number; j: any }> };
+type Row = { name: string; kind: Kind; forcedKey: string; go: (w: W) => Promise<{ status: number; j: any }> };
 const ROWS: Row[] = [
-  { name: "quote", route: "quote", forcedKey: "GET /v1/game_pay/quote", go: (w) => w.call("GET", "/pay/quote?game=bingo&eid=WAIT001&item=250") },
-  { name: "pay", route: "pay", forcedKey: "POST /v1/game_pay/start", go: (w) => w.call("POST", "/pay/pay", ASK) },
-  { name: "buy", route: "buy", forcedKey: "POST /v1/game_pay/start", go: (w) => w.call("POST", "/pay/buy", ASK) },
-  { name: "confirm", route: "confirm", forcedKey: "POST /v1/game_pay/confirm", go: (w) => w.call("POST", "/pay/confirm", { ...ASK, orderId: "o1", resp: RESP }) },
-  { name: "check", route: "check", forcedKey: "GET /v1/game_pay/status", go: (w) => w.call("POST", "/pay/check", ASK) },
-  { name: "link", route: "link", forcedKey: "POST /v1/game_pay/link", go: (w) => w.call("POST", "/pay/link", ASK) },
-  { name: "link/info (lookup)", route: "info", forcedKey: "GET /v1/game_pay/link", go: (w) => w.call("GET", "/pay/link/info?t=" + TOKEN) },
-  { name: "link/start (lookup)", route: "start", forcedKey: "GET /v1/game_pay/link", go: (w) => w.call("POST", "/pay/link/start", { t: TOKEN, email: "demo2@demo-test.invalid" }) },
-  { name: "link/start (order)", route: "start", forcedKey: "POST /v1/game_pay/link/start", go: (w) => w.call("POST", "/pay/link/start", { t: TOKEN, email: "demo2@demo-test.invalid" }) },
-  { name: "link/confirm (lookup)", route: "lconfirm", forcedKey: "GET /v1/game_pay/link", go: (w) => w.call("POST", "/pay/link/confirm", { t: TOKEN, orderId: "o1", resp: RESP }) },
-  { name: "link/confirm (confirm)", route: "lconfirm", forcedKey: "POST /v1/game_pay/confirm", go: (w) => w.call("POST", "/pay/link/confirm", { t: TOKEN, orderId: "o1", resp: RESP }) },
+  { name: "quote", kind: "read", forcedKey: "GET /v1/game_pay/quote", go: (w) => w.call("GET", "/pay/quote?game=bingo&eid=WAIT001&item=250") },
+  { name: "pay", kind: "start", forcedKey: "POST /v1/game_pay/start", go: (w) => w.call("POST", "/pay/pay", ASK) },
+  { name: "buy", kind: "start", forcedKey: "POST /v1/game_pay/start", go: (w) => w.call("POST", "/pay/buy", ASK) },
+  { name: "confirm", kind: "window", forcedKey: "POST /v1/game_pay/confirm", go: (w) => w.call("POST", "/pay/confirm", { ...ASK, orderId: "o1", resp: RESP }) },
+  { name: "check", kind: "window", forcedKey: "GET /v1/game_pay/status", go: (w) => w.call("POST", "/pay/check", ASK) },
+  { name: "link", kind: "read", forcedKey: "POST /v1/game_pay/link", go: (w) => w.call("POST", "/pay/link", ASK) },
+  { name: "link/info (lookup)", kind: "read", forcedKey: "GET /v1/game_pay/link", go: (w) => w.call("GET", "/pay/link/info?t=" + TOKEN) },
+  { name: "link/start (lookup)", kind: "read", forcedKey: "GET /v1/game_pay/link", go: (w) => w.call("POST", "/pay/link/start", { t: TOKEN, email: "demo2@demo-test.invalid" }) },
+  { name: "link/start (order)", kind: "read", forcedKey: "POST /v1/game_pay/link/start", go: (w) => w.call("POST", "/pay/link/start", { t: TOKEN, email: "demo2@demo-test.invalid" }) },
+  { name: "link/confirm (lookup)", kind: "window", forcedKey: "GET /v1/game_pay/link", go: (w) => w.call("POST", "/pay/link/confirm", { t: TOKEN, orderId: "o1", resp: RESP }) },
+  { name: "link/confirm (confirm)", kind: "window", forcedKey: "POST /v1/game_pay/confirm", go: (w) => w.call("POST", "/pay/link/confirm", { t: TOKEN, orderId: "o1", resp: RESP }) },
 ];
 // the payee's lookup succeeds for the rows that force a later call
 const needsLookupOk = (row: Row) => row.forcedKey !== "GET /v1/game_pay/link";
 
-test("the refusal table: every route x every Moneypenny code shows exactly the table's words", async () => {
+test("R4 the refusal table: every route x every Moneypenny code shows exactly the words of its kind", async () => {
   const bad: string[] = [];
   let rows = 0;
   for (const row of ROWS) {
@@ -129,18 +129,17 @@ test("the refusal table: every route x every Moneypenny code shows exactly the t
       if (needsLookupOk(row)) w.forced.set("GET /v1/game_pay/link", LINK_OK);
       w.forced.set(row.forcedKey, fail(code));
       const r = await row.go(w);
-      const want = expected(row.route, code);
       rows++;
-      const tag = `${row.name} / ${code}`;
-      if (r.j?.message !== want) bad.push(`${tag}: got "${r.j?.message}" want "${want}"`);
-      if (w.unforced.length) bad.push(`${tag}: unforced Moneypenny call ${w.unforced.join(", ")}`);
+      const want = expected(row.kind, code);
+      if (r.j?.message !== want) bad.push(`${row.name} / ${code}: got "${String(r.j?.message).slice(0, 70)}" want "${want.slice(0, 70)}"`);
+      if (w.unforced.length) bad.push(`${row.name} / ${code}: unforced Moneypenny call ${w.unforced.join(", ")}`);
     }
   }
   expect(bad).toEqual([]);
   expect(rows).toBe(ROWS.length * CODES.length);
 }, 240_000);
 
-test("no route shows 'nothing has been taken' except the five proven game-start refusals", async () => {
+test("R1 + R2: the payment-claim sentence appears only on start and window routes; no forbidden phrase on any path", async () => {
   const offenders: string[] = [];
   for (const row of ROWS) {
     for (const code of CODES) {
@@ -148,90 +147,92 @@ test("no route shows 'nothing has been taken' except the five proven game-start 
       if (needsLookupOk(row)) w.forced.set("GET /v1/game_pay/link", LINK_OK);
       w.forced.set(row.forcedKey, fail(code));
       const msg = String((await row.go(w)).j?.message ?? "");
-      const proven = Object.values(PRE_WORDS).includes(msg) && (row.route === "pay" || row.route === "buy");
-      for (const f of FORBIDDEN) if (msg.toLowerCase().includes(f) && !proven) offenders.push(`${row.name} / ${code}: "${f}" in "${msg.slice(0, 50)}"`);
+      if (msg.includes("Please do not pay again") && row.kind === "read") offenders.push(`${row.name} / ${code}: claim on a read route`);
+      for (const f of FORBIDDEN) if (msg.toLowerCase().includes(f)) offenders.push(`${row.name} / ${code}: "${f}"`);
     }
   }
   expect(offenders).toEqual([]);
 }, 240_000);
 
-test("network failures on every route (the real Moneypenny client: a throw, a timeout, a 5xx, a page that is not JSON) give the unclear words", async () => {
+test("R3: the 402 short answer keeps its status and code and shows its accurate words (only when Moneypenny says insufficient credits)", async () => {
+  const a = await world();
+  a.forced.set("POST /v1/game_pay/start", { status: 200, body: { ok: true, paid: false, status: "awaiting_payment", reason: "insufficient_credits" } });
+  const ra = await a.call("POST", "/pay/pay", ASK);
+  expect([ra.status, ra.j.error, ra.j.message]).toEqual([402, "short", MSG.short]);
+  const b = await world();
+  b.forced.set("POST /v1/game_pay/start", { status: 200, body: { ok: true, paid: false, status: "awaiting_payment" } });
+  const rb = await b.call("POST", "/pay/pay", ASK); // no reason: not a shortfall we can prove, so the payment-claim words
+  expect([rb.status, rb.j.message]).toEqual([503, CLAIM]);
+});
+
+test("network failures on every route (the real Moneypenny client: a throw, a timeout, a 5xx, a page that is not JSON): capture routes get the claim, read routes the no-claim words", async () => {
   const bad: string[] = [];
   for (const net of ["throw", "timeout", "5xx", "html"] as const) {
     for (const row of ROWS) {
       const w = await world(net);
       const r = await row.go(w);
-      const tag = `${row.name} / ${net}`;
-      if (r.j?.message !== UNCLEAR) bad.push(`${tag}: got "${r.j?.message}" status ${r.status}`);
-      if (r.status < 400) bad.push(`${tag}: a 2xx answer on a failed network (${r.status})`);
+      const want = row.kind === "read" ? NOTNOW : CLAIM;
+      if (r.j?.message !== want) bad.push(`${row.name} / ${net}: got "${String(r.j?.message).slice(0, 60)}"`);
+      if (r.status < 400) bad.push(`${row.name} / ${net}: a 2xx answer on a failed network (${r.status})`);
     }
   }
   expect(bad).toEqual([]);
 }, 240_000);
 
-test("a thrown error from the Moneypenny stand-in (every route) gives the unclear words", async () => {
+test("a thrown error from the Moneypenny stand-in (every route): the same words as a failed network", async () => {
   const bad: string[] = [];
   for (const row of ROWS) {
     const w = await world();
     if (needsLookupOk(row)) w.forced.set("GET /v1/game_pay/link", LINK_OK);
     w.forced.set(row.forcedKey, { throw: new Error("moneypenny exploded") } as any);
     const r = await row.go(w);
-    if (r.j?.message !== UNCLEAR) bad.push(`${row.name}: got "${r.j?.message}"`);
+    const want = row.kind === "read" ? NOTNOW : CLAIM;
+    if (r.j?.message !== want) bad.push(`${row.name}: got "${String(r.j?.message).slice(0, 60)}"`);
   }
   expect(bad).toEqual([]);
 }, 120_000);
 
-test("the game's own answer failing (its ownership check throws) gives the unclear words on every organizer route", async () => {
+test("the game's own answer failing (its ownership check throws): no capture was sent on the start, so no claim there; the window routes keep the claim", async () => {
   const bad: string[] = [];
   for (const row of ROWS.filter((r) => ["quote", "pay", "buy", "link", "confirm", "check"].includes(r.name))) {
     const w = await world();
     w.setGameThrows(true);
     const r = await row.go(w);
-    if (r.j?.message !== UNCLEAR) bad.push(`${row.name}: got "${r.j?.message}" status ${r.status}`);
+    const want = row.kind === "window" ? CLAIM : NOTNOW; // start: the ownership check runs before the start call
+    if (r.j?.message !== want) bad.push(`${row.name}: got "${String(r.j?.message).slice(0, 60)}" want kind ${row.kind}`);
   }
   expect(bad).toEqual([]);
 }, 120_000);
 
-test("ownership refusals: 403 always, and the unclear words always", async () => {
+test("ownership refusals: 403 always, with the accurate words (not in your account; size changed) and no claim", async () => {
   const bad: string[] = [];
   for (const row of ROWS.filter((r) => ["quote", "pay", "buy", "link", "confirm", "check"].includes(r.name))) {
-    for (const [label, o] of [["not_yours", { owner: false, item: "250" }], ["size_changed", { owner: true, item: "999" }]] as const) {
+    for (const [label, o, want] of [["not_yours", { owner: false, item: "250" }, MSG.notYours], ["size_changed", { owner: true, item: "999" }, MSG.sizeChanged]] as const) {
       const w = await world();
       w.setOwner(o as any);
       const r = await row.go(w);
       if (r.status !== 403) bad.push(`${row.name} / ${label}: status ${r.status}, want 403`);
-      if (r.j?.message !== UNCLEAR) bad.push(`${row.name} / ${label}: got "${r.j?.message}"`);
+      if (r.j?.message !== want) bad.push(`${row.name} / ${label}: got "${String(r.j?.message).slice(0, 60)}"`);
     }
   }
   expect(bad).toEqual([]);
 }, 120_000);
 
-test("review and pending answers (Moneypenny says the credits arrived, or not paid yet) carry the unclear words", async () => {
+test("review and pending answers (Moneypenny says the credits arrived, or not paid yet) carry the payment-claim words", async () => {
   const bad: string[] = [];
   const review = { status: 200, body: { ok: true, paid: false, status: "review" } };
-  { const w = await world(); w.forced.set("GET /v1/game_pay/quote", review); const r = await w.call("GET", "/pay/quote?game=bingo&eid=WAIT001&item=250"); if (r.status !== 409 || r.j.message !== UNCLEAR) bad.push(`quote review: ${r.status} "${r.j.message}"`); }
-  { const w = await world(); w.forced.set("POST /v1/game_pay/start", review); const r = await w.call("POST", "/pay/pay", ASK); if (r.status !== 409 || r.j.message !== UNCLEAR) bad.push(`pay review: ${r.status} "${r.j.message}"`); }
-  { const w = await world(); w.forced.set("POST /v1/game_pay/confirm", { status: 200, body: { ok: true, paid: false } }); const r = await w.call("POST", "/pay/confirm", { ...ASK, orderId: "o1", resp: RESP }); if (r.status !== 202 || r.j.message !== UNCLEAR) bad.push(`confirm pending: ${r.status} "${r.j.message}"`); }
+  { const w = await world(); w.forced.set("GET /v1/game_pay/quote", review); const r = await w.call("GET", "/pay/quote?game=bingo&eid=WAIT001&item=250"); if (r.status !== 409 || r.j.message !== CLAIM) bad.push(`quote review: ${r.status}`); }
+  { const w = await world(); w.forced.set("POST /v1/game_pay/start", review); const r = await w.call("POST", "/pay/pay", ASK); if (r.status !== 409 || r.j.message !== CLAIM) bad.push(`pay review: ${r.status}`); }
+  { const w = await world(); w.forced.set("POST /v1/game_pay/confirm", { status: 200, body: { ok: true, paid: false } }); const r = await w.call("POST", "/pay/confirm", { ...ASK, orderId: "o1", resp: RESP }); if (r.status !== 202 || r.j.message !== CLAIM) bad.push(`confirm pending: ${r.status}`); }
   expect(bad).toEqual([]);
 });
 
-test("the 402 short answer keeps its status and code, and shows the unclear words", async () => {
-  const w = await world();
-  w.forced.set("POST /v1/game_pay/start", { status: 200, body: { ok: true, paid: false, status: "awaiting_payment", reason: "insufficient_credits" } });
-  const r = await w.call("POST", "/pay/pay", ASK);
-  expect([r.status, r.j.error, r.j.message]).toEqual([402, "short", UNCLEAR]);
-});
-
-test("settle answers (Moneypenny says paid; the game refuses the notice, or cannot be reached) carry the unclear words", async () => {
-  const cases: Array<{ name: string; mode: "refused" | "down"; want: number }> = [
-    { name: "game refused the notice", mode: "refused", want: 409 },
-    { name: "game unclear", mode: "down", want: 202 },
-  ];
-  for (const c of cases) {
-    const w = await world(undefined, c.mode);
+test("settle answers (Moneypenny says paid; the game refuses the notice, or cannot be reached) carry the payment-claim words", async () => {
+  for (const [mode, want] of [["refused", 409], ["down", 202]] as const) {
+    const w = await world(undefined, mode);
     w.forced.set("GET /v1/game_pay/status", { status: 200, body: { ok: true, paid: true, status: "paid", item: "250" } });
     const r = await w.call("POST", "/pay/check", ASK);
-    expect({ name: c.name, status: r.status, message: r.j?.message }).toEqual({ name: c.name, status: c.want, message: UNCLEAR });
+    expect({ mode, status: r.status, message: r.j?.message }).toEqual({ mode, status: want, message: CLAIM });
   }
 });
 
@@ -239,15 +240,18 @@ test("voice: no first-person words in any words the pay step can show (every MSG
   for (const m of Object.values(MSG)) expect(String(m)).not.toMatch(/\b(I|my|me|we|our)\b/);
 });
 
-test("the code list is complete: every code Moneypenny's source can send to the console is in the fixture (a new code fails here)", () => {
+test("R5 the code list: every code in every Moneypenny src/**/*.js file is in the fixture (a new code fails here)", () => {
   const src = new URL("../../moneypenny/src/", import.meta.url); // the Moneypenny checkout beside this repo (payfix5/moneypenny)
-  if (!existsSync(new URL("gamepay.js", src))) return; // no sibling checkout: this test passes WITHOUT comparing, and the fixture is the list (CHANGELOG 0.4.18)
-  const found = new Set<string>(["invalid_rate", "try_again"]); // api.js:322 ternary
+  if (!existsSync(new URL("gamepay.js", src))) return; // no sibling checkout: this test passes WITHOUT comparing; the fixture is the CI control (see its "refresh" note)
+  const found = new Set<string>();
   const pats = [/ApiError\(\s*\d+\s*,\s*'([a-z_]+)'/g, /code:\s*'([a-z_]+)'/g, /error:\s*'([a-z_]+)'/g, /reason:\s*'([a-z_]+)'/g];
-  for (const f of ["gamepay.js", "gate.js", "wallet.js", "api.js", "auth.js", "spend.js", "status.js"]) {
+  const files = (readdirSync(src, { recursive: true }) as string[]).filter((f) => f.endsWith(".js"));
+  for (const f of files) {
     const s = readFileSync(new URL(f, src), "utf8");
     for (const p of pats) for (const m of s.matchAll(p)) found.add(m[1]);
   }
+  const apiSrc = readFileSync(new URL("api.js", src), "utf8");
+  expect(apiSrc).toContain("'try_again'"); // the fixture's extra code: it is a ternary in api.js, not a literal after a colon
   const missing = [...found].filter((c) => !CODES.includes(c));
   expect(missing).toEqual([]);
 });

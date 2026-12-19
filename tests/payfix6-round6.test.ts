@@ -1,50 +1,48 @@
-// PAY-FIX-1 round 6 (PAY1-B5 CC-M1, CC-M2), console 0.4.18, 19 Dec 2026.
-// CC-M1: a refusal after a payment window (confirm, payee confirm, check) must show the unclear words for EVERY code,
-// because Moneypenny refuses after the Razorpay capture. Before any capture (pay, buy) a refusal keeps its own message.
-// CC-M2: the payee page shows "on its way" only for a successful answer; a failed confirm with no message gets the unclear
-// words, and its call has a 30-second timeout (same as the game pack).
-// Run: bun test tests/payfix6-round6.test.ts. These fail on the round-5 head 47c7cd9 (softError had no window rule, pay-link.js had no timeout).
+// PAY-FIX-1 round 6 (PAY1-B5 CC-M1, CC-M2), updated for round 10 (audits PAY1-A9, PAY1-B9), console 0.4.18.
+// CC-M1 (round 10): the words follow the route. After a payment window (confirm, payee confirm, check) every refusal gets the payment-claim words,
+// except the no-credit help words and "already paid". On a read route (no capture) the accurate refusal words or the no-claim words are used.
+// CC-M2: the payee page shows the claim only for a failed confirm; a failed look or start gets the no-claim words; its call has a 30-second timeout.
+// Run: bun test tests/payfix6-round6.test.ts.
 import { test, expect } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { softError } from "../functions/_lib/pay-core";
+import { softError, MSG } from "../functions/_lib/pay-core";
 
-// The exact unclear words, copied from MSG.unclear in functions/_lib/pay-core.ts.
-const UNCLEAR = "Your payment could not be confirmed. Please do not pay again. If money was taken and no credits appear, contact support with your order number.";
+// The exact words, copied from MSG in functions/_lib/pay-core.ts (the words scan checks every client copy against MSG).
+const CLAIM = "Your payment could not be confirmed. Please do not pay again. If money was taken and no credits appear, contact support and say which game.";
+const NO_CREDIT = "Your payment needs help. Please do not pay again. Contact support and say which game.";
+const NOT_NOW = "Payment is not available just now. The game stays as it is.";
 const body = async (r: Response) => (await r.json()) as { ok: boolean; error: string; message: string };
 
 const REFUSALS = ["payer_mismatch", "price_changed", "already_paid", "game_ref_used", "account_frozen", "no_item", "no_pack_covers", "link_expired", "no_link", "order_mismatch", "rail_unavailable", "some_unknown_code"];
 
-// round 7: a no-credit code (Moneypenny adds nothing) gets the help words, never the "credits will be added" words.
-const NO_CREDIT = "Your payment needs help. Please do not pay again. Contact support with your order number.";
-test("CC-M1: after a payment window every refusal gets the after-payment words (no second-payment invitation)", async () => {
+test("CC-M1 (round 10): after a payment window every refusal gets the payment-claim words, except the help words and 'already paid'", async () => {
   for (const code of REFUSALS) {
-    const b = await body(softError(code));
-    // round 9: the no-credit codes get the help words; every other refusal gets the unclear words (the five start codes are not in this list)
-    const want = code === "payer_mismatch" || code === "order_mismatch" ? NO_CREDIT : UNCLEAR;
+    const b = await body(softError(code, "window"));
+    const want = code === "payer_mismatch" || code === "order_mismatch" ? NO_CREDIT : code === "already_paid" ? MSG.alreadyPaid : CLAIM;
     expect({ code, message: b.message }).toEqual({ code, message: want });
   }
 });
 
-test("CC-M1: the unclear words say money may have been taken, not to pay again without help, and how to get help", () => {
-  expect(UNCLEAR).toContain("Please do not pay again");
-  expect(UNCLEAR).toContain("If money was taken and no credits appear");
-  expect(UNCLEAR).toContain("contact support with your order number");
-  expect(UNCLEAR).not.toMatch(/\bI\b|\bmy\b|\bwe\b/);
+test("CC-M1 (round 10): the claim says money may have been taken, not to pay again without help, and how to get help", () => {
+  expect(CLAIM).toContain("Please do not pay again");
+  expect(CLAIM).toContain("If money was taken and no credits appear");
+  expect(CLAIM).toContain("contact support and say which game");
+  expect(CLAIM).not.toMatch(/\bI\b|\bmy\b|\bwe\b/);
 });
 
-test("CC-M1 (round 7): before any capture a proven refusal keeps its own message; payer_mismatch never shows the e-mail words", async () => {
-  const price = await body(softError("price_changed", "start"));
-  expect(price.error).toBe("price_changed");
-  expect(price.message).toContain("price of this game has just changed");
-  expect((await body(softError("payer_mismatch", "before"))).message).toBe(NO_CREDIT);
+test("round 10: a read route (no capture) gives accurate words, never the claim; a proven start refusal keeps its own words", async () => {
+  expect((await body(softError("price_changed", "start"))).message).toBe("The price of this game has just changed. Please check the new amount.");
+  expect((await body(softError("payer_mismatch", "read"))).message).toBe("This payment cannot start just now. Please ask for help.");
+  expect((await body(softError("link_expired", "read"))).message).toBe("This payment link is not valid any more.");
+  expect((await body(softError("some_unknown_code", "read"))).message).toBe(NOT_NOW);
+  expect((await body(softError("some_unknown_code", "start"))).message).toBe(CLAIM);
 });
 
-test("CC-M2: the payee page uses the unclear words for a failed confirm with no message, and has a 30-second call timeout", () => {
+test("CC-M2: the payee page uses the claim for a failed confirm and the no-claim words for a failed look or start, and has a 30-second call timeout", () => {
   const src = readFileSync(join(import.meta.dir, "../public/pay-link.js"), "utf8");
-  // the timeout inside the payee call() (same limit as zc-flow.js payCall)
-  expect(src).toContain("AbortSignal.timeout(30000)");
-  // the confirm fallback: "on its way" only for a successful answer; otherwise the unclear words
-  expect(src).toContain("(r.j && r.j.message) || UNCLEAR");
-  expect(src).not.toContain('(r.j && r.j.message) || PENDING; watch();');
+  expect(src).toContain("AbortSignal.timeout(30000)"); // the timeout inside the payee call() (same limit as zc-flow.js payCall)
+  expect(src).toContain("(r.j && r.j.message) || CLAIM"); // the confirm fallback
+  expect(src).toContain("r.j.message || NOTNOW"); // the look's fallback
+  expect(src).not.toContain("PENDING");
 });

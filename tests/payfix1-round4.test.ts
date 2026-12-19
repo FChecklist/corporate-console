@@ -59,21 +59,23 @@ test("R4-C2 short of credits: Buy now with the network down shows the unclear wo
   } finally { t.stop(); }
 });
 
-test("R4-C3 control: Copy payment link with the network down shows the unclear words (round 9: link creation is not proven before a capture)", async () => {
+test("R4-C3 control: Copy payment link with the network down shows the no-claim words (round 10: a link creation issues no capture)", async () => {
   const t = boot({ ...quoteOk(Q_SHORT), "POST /pay/link": () => { throw new Error("network down"); } });
   try {
     await tick();
     t.d.getElementById("zf-copypay").click(); await tick(); await tick();
     const s = t.text();
-    expect(s).toContain("Your payment could not be confirmed. Please do not pay again.");
+    expect(s).toContain("Payment is not available just now. The game stays as it is.");
+    expect(s).not.toMatch(unclearWords);
     expect(s).not.toMatch(NOT_TAKEN);
   } finally { t.stop(); }
 });
 
-test("R4-C4 control: the quote with the network down keeps the pre-payment words", async () => {
+test("R4-C4 control: the quote with the network down shows the no-claim words (round 10: a quote issues no capture)", async () => {
   const t = boot({ "GET /pay/quote": () => { throw new Error("network down"); } });
   try {
     await tick();
-    expect(t.text()).toContain("Your payment could not be confirmed. Please do not pay again.");
+    expect(t.text()).toContain("Payment is not available just now. The game stays as it is.");
+    expect(t.text()).not.toMatch(unclearWords);
   } finally { t.stop(); }
 });

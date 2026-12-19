@@ -61,7 +61,7 @@ async function world(o: { its?: Parameters<typeof makeIts>[0]; packs?: number[];
   const mailbox = alice.email.toLowerCase();
   return { call, ask, its, fake, gameState, sent, price, item, mailbox, balance: () => fake.accounts.get(mailbox) ?? 0, raw };
 }
-const KIND = /^Your payment could not be confirmed\. Please do not pay again\. If money was taken and no credits appear, contact support with your order number\.$/;
+const KIND = /^Payment is not available just now\. The game stays as it is\.$/; // round 10: quote and link create issue no capture
 /** the pack a shortfall of `short` credits buys: the smallest one on IT Services' own list */
 const packFor = (short: number) => PACK_SIZES.find((p) => p >= short)!;
 
@@ -195,7 +195,7 @@ t("Moneypenny itself is down: the quote, the buy and the link all give the kind 
   expect(w.gameState().pay_state).toBe("waiting"); expect(w.balance()).toBe(0); expect(w.its.seen.requests.length).toBe(0);
 });
 t("the kind words say what is happening and what to do, with no first-person word and no threat", () => {
-  const msg = "Your payment could not be confirmed. Please do not pay again. If money was taken and no credits appear, contact support with your order number.";
+  const msg = "Payment is not available just now. The game stays as it is.";
   expect(msg).toMatch(KIND);
   expect(/\b(we|our|us|I|me|my)\b/i.test(msg)).toBe(false);
   expect(/refresh|error|failed|invalid|denied|rejected/i.test(msg)).toBe(false);
