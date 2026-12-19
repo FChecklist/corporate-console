@@ -71,6 +71,7 @@ The five proven own words, and their proof in MoneyPenny `src/gamepay.js` (check
 
 ### Tests
 - Full suite: 1696 pass, 0 fail, 107 files (bun 1.3.14, `bun test --isolate tests`).
+- The code-list test reads the Moneypenny checkout beside this repo (`../../moneypenny/src`). When that checkout is absent the test passes WITHOUT comparing, and the fixture is the list.
 - New or rewritten: `tests/payfix1-refusal-table.test.ts` (11 tests) and `tests/payfix1-words-scan.test.ts` (6 tests). On the 0.4.18 head 30e4313 the same two files give 13 fail and 4 pass.
 - Mutation checks: a catch-all reverted to the old busy wording fails 6 tests; the five own words allowed on every route fails 2 tests.
 

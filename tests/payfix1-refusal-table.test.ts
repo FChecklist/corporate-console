@@ -240,12 +240,12 @@ test("voice: no first-person words in any words the pay step can show (every MSG
 });
 
 test("the code list is complete: every code Moneypenny's source can send to the console is in the fixture (a new code fails here)", () => {
-  const src = "C:/ct/payfix5/moneypenny/src/";
-  if (!existsSync(src + "gamepay.js")) return; // no sibling checkout: the fixture is the list (see the PR body)
+  const src = new URL("../../moneypenny/src/", import.meta.url); // the Moneypenny checkout beside this repo (payfix5/moneypenny)
+  if (!existsSync(new URL("gamepay.js", src))) return; // no sibling checkout: this test passes WITHOUT comparing, and the fixture is the list (CHANGELOG 0.4.18)
   const found = new Set<string>(["invalid_rate", "try_again"]); // api.js:322 ternary
   const pats = [/ApiError\(\s*\d+\s*,\s*'([a-z_]+)'/g, /code:\s*'([a-z_]+)'/g, /error:\s*'([a-z_]+)'/g, /reason:\s*'([a-z_]+)'/g];
   for (const f of ["gamepay.js", "gate.js", "wallet.js", "api.js", "auth.js", "spend.js", "status.js"]) {
-    const s = readFileSync(src + f, "utf8");
+    const s = readFileSync(new URL(f, src), "utf8");
     for (const p of pats) for (const m of s.matchAll(p)) found.add(m[1]);
   }
   const missing = [...found].filter((c) => !CODES.includes(c));
