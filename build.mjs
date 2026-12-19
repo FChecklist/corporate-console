@@ -8,7 +8,7 @@ import { pathToFileURL } from "node:url";
 import { versionRefs, versionImports } from "./tools/cache-bust.mjs";
 import { chooserHtml, gamesCss, liveGames } from "./chooser.mjs";
 import { hiddenIds, hideInGamesBar, consoleGamesBar } from "./visible-games.mjs";
-import { robotsTxt, sitemapXml, llmsTxt, headBlock, applyHead, changesHtml, CHANGES_LD, pageList } from "./seo.mjs";
+import { robotsTxt, sitemapXml, llmsTxt, headBlock, applyHead, changesHtml, CHANGES_LD, pageList, publicReleases } from "./seo.mjs";
 
 const ROOT = new URL("./", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");
 
@@ -151,7 +151,7 @@ export function build({ env = "preview", out = join(ROOT, "dist"), version = "0.
   const problems = lintHeaders(headers);
   if (problems.length) throw new Error("the generated _headers breaks a rule: " + problems.join("; "));
   writeFileSync(join(out, "_headers"), headers);
-  writeFileSync(join(out, "version.json"), JSON.stringify({ product: "corporate-console", version, releasedAt, releasedAtIST: releasedAt ? istText(releasedAt) : "", commit, env, consoleVersion: version, changes: releases.slice(0, 20).filter((r) => r && r.version).map((r) => ({ version: r.version, releasedAt: r.releasedAt, what: r.userNote || "Small improvements and fixes." })), builtAt: new Date().toISOString() }));
+  writeFileSync(join(out, "version.json"), JSON.stringify({ product: "corporate-console", version, releasedAt, releasedAtIST: releasedAt ? istText(releasedAt) : "", commit, env, consoleVersion: version, changes: publicReleases(releases).slice(0, 20).map((r) => ({ version: r.version, releasedAt: r.releasedAt, what: r.userNote || "Small improvements and fixes." })), builtAt: new Date().toISOString() }));
   if (/^[0-9a-f]{7,40}$/.test(commit)) { versionRefs(out, commit); versionImports(out, commit); } // every script and stylesheet address in the shipped pages carries ?v=<commit> (cache safety, 31 Oct 2026)
   return { out, headers };
 }

@@ -62,7 +62,7 @@ export const MSG = {
   bad: "The request is not complete.",
   currency: "Payment is in Indian rupees or US dollars. Please pick one of the two.",
   email: "Please type your e-mail address. The system uses it to match your payment to the right game.",
-  slow: "Please wait a little, then look again.",
+  slow: "Too many requests just now. The game stays as it is.",
   // accurate refusal words: the base wording, minus anything that claims money was (not) taken or invites a second payment
   short: "You need a few more credits for this game.",
   noItem: "This game size is not on the price list yet.",
@@ -216,8 +216,8 @@ async function settle(env: Env, doFetch: typeof fetch, now: number, db: D1, game
 //  "read"   no capture call (quote, link create, payee look and start, ownership check): accurate refusal words, or the no-claim words (notNow).
 export type Route = "start" | "window" | "read";
 // codes the game start refuses before any capture in THAT call (moneypenny src/gamepay.js: no_item :38 catalogue check; no_pack_covers :157 after
-// trySettle answered insufficient_credits :232; price_changed :214 in gameStart before any write; account_frozen :217 and game_ref_used :223 in gameStart
-// before any write). Full table in CHANGELOG.md.
+// trySettle answered insufficient_credits :232; price_changed :214 in gameStart before any write; account_frozen :217 before any write;
+// game_ref_used :223 comes AFTER ensureAccount (:221), which may create an account row (no money moves)). Full table in CHANGELOG.md.
 const PROVEN_START = ["no_item", "no_pack_covers", "price_changed", "account_frozen", "game_ref_used"];
 /** The accurate refusal words of a code; null when the code has no own words. */
 function ownWords(code: string): Response | null {

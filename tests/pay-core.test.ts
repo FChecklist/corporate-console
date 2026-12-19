@@ -399,7 +399,7 @@ test("C-7: the payee's calls are limited per link and per address, so nobody can
     const t = (await w.call("POST", "/pay/link", ASK)).json.url.split("/pay/")[1];
     let slow = 0;
     for (let i = 0; i < 14; i++) { const r = await w.call("POST", "/pay/link/start", { t, email: "demo9@demo-test.invalid" }, { cookie: false }); if (r.status === 429) slow++; }
-    expect(slow).toBeGreaterThan(0); expect((await w.call("POST", "/pay/link/start", { t, email: "demo9@demo-test.invalid" }, { cookie: false })).json.message).toContain("wait a little");
+    expect(slow).toBeGreaterThan(0); expect((await w.call("POST", "/pay/link/start", { t, email: "demo9@demo-test.invalid" }, { cookie: false })).json.message).toBe("Too many requests just now. The game stays as it is."); // round 13: no retry instruction
   } finally { w.stop(); }
 });
 

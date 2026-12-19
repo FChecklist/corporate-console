@@ -3,7 +3,7 @@
 import { test, expect } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { changesHtml } from "../seo.mjs";
+import { changesHtml, publicReleases } from "../seo.mjs";
 
 const root = join(import.meta.dir, "..");
 const cfg = JSON.parse(readFileSync(join(root, "config/games.json"), "utf8"));
@@ -28,4 +28,13 @@ test("a stamped release is shown (the filter is by releasedAt, not by version al
 test("the public user note of 0.4.18 has no payment-claim wording", () => {
   const note = releases.find((r: any) => r.version === "0.4.18").userNote;
   expect(note).not.toMatch(/could not be confirmed|do not pay again|contact support|money was taken/i);
+});
+
+test("version.json's changes list (build.mjs) uses the same filter: an unstamped release is not in it", () => {
+  const list = publicReleases(releases);
+  expect(list.map((r: any) => r.version)).not.toContain("0.4.18");
+  expect(list.every((r: any) => r.releasedAt)).toBe(true);
+  const build = readFileSync(join(root, "build.mjs"), "utf8");
+  expect(build).toContain("changes: publicReleases(releases).slice(0, 20)");
+  expect(build).not.toContain("releases.slice(0, 20).filter");
 });

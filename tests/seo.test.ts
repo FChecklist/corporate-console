@@ -129,8 +129,9 @@ test("/changes shows the plain sentence of the last releases, newest first, and 
   expect(html).toContain('/core/page-version.js'); // the footer (version, what's new, cookie choices) is on this page too
   const v = JSON.parse(rd(live, "version.json"));
   expect(v.product).toBe("corporate-console");
-  expect(v.changes.length).toBe(Math.min(20, releases.length));
-  expect(v.changes[0]).toEqual({ version: releases.find((x: any) => x.version === "0.4.18").version, releasedAt: releases.find((x: any) => x.version === "0.4.18").releasedAt, what: releases.find((x: any) => x.version === "0.4.18").userNote });
+  const stamped = releases.filter((r: any) => r.releasedAt); // round 13: version.json lists only stamped releases (publicReleases)
+  expect(v.changes.length).toBe(Math.min(20, stamped.length));
+  expect(v.changes[0]).toEqual({ version: stamped[0].version, releasedAt: stamped[0].releasedAt, what: stamped[0].userNote });
   expect(JSON.stringify(v)).not.toMatch(/audit|rollback|session/i);
 });
 
