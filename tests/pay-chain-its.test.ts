@@ -137,7 +137,7 @@ t("a payment answered with the wrong order, or without a good signature, pays no
 const refused = async (w: Awaited<ReturnType<typeof world>>) => {
   const b = await w.call("POST", "/pay/buy", w.ask());
   expect([b.status, b.json.ok, b.json.error]).toEqual([503, false, "busy"]);
-  expect(b.json.message).toMatch(KIND);
+  expect(b.json.message).toMatch(/^Your payment could not be confirmed\. Please do not pay again\./); // round 3: buy can capture, so the unclear words
   expect(b.json.frame).toBeUndefined();
   expect(w.gameState().pay_state).toBe("waiting"); expect(w.balance()).toBe(0); expect(w.sent.notices).toBe(0);
   return b;
@@ -183,11 +183,15 @@ t("Moneypenny's payment side is NOT configured (what its /health shows today, ra
 t("Moneypenny itself is down: the quote, the buy and the link all give the kind words; nothing is taken or started", async () => {
   const w = await world();
   w.fake.state.down = true;
-  for (const [m, p, body] of [["GET", `/pay/quote?game=${GAME}&eid=${EID}&item=${w.item}`, undefined], ["POST", "/pay/buy", w.ask()], ["POST", "/pay/link", w.ask()], ["POST", "/pay/check", w.ask()]] as const) {
+  for (const [m, p, body] of [["GET", `/pay/quote?game=${GAME}&eid=${EID}&item=${w.item}`, undefined], ["POST", "/pay/link", w.ask()]] as const) {
     const r = await w.call(m, p, body);
     expect([p, r.status, r.json.error]).toEqual([p, 503, "busy"]);
     expect(r.json.message).toMatch(KIND);
   }
+  // round 3 (A2 CON-M1): buy can capture credits, so a failure there gets the unclear words
+  { const r = await w.call("POST", "/pay/buy", w.ask()); expect([r.status, r.json.error]).toEqual([503, "busy"]); expect(r.json.message).toMatch(/^Your payment could not be confirmed\. Please do not pay again\./); }
+  // PAY-FIX-1 (round 2): "check" can run after a payment was taken, so it gets the unclear words, not the pre-payment kind words
+  { const r = await w.call("POST", "/pay/check", w.ask()); expect([r.status, r.json.error]).toEqual([503, "busy"]); expect(r.json.message).toMatch(/^Your payment could not be confirmed\. Please do not pay again\./); }
   expect(w.gameState().pay_state).toBe("waiting"); expect(w.balance()).toBe(0); expect(w.its.seen.requests.length).toBe(0);
 });
 t("the kind words say what is happening and what to do, with no first-person word and no threat", () => {

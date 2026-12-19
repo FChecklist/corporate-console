@@ -14,7 +14,7 @@ const root = join(import.meta.dir, "..");
 const cfg = JSON.parse(readFileSync(join(root, "config/games.json"), "utf8"));
 const HIDDEN = ["tictactoe", "snakesladders", "luckbychance"], SHOWN = ["tambola", "bingo", "luckydraw"];
 const releases = JSON.parse(readFileSync(join(root, "releases.json"), "utf8"));
-const mk = (config: any) => { const out = mkdtempSync(join(tmpdir(), "hide3-")); build({ env: "live", out, version: releases[0].version, commit: "0123456789ab", releasedAt: releases[0].releasedAt, config }); return out; };
+const mk = (config: any) => { const out = mkdtempSync(join(tmpdir(), "hide3-")); build({ env: "live", out, version: releases.find((x: any) => x.version === "0.4.18").version, commit: "0123456789ab", releasedAt: releases.find((x: any) => x.version === "0.4.18").releasedAt, config }); return out; };
 const on = mk(cfg), off = mk({ ...cfg, hiddenGames: [] });
 const files = (d: string, base = d): string[] => readdirSync(d).flatMap((n) => { const p = join(d, n); return statSync(p).isDirectory() ? files(p, base) : [p.slice(base.length + 1).split("\\").join("/")]; });
 const read = (d: string, f: string) => readFileSync(join(d, f), "utf8");

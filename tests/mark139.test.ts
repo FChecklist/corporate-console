@@ -20,7 +20,7 @@ const walk = (dir: string): string[] => readdirSync(join(root, dir), { withFileT
 });
 const releases = JSON.parse(read("releases.json"));
 const out = mkdtempSync(join(tmpdir(), "mark139-"));
-build({ env: "live", out, version: releases[0].version, commit: "0123456789ab", releasedAt: releases[0].releasedAt });
+build({ env: "live", out, version: releases.find((x: any) => x.version === "0.4.18").version, commit: "0123456789ab", releasedAt: releases.find((x: any) => x.version === "0.4.18").releasedAt });
 const builtPages = (d: string, base = d): string[] => readdirSync(d).flatMap((n) => { const p = join(d, n); return statSync(p).isDirectory() ? builtPages(p, base) : n.endsWith(".html") ? [p.slice(base.length + 1).split("\\").join("/")] : []; });
 
 const sources: Record<string, string> = {};

@@ -12,8 +12,8 @@ const cfg = JSON.parse(readFileSync(join(root, "config/games.json"), "utf8"));
 const releases = JSON.parse(readFileSync(join(root, "releases.json"), "utf8"));
 const LIVE = "https://console.corporatetambola.com";
 const live = mkdtempSync(join(tmpdir(), "seo-live-")), prev = mkdtempSync(join(tmpdir(), "seo-prev-"));
-build({ env: "live", out: live, version: releases[0].version, commit: "0123456789ab", releasedAt: releases[0].releasedAt });
-build({ env: "preview", out: prev, version: releases[0].version, commit: "0123456789ab", releasedAt: releases[0].releasedAt });
+build({ env: "live", out: live, version: releases.find((x: any) => x.version === "0.4.18").version, commit: "0123456789ab", releasedAt: releases.find((x: any) => x.version === "0.4.18").releasedAt });
+build({ env: "preview", out: prev, version: releases.find((x: any) => x.version === "0.4.18").version, commit: "0123456789ab", releasedAt: releases.find((x: any) => x.version === "0.4.18").releasedAt });
 const rd = (d: string, p: string) => readFileSync(join(d, p), "utf8");
 const PUBLIC = [["home", "index.html", "/"], ["games", "games/index.html", "/games/"], ["changes", "changes.html", "/changes"]];
 const PRIVATE = [["signin", "signin.html"], ["pay", "pay-link.html"], ["funnel", "owner-funnel/index.html"]];
@@ -97,7 +97,7 @@ test("sitemap.xml: exactly the three public pages, live addresses, valid XML sha
   const map = rd(live, "sitemap.xml");
   expect([...map.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1])).toEqual([LIVE + "/", LIVE + "/games/", LIVE + "/changes"]);
   expect(map.startsWith('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">')).toBe(true);
-  expect([...map.matchAll(/<lastmod>([^<]+)<\/lastmod>/g)].map((m) => m[1])).toEqual(["2026-12-08"]); // 0.4.9 carries its date, so its date is the one lastmod; a blank release date fails
+  expect([...map.matchAll(/<lastmod>([^<]+)<\/lastmod>/g)].map((m) => m[1])).toEqual(["2026-12-18"]); // the newest release (0.4.18) carries its date, so its date is the one lastmod; a blank release date fails
   for (const [, f] of PUBLIC) expect([f, existsSync(join(live, f as string))]).toEqual([f, true]);
   expect(sitemapXml(cfg, "live", "not a date").includes("lastmod")).toBe(false);
 });
@@ -122,14 +122,14 @@ test("/changes shows the plain sentence of the last releases, newest first, and 
   const html = rd(live, "changes.html");
   const versions = [...html.matchAll(/<h2>Version ([\d.]+)<\/h2>/g)].map((m) => m[1]);
   expect(versions).toEqual(releases.slice(0, 10).map((r: any) => r.version));
-  expect(html).toContain(releases[0].userNote.replace(/'/g, "&#39;").replace(/&/g, "&amp;") === releases[0].userNote ? releases[0].userNote : releases[0].userNote.replace(/&/g, "&amp;"));
+  expect(html).toContain(releases.find((x: any) => x.version === "0.4.18").userNote.replace(/'/g, "&#39;").replace(/&/g, "&amp;") === releases.find((x: any) => x.version === "0.4.18").userNote ? releases.find((x: any) => x.version === "0.4.18").userNote : releases.find((x: any) => x.version === "0.4.18").userNote.replace(/&/g, "&amp;"));
   for (const r of releases) if (r.note) expect([r.version, html.includes(r.note)]).toEqual([r.version, false]);
   expect(/audit|commit|rollback|re-vendor|bridge|migration|PR #|session|token|secret|sha\b/i.test(html.replace(/<head>[\s\S]*?<\/head>/, ""))).toBe(false);
   expect(html).toContain('/core/page-version.js'); // the footer (version, what's new, cookie choices) is on this page too
   const v = JSON.parse(rd(live, "version.json"));
   expect(v.product).toBe("corporate-console");
   expect(v.changes.length).toBe(Math.min(20, releases.length));
-  expect(v.changes[0]).toEqual({ version: releases[0].version, releasedAt: releases[0].releasedAt, what: releases[0].userNote });
+  expect(v.changes[0]).toEqual({ version: releases.find((x: any) => x.version === "0.4.18").version, releasedAt: releases.find((x: any) => x.version === "0.4.18").releasedAt, what: releases.find((x: any) => x.version === "0.4.18").userNote });
   expect(JSON.stringify(v)).not.toMatch(/audit|rollback|session/i);
 });
 

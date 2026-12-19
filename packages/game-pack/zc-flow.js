@@ -223,7 +223,7 @@
     frame: "Secure payment",
     again: "Open the payment window again",
     checking: "Checking your payment. This page updates by itself.",
-    notDone: "The payment did not go through. Nothing has been taken. You can try again.",
+    unclear: "Your payment could not be confirmed. Please do not pay again. If money was taken, your credits will be added automatically. If they are not there after a while, contact support with your order number.",
     busy: "Payment is not available just now, so it has not started and nothing has been taken from you. Please wait a few minutes, then press the button again. The game stays as it is.",
     link: "Payment link copied. The person who pays adds credits to your account for this game, and your game is marked paid by itself.",
     waiting: "Waiting for your payment. This page updates by itself when it arrives. You do not need to do anything else.",
@@ -757,11 +757,20 @@
   const pay = { cur: savedCur(), closed: false, q: null, loading: false, loaded: false, err: "", signIn: "", note: "", waiting: false, frame: null, link: "", busyBtn: "", timer: null };
   api.pay = pay;
   const payBase = () => consoleBase(G, location.search, location.hostname);
-  async function payCall(method, path, body) {
+  // failText: the words for a request that never reached the server. After a payment may have been taken it is PAY.unclear (round 3, B2 CON-M1).
+  // PAY-FIX-1 round 5 (PAY1-A4 CC-M1, PAY1-B4 C-M1): a failed call must never fall back to the "nothing has been taken" words on a call that can
+  // capture money. So: a network error, a timeout (30 s), a reply that is not JSON (an edge error page) and a non-2xx answer with no message
+  // all come back with failText. A non-2xx answer WITH a message keeps the server's own words (the server knows what it did).
+  async function payCall(method, path, body, failText = PAY.busy) {
+    const failed = (status) => ({ status, j: { ok: false, error: "busy", message: failText } });
+    let r;
     try {
-      const r = await fetch(payBase() + path, { method, credentials: "include", headers: { "content-type": "application/json", "x-console": "1" }, body: body === undefined ? undefined : JSON.stringify(body) });
-      return { status: r.status, j: (await r.json().catch(() => ({}))) || {} };
-    } catch { return { status: 503, j: { ok: false, error: "busy", message: PAY.busy } }; }
+      r = await fetch(payBase() + path, { method, credentials: "include", headers: { "content-type": "application/json", "x-console": "1" }, body: body === undefined ? undefined : JSON.stringify(body), signal: typeof AbortSignal !== "undefined" && AbortSignal.timeout ? AbortSignal.timeout(30000) : undefined });
+    } catch { return failed(503); }
+    const j = await r.json().catch(() => null); // null = the body was not JSON: we do not know what happened
+    if (!j || typeof j !== "object") return failed(r.status);
+    if (!(r.status >= 200 && r.status < 300) && !j.message) return failed(r.status);
+    return { status: r.status, j };
   }
   const payAsk = () => ({ game: G.payGame, eid: state.eid, item: payItem(who.upTo, state.raw), ...(pay.q && pay.q.price && pay.q.price.credits ? { price: pay.q.price.credits } : {}), ...(pay.cur || (pay.q && pay.q.currency) ? { currency: pay.cur || pay.q.currency } : {}) });
   /** The host switches INR / US$: remembered for the session, the figures are asked again in that currency. */
@@ -793,8 +802,10 @@
       if (ev.source !== iframe.contentWindow || ev.origin !== frame.origin || !ev.data) return;
       const t = ev.data.t;
       if (t === "ready" && !sent) { sent = true; iframe.contentWindow.postMessage({ t: "open", opts: frame.opts }, frame.origin); }
-      else if (t === "paid") { payOverlayClose(); pay.note = PAY.checking; payRedraw(); const a = payAsk(); const r = await payCall("POST", "/pay/confirm", { ...a, orderId: frame.orderId, resp: ev.data.resp }); if (r.j && r.j.paid) return payPaid(); pay.note = r.j.message || PAY.busy; payWatch(); payRedraw(); }
-      else if (t === "failed") { payOverlayClose(); pay.note = PAY.notDone; payRedraw(); }
+      else if (t === "paid") { payOverlayClose(); pay.note = PAY.checking; payRedraw(); const a = payAsk(); const r = await payCall("POST", "/pay/confirm", { ...a, orderId: frame.orderId, resp: ev.data.resp }, PAY.unclear); if (r.j && r.j.paid) return payPaid(); pay.note = r.j.message || PAY.unclear; payWatch(); payRedraw(); }
+      // round 5 (PAY1-B4 C-M2): the payment window's own "failed" does not prove that nothing was taken (this page cannot see the payment),
+      // so it gets the unclear words. "Nothing has been taken" is no longer shown on any path that can capture money.
+      else if (t === "failed") { payOverlayClose(); pay.note = PAY.unclear; payRedraw(); }
       else if (t === "dismissed") { payOverlayClose(); payRedraw(); }
     };
     window.addEventListener("message", payListener);
@@ -808,25 +819,34 @@
     pay.timer = setInterval(async () => {
       if (++n > 240) { payStop(); payRedraw(); return; }
       try { const i = await call("GET", `/api/z/${state.eid}/info`); if (i && i.unpaid === false) return payPaid(); } catch { /* the next look tries again */ }
-      if (n % 3 === 0) { const r = await payCall("POST", "/pay/check", payAsk()); if (r.j && r.j.paid) return payPaid(); }
+      if (n % 3 === 0) await payCheckOnce();
     }, 5000);
   }
+  /** One look at /pay/check while the page waits. "Not paid yet" is a normal answer and shows nothing; a failed look (network down, odd reply,
+   *  timeout, server error) shows the unclear words, so the payer is never left with a silent page (PAY1-A4 CC-M1). */
+  async function payCheckOnce() {
+    const r = await payCall("POST", "/pay/check", payAsk(), PAY.unclear);
+    if (r.j && r.j.paid) return payPaid();
+    if (!(r.status >= 200 && r.status < 300 && r.j && r.j.ok)) { pay.note = r.j.message || PAY.unclear; payRedraw(); }
+  }
+  api.payCheckOnce = payCheckOnce;
   async function payPaid() { payStop(); payOverlayClose(); await refreshDash(); state.info = { ...(state.info || {}), published: true, paid: true }; state.done[6] = true; state.view = "steps"; state.open = 6; draw(); }
   async function payClick(which) {
     if (pay.busyBtn) return;
     pay.busyBtn = which; pay.note = ""; payRedraw();
     const a = payAsk();
-    const r = await payCall("POST", which === "pay" ? "/pay/pay" : which === "buy" ? "/pay/buy" : "/pay/link", a);
+    // round 4 (A3 M-CC-1, B3 C-1): pay and buy can capture credits, so a network failure on them gets the unclear words. Link creation cannot.
+    const r = await payCall("POST", which === "pay" ? "/pay/pay" : which === "buy" ? "/pay/buy" : "/pay/link", a, which === "link" ? PAY.busy : PAY.unclear);
     pay.busyBtn = "";
     if (which === "pay") {
       if (r.j && r.j.paid) return payPaid();
-      pay.note = r.j.message || PAY.busy;
+      pay.note = r.j.message || PAY.unclear; // pay can capture credits: an unknown outcome gets the unclear words
       if (r.j && r.j.pending) payWatch();
       if (r.status === 402) pay.loaded = false;
     } else if (which === "buy") {
       if (r.j && r.j.paid) return payPaid();
       if (r.j && r.j.ok && r.j.frame) { payOverlay(r.j.frame); payWatch(); }
-      else pay.note = r.j.message || PAY.busy;
+      else pay.note = r.j.message || PAY.unclear; // buy can capture credits too
     } else {
       if (r.j && r.j.ok && r.j.url) { pay.link = r.j.url; const until = r.j.expiresMs ? " It works until " + new Date(r.j.expiresMs).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) + "." : ""; try { await navigator.clipboard.writeText(r.j.url); pay.note = PAY.link + until; } catch { pay.note = "Please copy the payment link by hand."; } }
       else pay.note = r.j.message || PAY.busy;
