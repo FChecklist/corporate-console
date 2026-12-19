@@ -35,8 +35,8 @@ test("W1: no 'players' in visible console text", () => {
   expect(read("public/core/page-seo.js")).toContain("Participant's screen view");
 });
 test("V1: 0.4.16 sits under 0.4.18, the newest release; package.json, CHANGELOG and the offline worker cache agree", () => {
-  expect(JSON.parse(read("releases.json"))[0].version).toBe("0.4.18");
-  expect(JSON.parse(read("releases.json"))[1].version).toBe("0.4.16");
+  expect(JSON.parse(read("releases.json")).find((x: any) => x.version === "0.4.18").version).toBe("0.4.18");
+  expect(JSON.parse(read("releases.json")).find((x: any) => x.version === "0.4.16").version).toBe("0.4.16");
   expect(JSON.parse(read("package.json")).version).toBe("0.4.18");
   expect(read("CHANGELOG.md").indexOf("## 0.4.18 ")).toBeLessThan(read("CHANGELOG.md").indexOf("## 0.4.16 "));
   expect(read("public/sw.js")).toContain('const CACHE = "console-shell-v8"');

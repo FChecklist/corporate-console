@@ -39,7 +39,7 @@ describe("owner ruling X8: only India, never the city, street, building, PIN or 
   test("no page or text file of a real build has any of them", () => {
     const releases = JSON.parse(readFileSync(join(root, "releases.json"), "utf8"));
     const out = mkdtempSync(join(tmpdir(), "no-address-"));
-    build({ env: "live", out, version: releases[0].version, commit: "0123456789ab", releasedAt: releases[0].releasedAt });
+    build({ env: "live", out, version: releases.find((x: any) => x.version === "0.4.18").version, commit: "0123456789ab", releasedAt: releases.find((x: any) => x.version === "0.4.18").releasedAt });
     const files = walk(out);
     expect(files.length).toBeGreaterThan(10);
     expect(files.some((f) => f.endsWith("index.html"))).toBe(true);

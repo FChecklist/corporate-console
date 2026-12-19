@@ -3,51 +3,62 @@
 Newest first. Rule: every deploy bumps the version and adds an entry here (standard of 20 Nov 2026).
 Numbering: 0.4.0 = `GET /api/me` for Home and the games. 0.3.2 = the line before it (audit fixes for 0.3.1: the one-time sign-in code survives a reload; the offline worker in browsers without `cookieStore`). 0.3.1 = audit fixes for 0.3.0: a decline ends the worker and cache on every page. 0.3.0 = consent order, step banner text, forms, 404 (the same branch; it was audited FAIL on its first head and is not deployed). 0.2.2 = banners, SEO, plain errors (live). 0.1.1 = PR #4 (bridge tests, no code change). 0.2.0 and 0.2.1 = PR #2 (these entries). They deploy together; the build carries 0.2.1.
 
-## 0.4.18 - 19 Dec 2026 (PAY-FIX-1 finding C4: honest wording for every capturing pay call, rounds 1 to 4; NOT deployed; MUST NOT SHIP before the Moneypenny cron is verified live AND this branch is rebased on the live 0.4.17 line)
-In plain words: every console call that can take or credit a payment now gives the "could not be confirmed" words when it fails, on the server and on the game pack. Only the calls that cannot take money keep the old sentence "nothing has been taken from you", which is true for them.
-### Version decision (round 4)
-- The live console is 0.4.17 (portfolio FINAL-REPORT-2026-12-13.md line 26 and VERSIONS.csv). This release is 0.4.18: the next number after the live one, so it cannot be mistaken for older code.
-- 0.4.16 (8 Dec, below) was never deployed under its number. It is kept as history and is not reused.
-- The release tests were updated for the new top entry: the literal lists of release versions, the newest-release checks (`tests/release-0-4-16.test.ts`, `tests/release-0-4-15.test.ts`), and the sitemap `lastmod` (now the 0.4.18 release-stamp date, 18 Dec 2026 in UTC, as the repo already uses the UTC date of releasedAt). The index references in `tests/release-*.test.ts` were moved by one, so each still points at the same release.
-### DEPLOY GATE: the live 0.4.17 commit is not in this branch
-- The live console commit d8abc5f16c58 ("release 0.4.17 stamped 12 Dec") is NOT an ancestor of this branch's base (9bbe244), and this branch is not an ancestor of it. The two lines diverged. They are on the remote branches containing d8abc5f (for example origin/fix/console-release-holds-2026-12-11).
-- Deploying this branch as it stands would ship the base line, not the live 0.4.17 line. Before any deploy: rebase or merge this change onto the live 0.4.17 commit and re-run the tests. UNVERIFIED which branch is the live one.
-### Gate: do not ship this before the cron is verified
-The "could not be confirmed" words promise that taken money is credited automatically. That depends on Moneypenny's cron (moneypenny PR #20, version 0.5.7; its 5-minute job for the IT Services credit sweep and the game notices) and on the secret RECONCILE_KEY being set on both Workers. Until the owner has checked the cron live (its Worker log shows `job: scheduled` every 5 minutes with `its_credit_sweep` ok:true), do not deploy this wording. No time is promised.
-### Classification of every console pay call
-| Call | Can capture or credit? | Failure words (server and game pack) |
+## 0.4.18 - 19 Dec 2026 (PAY-FIX-1 finding C4, rounds 1 to 5; NOT deployed; MUST NOT SHIP before the Moneypenny cron is verified live)
+In plain words: when a call that can take money fails, the payer now sees "could not be confirmed, please do not pay again". That covers a network error, a timeout, a reply that is not JSON (an error page from the edge), and an error answer with no message. The check that runs while a payer waits now shows a message when it fails. "Nothing has been taken" is shown only on calls that cannot take money.
+
+### Version decision (round 5)
+- Live console: 0.4.17, commit d8abc5f16c58 on branch `fix/console-release-holds-2026-12-11`. Records: `version-history.csv` line 423 and `releases.csv` line 200 in ops-register (0.4.17, 2026-12-12, deployment 3e9a2b54), and `portfolio/FINAL-REPORT-2026-12-13.md` line 26 ("Console 0.4.17"). `VERSIONS.csv` has no 0.4.17 row (it stops at 0.4.15); that is a gap in the registry, not a different version.
+- Round 5 merged d8abc5f into this branch with a plain `git merge` (no rebase, no force-push). The highest number on either line is 0.4.18 (this release), so 0.4.18 is kept: it is the next number after the live 0.4.17. 0.4.16 (never deployed under its number) is kept as history and is not reused.
+- The PR base is still `claude/master-console-complete-882589` (9bbe244). Not changed here: the owner decides the base.
+
+### DEPLOY GATE
+- The merge brings the live 0.4.17 commits into this branch, including the `/terms` and `/privacy` forwards (`public/_redirects`, commit a47c931). Before the merge, deploying this head would have rolled live 0.4.17 back; after it, it does not.
+- Deploy only from this branch head, only after the owner approves, and only after two audits pass on that exact head.
+- Do not ship before the Moneypenny cron is verified live: "your credits will be added automatically" depends on it (moneypenny PR 20 checklist, steps 1 to 8).
+
+### Classification of every console pay call (after round 5)
+| Call | Can capture or credit? | Failure words |
 |---|---|---|
-| GET /pay/quote | no (read) | old: "nothing has been taken" (true) |
-| GET /pay/link/info | no (read) | old |
-| POST /pay/link/start (payee) | no: opens the payee's order only (Moneypenny linkStart does not settle) | old |
-| POST /pay/link (create the payment link) | no | old (pay-link.js and game pack; ui.js payError: link creation) |
-| POST /pay/credits (cancel a paid game) | no money taken; returns credits | old (true: no money) |
-| POST /pay/pay and POST /pay/buy | yes: game start settles from credits (trySettle) | unclear (server: round 3; game pack: round 4) |
-| POST /pay/confirm | yes: the payment window finished | unclear (round 3) |
-| POST /pay/check | yes: asks Moneypenny and settles a paid game | unclear (server: round 3; game pack: round 4; its failure is not shown, the poll ignores it) |
-| POST /pay/link/confirm (payee) | yes: the payee's payment window finished | unclear (round 3) |
-| POST /pay/event | not a payer call (Moneypenny's notice) | not shown to the payer |
-Server: `CAPTURING_PATHS` in functions/_lib/pay-core.ts, and the start and confirm call sites with `softError(..., true)`. A start that answers without a payment frame also gets the unclear words, because the start may have captured.
-Game pack (packages/game-pack/zc-flow.js): `payCall(method, path, body, failText)`; the pay and buy click, and the check poll, pass `PAY.unclear`; link creation passes `PAY.busy`. Client confirm paths: public/pay-link.js (payee confirm) and zc-flow.js (Step 6 confirm) pass the unclear words as their failure text.
-### Changed
-- `functions/_lib/pay-core.ts`: `MSG.unclear` = "Your payment could not be confirmed. Please do not pay again. If money was taken, your credits will be added automatically. If they are not there after a while, contact support with your order number." Used only by the capturing calls. No first-person word (the voice rule forbids them on pay screens; the owner brief's "We" and "us" were changed for that reason).
-- `public/pay-link.js`: the payee confirm sends UNCLEAR as its failure text. The pre-payment BUSY text is unchanged.
-- `packages/game-pack/zc-flow.js`: the pay, buy and check calls send `PAY.unclear` as their failure text. The link creation keeps `PAY.busy`.
-- The `payframe failed` sentence ("The payment did not go through. Nothing has been taken.", pay-link.js NOTDONE and zc-flow.js notDone) is unchanged. The window reports the failure; whether money was taken is not known to the console (UNVERIFIED).
+| GET /pay/quote | no (read) | busy words: "nothing has been taken" (true: nothing is captured) |
+| GET /pay/link/info | no (read) | busy words (true) |
+| POST /pay/link/start (payee) | no: opens the payee's order only (Moneypenny linkStart does not settle) | busy words (true) |
+| POST /pay/link (create the payment link) | no | busy words (true) |
+| POST /pay/credits (cancel a paid game) | no money taken; returns credits | busy words (true: no money) |
+| POST /pay/pay and POST /pay/buy | yes: game start settles from credits (trySettle) | unclear words on every failure (round 5) |
+| POST /pay/confirm | yes: the payment window finished | unclear words |
+| POST /pay/check | yes: asks Moneypenny and settles a paid game | unclear words; the poll now shows them when its look fails (round 5) |
+| POST /pay/link/confirm (payee) | yes: the payee's payment window finished | unclear words |
+| payment window "failed" event (game pack and payee page) | unknown: this branch cannot see the payment | unclear words (round 5; was "nothing has been taken") |
+
+Server side (unchanged in round 5): `CAPTURING_PATHS` in functions/_lib/pay-core.ts, and the start and confirm call sites with `softError(..., true)`. Client side: `payCall` in packages/game-pack/zc-flow.js and `call` in public/pay-link.js.
+
+### Sentences that remain, and why each is true
+- "Payment is not available just now, so it has not started and nothing has been taken from you" (busy words): shown only on quote, link and the other calls in the first table block. None of them captures money, so the sentence is true there.
+- A server message on pay, buy, check and confirm: the server sends the unclear words for any failure it cannot settle (pay-core.ts). A definite refusal (for example, not enough credits) is sent with its own message; nothing was taken in that case.
+- No other client path shows "nothing has been taken" on a call that can capture money.
+
+### Changed in round 5
+- `packages/game-pack/zc-flow.js`: `payCall` (a 30-second timeout; a network error, a non-JSON reply, or a non-2xx answer without a message gives the failure words); new `payCheckOnce` (the check poll: shows a message when a look fails, shows nothing for "not paid yet"); pay and buy fall back to the unclear words; the payment window's "failed" event shows the unclear words; the unused "did not go through" text is removed.
+- `public/pay-link.js`: `call` gives the failure words for a non-JSON reply; the payee's "failed" event shows the unclear words; the unused text is removed.
+- No server change in round 5 and no money logic change.
 - The vendored game-pack copies in the game repos still carry the old text until each game re-vendors (not done here).
-- No money logic changed. A retried start reuses the pending order on Moneypenny for the same pack, currency and payer; after the pending order expires, a retry opens a new order.
+- Not verified: whether the payment window's "failed" event always means that nothing was taken. The window is not in this repo. This branch no longer relies on it.
+- Not verified: whether the payer always has an order number on screen (the words ask them to contact support with it).
+
 ### Tests and how to run them
-- CI (`.github/workflows/test.yml`) runs `bun install` then `bun test --isolate tests` with bun 1.4.4. Reproduce exactly that: `bun install` (it installs the devDependencies in package.json, including happy-dom), then `bun test --isolate tests`.
-- `tests/payfix1-round4.test.ts` (new, round 4): behaviour tests of the game pack with the network failing (pay, buy, link creation, quote). Same harness as tests/pay-step.test.ts (copied).
-- `tests/pay-core.test.ts`, `tests/smoke-pay.test.ts`, `tests/pay-chain-its.test.ts`: the capturing calls expect the unclear words; quote and link keep the old sentence.
-- `tests/payfix1-round3.test.ts`: text checks of the client confirm paths.
-- Base proof (round-4 client tests against the round-3 zc-flow.js, e3491dd): R4-C1 and R4-C2 fail, the two controls pass. Command: put `git show e3491dd:packages/game-pack/zc-flow.js` in place, `bun test --isolate tests/payfix1-round4.test.ts`, restore the file.
-- Base proof (the server tests against the PR base 9bbe244 code): `bun test --isolate tests/pay-core.test.ts tests/smoke-pay.test.ts tests/pay-chain-its.test.ts tests/payfix1-round3.test.ts` with functions/_lib/pay-core.ts, public/pay-link.js and packages/game-pack/zc-flow.js taken from 9bbe244: 16 fail, 472 pass (the post-payment assertions).
-- Full suite on this head: see the PR body for the counts from the final run.
-### Not covered
-- Live pages not checked. The three-second timeout is unchanged. Whether the payer's money was taken is not known from the console.
-- "contact support with your order number": the payer may have no order number on screen (UNVERIFIED on the live Razorpay window).
-- The credit path for "credits will be added automatically" depends on the Moneypenny cron (not yet live). The retry claim holds only while the earlier order is pending with the same pack, currency and payer.
+- CI (`.github/workflows/test.yml`) runs `bun install` then `bun test --isolate tests`. Run locally with the same bun version as CI when possible (CI pins 1.4.4).
+- `tests/payfix5-round5.test.ts` (new, round 5): C5-1 pay with a non-JSON 502; C5-2 buy with a non-JSON 504; C5-3 pay with a 500 that has no message; C5-4 check with the network down; C5-5 check with a non-JSON 502; C5-6 a normal "not paid yet" answer shows no message.
+- `tests/payfix1-round4.test.ts` and the other test files from earlier rounds are unchanged.
+- Release tests moved for the merged list (0.4.18, then 0.4.17, then 0.4.16 ...): `tests/release-0-2-2.test.ts`, `release-0-3-0`, `release-0-3-1`, `release-0-3-2`, `release-0-4-0`, `release-0-4-1`, `release-0-4-16`, `tests/seo.test.ts`, `tests/sitemap-content.test.ts`.
+
+## 0.4.17 - 12 Dec 2026 (LIVE; commit d8abc5f16c58, merged into 0.4.18 by PR 35 in round 5)
+
+### Changed
+- The addresses `/terms`, `/terms.html`, `/privacy` and `/privacy.html` now forward (302) to the Terms page on the Home site. Before this, they showed a 404 page. So what a visitor sees does change: the Terms and Privacy links now open the Terms text. `/privacy` goes to the `#privacy` section of that page (live check, 11 Dec 2026: `home.corporatetambola.com/terms` has `<h2 id="privacy">`). File: `public/_redirects`, commit `a47c931`.
+- Release tests now expect 0.4.17 on top and 0.4.16 directly under it. No other wording or rule change.
+
+### Tests
+- `tests/release-0-4-17.test.ts` (new); pins updated in `release-0-2-2`, `release-0-3-0`, `release-0-3-1`, `release-0-3-2`, `release-0-4-0`, `release-0-4-1`, `release-0-4-16`, `sitemap-content`.
 
 ## 0.4.16 - 8 Dec 2026 (not deployed)
 In plain words: console e-mails begin with the mark १३९, and the console says participants instead of players.

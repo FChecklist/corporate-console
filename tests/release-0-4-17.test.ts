@@ -1,0 +1,14 @@
+import { expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+// 0.4.17 (11-12 Dec 2026): the live release (commit d8abc5f16c58), merged into the 0.4.18 line in PAY-FIX-1 round 5.
+// Its entry sits directly under the newest release (0.4.18), with 0.4.16 under it. package.json now carries the newest number (0.4.18).
+const read = (p: string) => readFileSync(new URL("../" + p, import.meta.url), "utf8");
+
+test("V1: 0.4.17 sits directly under 0.4.18 in the release list, 0.4.16 under it; the CHANGELOG has the same order", () => {
+  const rel = JSON.parse(read("releases.json"));
+  expect(rel[0].version).toBe("0.4.18");
+  expect(rel[1].version).toBe("0.4.17");
+  expect(rel[2].version).toBe("0.4.16");
+  expect(read("CHANGELOG.md").indexOf("## 0.4.18 ")).toBeLessThan(read("CHANGELOG.md").indexOf("## 0.4.17 "));
+  expect(read("CHANGELOG.md").indexOf("## 0.4.17 ")).toBeLessThan(read("CHANGELOG.md").indexOf("## 0.4.16 "));
+});

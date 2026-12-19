@@ -2,10 +2,16 @@
  {
   "version": "0.4.18",
   "releasedAt": "2026-12-18T21:23:10.000Z",
-  "note": "console 0.4.18 (PAY-FIX-1 round 4): honest wording for every capturing pay call on the game pack (start, buy and check failures use the post-payment words); Step 6 confirm already did. Wording and client code only. Must be rebased on the live 0.4.17 line before deploy (see CHANGELOG). Not deployed.",
+  "note": "console 0.4.18 (PAY-FIX-1, rounds 1 to 5; NOT deployed; this branch also carries the live 0.4.17 line): a payer who sees a failed call that can take money now gets the could-not-be-confirmed words (do not pay again) for network errors, timeouts, odd replies and errors with no message; the payment check shows a message when it fails; nothing else on a money path says nothing was taken. The 0.4.17 /terms and /privacy forwards are kept. Do not ship before the Moneypenny cron is verified live.",
   "userNote": "If a payment could not be confirmed, the console now tells you not to pay again and that money taken is credited automatically (once that is live)."
-},
-{
+ },
+ {
+  "version": "0.4.17",
+  "releasedAt": "2026-12-12T08:09:31.142Z",
+  "note": "console 0.4.17: release-hold patch. Adds the /terms and /privacy forwards (commit a47c931): these addresses used to show 404 and now forward to the Terms page on the Home site (privacy at its #privacy section). Release tests now read the release by version.",
+  "userNote": "The Terms and Privacy links now open the Terms and Privacy text on the home site, instead of an error page."
+ },
+ {
   "version": "0.4.16",
   "releasedAt": "2026-12-08T12:29:25.884Z",
   "note": "console 0.4.16: (a) every console e-mail (sign-in code, game report, report resend, failure notice) starts with the mark and a blank line (functions/_lib/auth-core.ts); (b) customer-visible wording says participants, not players. No behaviour, rule, option, price or money change. Offline worker cache console-shell-v8. Not deployed.",
