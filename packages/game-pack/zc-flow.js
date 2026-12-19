@@ -759,7 +759,7 @@
   api.pay = pay;
   const payBase = () => consoleBase(G, location.search, location.hostname);
   // failText: the words for a request that never reached the server. After a payment may have been taken it is PAY.claim (round 3, B2 CON-M1).
-  // PAY-FIX-1 round 5 (PAY1-A4 CC-M1, PAY1-B4 C-M1): a failed call must never fall back to the "nothing has been taken" words on a call that can
+  // PAY-FIX-1 round 5 (PAY1-A4 CC-M1, PAY1-B4 C-M1): a failed call must never fall back to the no-claim words on a call that can
   // capture money. So: a network error, a timeout (30 s), a reply that is not JSON (an edge error page) and a non-2xx answer with no message
   // all come back with failText. A non-2xx answer WITH a message keeps the server's own words (the server knows what it did).
   async function payCall(method, path, body, failText = PAY.notNow) {
@@ -804,8 +804,8 @@
       const t = ev.data.t;
       if (t === "ready" && !sent) { sent = true; iframe.contentWindow.postMessage({ t: "open", opts: frame.opts }, frame.origin); }
       else if (t === "paid") { payOverlayClose(); pay.note = PAY.checking; payRedraw(); const a = payAsk(); const r = await payCall("POST", "/pay/confirm", { ...a, orderId: frame.orderId, resp: ev.data.resp }, PAY.claim); if (r.j && r.j.paid) return payPaid(); pay.note = r.j.message || PAY.claim; payWatch(); payRedraw(); }
-      // round 5 (PAY1-B4 C-M2): the payment window's own "failed" does not prove that nothing was taken (this page cannot see the payment),
-      // so it gets the unclear words. "Nothing has been taken" is no longer shown on any path that can capture money.
+      // round 5 (PAY1-B4 C-M2): the payment window's own "failed" proves neither a payment nor no payment (this page cannot see the payment),
+      // so the page shows the window words and checks the payment status.
       else if (t === "failed") { payOverlayClose(); pay.note = PAY.windowFailed; payRedraw(); payWatch(); } // a failed window proves neither payment nor no payment: the page checks the status
       else if (t === "dismissed") { payOverlayClose(); payRedraw(); }
     };

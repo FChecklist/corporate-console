@@ -2,20 +2,20 @@ import { showVersion } from "/core/version.js";
 // The page a payee opens from the organizer's "Copy payment link". No sign-in. It shows only the amount due; the money goes into the organizer's own credits for this one game, and the game is marked paid by itself.
 const t = (location.pathname.match(/\/pay\/([A-Za-z0-9_-]{20,80})$/) || [])[1] || new URLSearchParams(location.search).get("t") || "";
 const $ = (id) => document.getElementById(id);
-// PAY-FIX-1 (round 3, B2 CON-M1): after a payment was taken, a failed confirm must not say "nothing has been taken". Same words as the server (pay-core.ts MSG.unclear).
+// PAY-FIX-1 (round 3, B2 CON-M1): a failed confirm (after a payment window) shows the claim words. Same words as the server (pay-core.ts MSG.claim).
 const CLAIM = "Your payment could not be confirmed. Please do not pay again. If money was taken and no credits appear, contact support and say which game.";
 const NOTNOW = "Payment is not available just now. The game stays as it is.";
 const WINDOW_FAILED = "The payment window reported a problem. This page is checking the payment status.";
 // round 6 (PAY1-B5 CC-M2): the call has the same 30-second limit as the game pack payCall (zc-flow.js), so a hung request ends with failText.
 // failText: the words shown when the request does not reach the server. Confirm calls pass CLAIM (a payment may have been taken).
-// round 8 (A7 C-M1 class): the payee's order is not known until the server answers, so a failed call shows the after-payment words, never "nothing has been taken".
+// round 8 (A7 C-M1 class): the payee's order is not known until the server answers; a failed look or start shows the no-claim words, a failed confirm the claim words.
 const call = async (method, path, body, failText = NOTNOW) => {
   // round 5 (PAY1-B4 C-M1): a reply that is not JSON (an edge error page) says nothing about the outcome, so it gets failText, like a network error.
   try { const r = await fetch(path, { method, headers: { "content-type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body), signal: typeof AbortSignal !== "undefined" && AbortSignal.timeout ? AbortSignal.timeout(30000) : undefined }); const j = await r.json().catch(() => null); return { status: r.status, j: j && typeof j === "object" ? j : { message: failText } }; }
   catch { return { status: 503, j: { message: failText } }; }
 };
 const money = (d) => d.currency === "USD" ? "US$ " + (d.amountMinor / 100).toFixed(2) : (() => { const r = d.amountMinor / 100; return "₹" + r.toLocaleString("en-IN", { minimumFractionDigits: r % 1 ? 2 : 0, maximumFractionDigits: 2 }); })();
-// round 7: the same words as the server's pending answer (pay-core.ts MSG.pending). Not "on its way": a pending answer is not a success.
+// round 7: a pending answer shows the claim words (pay-core.ts MSG.claim). Not "on its way": a pending answer is not a success.
 // the secure payment window opens on top of this page (a frame): nobody leaves the console. When the money arrives this page says so by itself.
 let timer = null, listener = null;
 const closeFrame = () => { const o = $("overlay"); if (o) o.remove(); if (listener) { window.removeEventListener("message", listener); listener = null; } };

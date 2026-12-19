@@ -121,8 +121,9 @@ test("nothing the owner told us not to claim appears in any search file or page 
 test("/changes shows the plain sentence of the last releases, newest first, and never the technical note, ids, audits or commit", () => {
   const html = rd(live, "changes.html");
   const versions = [...html.matchAll(/<h2>Version ([\d.]+)<\/h2>/g)].map((m) => m[1]);
-  expect(versions).toEqual(releases.slice(0, 10).map((r: any) => r.version));
-  expect(html).toContain(releases.find((x: any) => x.version === "0.4.18").userNote.replace(/'/g, "&#39;").replace(/&/g, "&amp;") === releases.find((x: any) => x.version === "0.4.18").userNote ? releases.find((x: any) => x.version === "0.4.18").userNote : releases.find((x: any) => x.version === "0.4.18").userNote.replace(/&/g, "&amp;"));
+  // round 12: only stamped releases (releasedAt set at deploy) are public; the unstamped 0.4.18 is not shown
+  expect(versions).toEqual(releases.filter((r: any) => r.releasedAt).slice(0, 10).map((r: any) => r.version));
+  expect(html).not.toContain("Version 0.4.18"); // round 12: the unstamped 0.4.18 is not public
   for (const r of releases) if (r.note) expect([r.version, html.includes(r.note)]).toEqual([r.version, false]);
   expect(/audit|commit|rollback|re-vendor|bridge|migration|PR #|session|token|secret|sha\b/i.test(html.replace(/<head>[\s\S]*?<\/head>/, ""))).toBe(false);
   expect(html).toContain('/core/page-version.js'); // the footer (version, what's new, cookie choices) is on this page too

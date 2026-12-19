@@ -3,16 +3,16 @@
 Newest first. Rule: every deploy bumps the version and adds an entry here (standard of 20 Nov 2026).
 Numbering: 0.4.0 = `GET /api/me` for Home and the games. 0.3.2 = the line before it (audit fixes for 0.3.1: the one-time sign-in code survives a reload; the offline worker in browsers without `cookieStore`). 0.3.1 = audit fixes for 0.3.0: a decline ends the worker and cache on every page. 0.3.0 = consent order, step banner text, forms, 404 (the same branch; it was audited FAIL on its first head and is not deployed). 0.2.2 = banners, SEO, plain errors (live). 0.1.1 = PR #4 (bridge tests, no code change). 0.2.0 and 0.2.1 = PR #2 (these entries). They deploy together; the build carries 0.2.1.
 
-## 0.4.18 - 19 Dec 2026 (PAY-FIX-1, rounds 1 to 11; NOT deployed; MUST NOT SHIP before the Moneypenny cron is verified live)
+## 0.4.18 - 19 Dec 2026 (PAY-FIX-1, rounds 1 to 12; NOT deployed; MUST NOT SHIP before the Moneypenny cron is verified live)
 
-**In plain words.** The payment-claim sentence ("Your payment could not be confirmed. Please do not pay again. If money was taken and no credits appear, contact support and say which game.") is shown only where a capture call was issued in that request, or where a payment window has finished and the payer's status is being asked. Every other refusal shows its accurate words. A failed call that cannot have taken money shows "Payment is not available just now. The game stays as it is." A payment window that reports a problem shows "The payment window reported a problem. This page is checking the payment status." and the page checks the status; that sentence says neither that a payment was made nor that the payer should pay or not pay.
+**In plain words.** The payment-claim sentence ("Your payment could not be confirmed. Please do not pay again. If money was taken and no credits appear, contact support and say which game.") is shown only where a capture call was issued in that request, or where a payment window has finished and the payer's status is being asked. A quote never shows it. Every other refusal shows its accurate words. A failed call that issued no capture shows "Payment is not available just now. The game stays as it is." A quote whose status cannot be read shows "The game's status cannot be shown just now. Please contact support and say which game." A payment window that reports a problem shows "The payment window reported a problem. This page is checking the payment status." and the page checks the status.
 
-**Database.** No database change in this release. Migration 0006 and its table (round 8) were removed in round 9. Nothing has to be applied before the console deploy.
+**Database.** No database change in this release. Migration 0006 and its table (round 8) were removed in round 9.
 
-**Version.** 0.4.18. Not deployed. The owner checklist below comes first.
+**Version.** 0.4.18. Not deployed. The public "What's new" page shows only releases that carry a deploy stamp (`releasedAt`), so this entry stays off it until it is released (`seo.mjs`, `tests/payfix12-release.test.ts`).
 
 ### Owner pre-deploy checklist
-Ordered. Identical to the MoneyPenny CHANGELOG 0.5.7 checklist (copied, not retyped).
+Ordered. Identical to the MoneyPenny CHANGELOG 0.5.7 checklist (copied, not retyped; the merged commit is 27eeccd, see "MoneyPenny sources" below).
 1. Live triggers (HARD STOP): list the live Worker `moneypenny` triggers (Cloudflare dashboard or the wrangler output for the live version). The live set must hold the 5-minute cron and the 6-hourly FX cron. If the live FX cron uses another string, change `wrangler.toml` and `CRON_FX` in src/scheduled.js to the live one before deploy. If the live set holds any other cron, add it to `cronJob` before deploy. UNVERIFIED until checked.
 2. RECONCILE_KEY on BOTH Workers: the Worker `moneypenny` and the IT Services Pages project, same value. Without it the IT Services half does nothing (`not_configured`).
 3. ITS_SITE_KEY on the Worker `moneypenny` (the rail is real only when ITS_BASE_URL, ITS_SITE and ITS_SITE_KEY are all set; `src/itservices-rail.js` railFromEnv). Without it the rail refuses every call, and the new 5-minute cron then moves pending rail orders to failed after 8 tries (`src/gate.js` MAX_ATTEMPTS), emitting `rail.dead_letter`. No money moves. Orders not yet sent to the rail (status pending_rail; they have no pay URL, so nothing can have been paid through them) are left failed. Check the secret is set before the cron runs.
@@ -23,59 +23,152 @@ Ordered. Identical to the MoneyPenny CHANGELOG 0.5.7 checklist (copied, not rety
 8. After the deploy, check the Worker logs: `job: scheduled` every 5 minutes with `its_credit_sweep` ok:true, and `job: fx` every 6 hours with ok:true. Only then ship the console (step 7).
 9. Rollback: redeploy the previous Worker version (recorded before this deploy). Removing `[triggers]` stops both crons without a code change. Whether a Worker version rollback also restores the earlier trigger set is UNVERIFIED (check the dashboard). Migration 0008 is additive and harmless to leave. A rollback to 0.5.5 re-sends pending events to endpoints that already acked under 0.5.7 (the old drain has no per-endpoint record): duplicate notices, not double credit, because the console is idempotent.
 
-### The rule (round 11)
-1. The payment-claim sentence (`MSG.claim`) and the help sentence (`MSG.noCredit`, for the no-credit codes) are shown ONLY where a capture call was issued in that request (the game start after its start call was sent, and the ownership-checked start), or where a payment window has finished and the payer's status is asked (`/pay/confirm`, `/pay/check`, `/pay/link/confirm`, and the window's "paid" check on the client). A quote never shows them (audit A10/B10 MAJOR 1).
-2. A failed payment window (the window's "failed" event) shows the window words above and starts the status check. It is not a claim that a payment was made or not made (audit A10 MAJOR 2).
-3. Every other answer uses an accurate refusal word from the table, or `MSG.notNow` for a failed call that issued no capture. No answer says that nothing was taken, that a payment failed, or tells the payer to pay, try again, use another e-mail or ask for a new link.
-4. Pure input and gate answers keep their own words: a bad request, currency, e-mail, not signed in, the page check, payments not open yet, a malformed payee link, and the rate limit (`slow`).
+### The rule (round 12)
+1. The payment-claim sentence (`MSG.claim`) and the help sentence (`MSG.noCredit`, for the no-credit codes) are shown only where a capture call was issued in that request (the game start after its start call was sent, and the window routes), or where a payment window has finished and the payer's status is asked (`/pay/confirm`, `/pay/check`, `/pay/link/confirm`). A quote never shows them.
+2. A quote whose status is review, or whose paid game cannot be told yet, shows `MSG.statusUnknown`: "The game's status cannot be shown just now. Please contact support and say which game." It is true for every review state. Moneypenny sets review after credits arrive and a capture is refused (so the payer's money may be on the account), and also for non-payment reasons (`account_frozen`, `no_item`); the words say neither. Residual R9.
+3. A failed payment window (the window's "failed" event) shows "The payment window reported a problem. This page is checking the payment status." and starts the status check. It claims neither a payment nor no payment, and gives no instruction to pay or not to pay.
+4. Every other answer uses an accurate refusal word from the table, or `MSG.notNow` for a failed call that issued no capture. No answer says that nothing was taken, that a payment failed, or tells the payer to pay, try again, use another e-mail or ask for a new link.
+5. Pure input and gate answers keep their own words: a bad request, currency, e-mail, not signed in, the page check, payments not open yet, a malformed payee link, and the rate limit (`slow`, now "Please wait a little, then look again.").
 
 ### Table: route x kind x words
-Tests: `tests/payfix1-refusal-table.test.ts` runs every route against every code in `tests/fixtures/moneypenny-codes.json` (118 codes and reasons, from all 37 Moneypenny `src/**/*.js` files at commit 27eeccd, plus two ternary codes) and checks the words by route kind. The kinds are explicit per route.
+Tests: `tests/payfix1-refusal-table.test.ts` runs every route against every code in `tests/fixtures/moneypenny-codes.json` (118 codes and reasons: every code in all 37 Moneypenny `src/**/*.js` files at commit 27eeccd, plus two ternary codes) and checks the words by route kind. The kinds are explicit per route.
 
 | Route | Kind | Moneypenny answer | Words |
 |---|---|---|---|
-| GET /pay/quote | read | refusal code: `no_item` 404 "This game size is not on the price list yet."; `no_pack_covers` 404 "No credit pack covers this game yet. Please ask for help."; `price_changed` 409 "The price of this game has just changed. Please check the new amount."; `already_paid` 409 "This game is already paid. Thank you."; `account_frozen`, `game_ref_used` 409 "This game could not be paid just now. Please ask for help."; `link_expired`, `no_link` 404 "This payment link is not valid any more."; `too_many_new_accounts` 429 and the no-credit codes 409 "This payment cannot start just now. Please ask for help."; any other code 503 `Payment is not available just now. The game stays as it is.` | |
-| GET /pay/quote | read | answer `review` (Moneypenny uses it for payment and non-payment reasons) | 409 `review` `Payment is not available just now. The game stays as it is.` |
-| GET /pay/quote | read | paid, but the game cannot be told yet (settle returns nothing) | 409 `review` `Payment is not available just now. The game stays as it is.` |
+| GET /pay/quote | read | refusal code: `no_item` 404 "This game size is not on the price list yet."; `no_pack_covers` 404 "No credit pack covers this game yet. Please ask for help."; `price_changed` 409 "The price of this game has just changed. Please check the new amount."; `already_paid` 409 "This game is already paid. Thank you."; `account_frozen`, `game_ref_used` 409 "This game could not be paid just now. Please ask for help."; `link_expired`, `no_link` 404 "This payment link is not valid any more."; `too_many_new_accounts` 429 and the no-credit codes 409 "This payment cannot start just now. Please ask for help."; any other code 503 "Payment is not available just now. The game stays as it is." | |
+| GET /pay/quote | read | answer `review` | 409 review "The game's status cannot be shown just now. Please contact support and say which game." |
+| GET /pay/quote | read | paid, but the game cannot be told yet (settle returns nothing) | 409 review "The game's status cannot be shown just now. Please contact support and say which game." |
 | GET /pay/quote | read | no pack covers the shortfall (no purchase option) | 404 "No credit pack covers this game yet. Please ask for help." |
-| POST /pay/link (create) | read | the same refusal mapping as quote | 503 `Payment is not available just now. The game stays as it is.` on failure |
-| GET /pay/link/info, POST /pay/link/start (payee) | read | the same refusal mapping; not-open links: `price_changed` 409, others 404 "This payment link is not valid any more." | 503 `Payment is not available just now. The game stays as it is.` on failure |
-| POST /pay/pay, POST /pay/buy (game start) | start | the five proven codes (below): their own words; `too_many_new_accounts` 429 and `already_paid` 409: their own words; no-credit codes 409: `Your payment needs help. Please do not pay again. Contact support and say which game.`; start answer with reason `price_changed` 409: price words; reason `insufficient_credits`: 402 "You need a few more credits for this game."; review: 409 `Your payment could not be confirmed. Please do not pay again. If money was taken and no credits appear, contact support and say which game.`; any other start answer that is not paid: 503 `Your payment could not be confirmed. Please do not pay again. If money was taken and no credits appear, contact support and say which game.` | 503 `Your payment could not be confirmed. Please do not pay again. If money was taken and no credits appear, contact support and say which game.` (the start call was sent) |
-| ownership check (any organizer route) | read | the game refuses: 403 "This game is not in your account. Only the organizer who made the game can pay for it." or 403 "The size of this game has changed. Please open your game again to see the new price." | the check throws before any capture call: 503 `Payment is not available just now. The game stays as it is.`; after the start call was sent: 503 `Your payment could not be confirmed. Please do not pay again. If money was taken and no credits appear, contact support and say which game.` |
-| POST /pay/confirm, POST /pay/check, POST /pay/link/confirm (window) | window | `already_paid` 409 "This game is already paid. Thank you."; no-credit codes 409 `Your payment needs help. Please do not pay again. Contact support and say which game.`; any other refusal 503 `Your payment could not be confirmed. Please do not pay again. If money was taken and no credits appear, contact support and say which game.`; not paid yet: 202 `Your payment could not be confirmed. Please do not pay again. If money was taken and no credits appear, contact support and say which game.` (confirm and payee confirm; was 200); check review: 409 `Your payment could not be confirmed. Please do not pay again. If money was taken and no credits appear, contact support and say which game.` (was 200 with review:true); `/pay/check` while not paid: silent 200 (unchanged) | 503 `Your payment could not be confirmed. Please do not pay again. If money was taken and no credits appear, contact support and say which game.` |
-| payee confirm rate limit | window | 503 `Your payment could not be confirmed. Please do not pay again. If money was taken and no credits appear, contact support and say which game.` (was 429 "slow") | 503 `Your payment could not be confirmed. Please do not pay again. If money was taken and no credits appear, contact support and say which game.` |
-| payee look and start rate limit; credits look rate limit | pre-call | 429 "Please wait a little, then look again." (unchanged) | not applicable |
-| client: window "failed" event | window | the window reported a problem | `The payment window reported a problem. This page is checking the payment status.`; the page starts the status check |
+| POST /pay/link (create) | read | the same refusal mapping as quote | 503 "Payment is not available just now. The game stays as it is." on failure |
+| GET /pay/link/info, POST /pay/link/start (payee) | read | the same refusal mapping; a link that is not open: `price_changed` 409, any other status 404 "This payment link is not valid any more." | 503 "Payment is not available just now. The game stays as it is." on failure |
+| POST /pay/pay, POST /pay/buy (game start) | start | the five proven codes (below): their own words; `too_many_new_accounts` 429 and `already_paid` 409: their own words; no-credit codes 409: "Your payment needs help. Please do not pay again. Contact support and say which game."; a start answer with reason `price_changed` 409: the price words; reason `insufficient_credits`: 402 "You need a few more credits for this game."; status review: 409 "Your payment could not be confirmed. Please do not pay again. If money was taken and no credits appear, contact support and say which game."; any other start answer that is not paid: 503 "Your payment could not be confirmed. Please do not pay again. If money was taken and no credits appear, contact support and say which game." | 503 "Your payment could not be confirmed. Please do not pay again. If money was taken and no credits appear, contact support and say which game." (the start call was sent) |
+| ownership check (organizer routes) | read | the game refuses: 403 "This game is not in your account. Only the organizer who made the game can pay for it." or 403 "The size of this game has changed. Please open your game again to see the new price." | the check throws before any capture call: 503 "Payment is not available just now. The game stays as it is."; after the start call was sent: 503 "Your payment could not be confirmed. Please do not pay again. If money was taken and no credits appear, contact support and say which game." |
+| POST /pay/confirm, POST /pay/check, POST /pay/link/confirm | window | `already_paid` 409 "This game is already paid. Thank you."; no-credit codes 409 "Your payment needs help. Please do not pay again. Contact support and say which game."; any other refusal 503 "Your payment could not be confirmed. Please do not pay again. If money was taken and no credits appear, contact support and say which game."; not paid yet: 202 "Your payment could not be confirmed. Please do not pay again. If money was taken and no credits appear, contact support and say which game."; review: 409 "Your payment could not be confirmed. Please do not pay again. If money was taken and no credits appear, contact support and say which game."; `/pay/check` while not paid: silent 200 (unchanged) | 503 "Your payment could not be confirmed. Please do not pay again. If money was taken and no credits appear, contact support and say which game." |
+| payee confirm rate limit | window | 503 "Your payment could not be confirmed. Please do not pay again. If money was taken and no credits appear, contact support and say which game." | 503 "Your payment could not be confirmed. Please do not pay again. If money was taken and no credits appear, contact support and say which game." |
+| payee look and start rate limit; credits look rate limit | pre-call | 429 "Please wait a little, then look again." | not applicable |
+| client: window "failed" event | window | the window reported a problem | "The payment window reported a problem. This page is checking the payment status." and the status check |
 
-The five proven own words and their proof in MoneyPenny `src/gamepay.js` (line numbers checked by reading the source; not run against a live system): `no_item` 404 at line 38 (catalogue check before any write; `gameStart` reaches it); `no_pack_covers` 404 at line 157 (after `trySettle` answered `insufficient_credits`, line 232); `price_changed` 409 at line 214 (`gameStart`, before any write) and the 200 start answer with reason `price_changed` from `trySettle` line 102 (before this call reserves credits); `account_frozen` at line 217 (`gameStart`, before any write); `game_ref_used` 409 at line 223 (`gameStart`, before any write). `account_frozen` and `game_ref_used` say only "This game could not be paid just now. Please ask for help.", with no statement about the payer's money.
+The five proven own words, and their proof in MoneyPenny `src/gamepay.js` (line numbers checked by reading the source; not run against a live system): `no_item` 404 at line 38 (catalogue check before any write; `gameStart` reaches it); `no_pack_covers` (422 in MoneyPenny, mapped to 404 here) at line 157, after `trySettle` answered `insufficient_credits` (line 232); `price_changed` 409 at line 214 (`gameStart`, before any write) and the 200 start answer with reason `price_changed` from `trySettle` line 102 (before this call reserves credits); `account_frozen` at line 217 (`gameStart`, before any write); `game_ref_used` 409 at line 223. Correction (round 12, audit A11 MAJOR-3): `game_ref_used` is NOT before any write. `gameStart` calls `ensureAccount` at line 221 first, which can create an account row for an unknown e-mail before line 223 refuses; no money moves. The words say only "This game could not be paid just now. Please ask for help.", with no statement about the payer's money.
 
-### Status codes against the live 0.4.17 (commit d8abc5f16c58, read with `git cat-file -p`)
-The live pay-core is the full 369-line file (an earlier note called it a stub; that was a truncated read and is wrong). Statuses that changed on this head compared with the live file:
-- `GET /pay/quote` review: live 200 (shortfall view) or 404; now 409 `review`.
-- `GET /pay/quote` settle failure on a paid game: live 409 `review`; now 409 `review` with the no-claim words (same status, different words).
-- `GET /pay/quote` no pack covers: live 404 `no_item`; now 404 `no_pack_covers` (same status, different words).
-- `POST /pay/confirm` and `POST /pay/link/confirm`, not paid yet: live 200 `pending: true`; now 202 `pending: true` with the claim words.
-- `POST /pay/check`, review: live 200 `review: true`; now 409 `review` with the claim words.
-- `POST /pay/link/confirm` rate limit: live 429 `slow`; now 503 `busy` with the claim words.
-- `GET /pay/link/info` and `POST /pay/link/start` (payee) on a link that is not open: live 409 `price_changed` for every status; now 404 `bad_link` for expired, cancelled or unknown links and 409 `price_changed` only for a changed price.
-- `POST /pay/pay` and `POST /pay/buy`: live 402 `short` for a start that is not paid, and for `/pay/pay` on any such answer; now 402 `short` only when Moneypenny gives reason `insufficient_credits`; any other unpaid start answer is 503 `busy` with the claim words.
-- `too_many_new_accounts`: live 503 `busy`; now 429 `blocked`.
-- `already_paid` on a start: live 409 `paid` (same); no change.
-- The no-credit codes: `payer_mismatch` live 409 `payer`; now 409 `help` (window and start) or 409 `blocked` (read). `order_mismatch` and the other no-credit codes: live 503 `busy`; now 409.
-- `account_frozen`, `game_ref_used`: live 409 `review`; now 409 `refused` (same status, different error code and words).
-- Start `frame missing` and window or read failures: live 503 `busy`; now 503 (same status; claim or no-claim words as the table says).
-Unchanged: 400 invalid, currency and e-mail; 401 sign-in; 403 csrf and ownership; 404 malformed link; 503 gate (`not_open`); settle 409 review and 202 pending; `/pay/event`; `/pay/credits`.
-Not diffed in detail: the start route's review and price answers (compared by reading only).
+### Status and error changes against the live 0.4.17 (complete, mechanical)
+Method: one harness (real routes, real D1, the real Moneypenny client over four failing networks, forced answers) was run against the live tree (`d8abc5f16c58`, the full 369-line pay-core) and against this head. It covers 1414 scenarios: every route x every code in the fixture (1298), every route x network failure (44), every route x a thrown stand-in and x game unreachable (22), ownership variants on the organizer routes (12), 34 named Moneypenny answers, and 4 rate-limit sequences. Results: 30 scenarios identical; 164 change the status or the error code (131 change the status, 33 change only the error code); 1220 change the words only (the word changes are described below, not listed one by one). Every scenario whose status or error code changed is in the two tables below.
+
+Status or error code changed, grouped (`live` = d8abc5f, `head` = this head; the code list is the Moneypenny error or reason code that was sent):
+
+| Route | Live 0.4.17 | This head | Count | Codes |
+|---|---|---|---|---|
+| POST /pay/buy | 409 review | 409 refused | 2 | account_frozen, game_ref_used |
+| POST /pay/buy | 503 busy | 409 help | 7 | amount_exceeds_payment, duplicate_ref, order_already_paid, order_mismatch, payment_conflict, payment_mismatch, payment_reversed |
+| POST /pay/buy | 404 bad_link | 503 busy | 2 | link_expired, no_link |
+| POST /pay/buy | 404 no_item | 404 no_pack | 1 | no_pack_covers |
+| POST /pay/buy | 409 payer | 409 help | 1 | payer_mismatch |
+| POST /pay/buy | 503 busy | 429 blocked | 1 | too_many_new_accounts |
+| POST /pay/check | 409 review | 503 busy | 2 | account_frozen, game_ref_used |
+| POST /pay/check | 503 busy | 409 help | 7 | amount_exceeds_payment, duplicate_ref, order_already_paid, order_mismatch, payment_conflict, payment_mismatch, payment_reversed |
+| POST /pay/check | 404 bad_link | 503 busy | 2 | link_expired, no_link |
+| POST /pay/check | 404 no_item | 503 busy | 2 | no_item, no_pack_covers |
+| POST /pay/check | 409 payer | 409 help | 1 | payer_mismatch |
+| POST /pay/check | 409 price_changed | 503 busy | 1 | price_changed |
+| POST /pay/confirm | 409 review | 503 busy | 2 | account_frozen, game_ref_used |
+| POST /pay/confirm | 503 busy | 409 help | 7 | amount_exceeds_payment, duplicate_ref, order_already_paid, order_mismatch, payment_conflict, payment_mismatch, payment_reversed |
+| POST /pay/confirm | 404 bad_link | 503 busy | 2 | link_expired, no_link |
+| POST /pay/confirm | 404 no_item | 503 busy | 2 | no_item, no_pack_covers |
+| POST /pay/confirm | 409 payer | 409 help | 1 | payer_mismatch |
+| POST /pay/confirm | 409 price_changed | 503 busy | 1 | price_changed |
+| GET /pay/link/info | 409 review | 409 refused | 2 | account_frozen, game_ref_used |
+| GET /pay/link/info | 503 busy | 409 blocked | 7 | amount_exceeds_payment, duplicate_ref, order_already_paid, order_mismatch, payment_conflict, payment_mismatch, payment_reversed |
+| GET /pay/link/info | 404 no_item | 404 no_pack | 1 | no_pack_covers |
+| GET /pay/link/info | 409 payer | 409 blocked | 1 | payer_mismatch |
+| GET /pay/link/info | 503 busy | 429 blocked | 1 | too_many_new_accounts |
+| POST /pay/link/confirm (confirm) | 409 review | 503 busy | 2 | account_frozen, game_ref_used |
+| POST /pay/link/confirm (confirm) | 503 busy | 409 help | 7 | amount_exceeds_payment, duplicate_ref, order_already_paid, order_mismatch, payment_conflict, payment_mismatch, payment_reversed |
+| POST /pay/link/confirm (confirm) | 404 bad_link | 503 busy | 2 | link_expired, no_link |
+| POST /pay/link/confirm (confirm) | 404 no_item | 503 busy | 2 | no_item, no_pack_covers |
+| POST /pay/link/confirm (confirm) | 409 payer | 409 help | 1 | payer_mismatch |
+| POST /pay/link/confirm (confirm) | 409 price_changed | 503 busy | 1 | price_changed |
+| POST /pay/link/confirm (look-up) | 409 review | 503 busy | 2 | account_frozen, game_ref_used |
+| POST /pay/link/confirm (look-up) | 503 busy | 409 help | 7 | amount_exceeds_payment, duplicate_ref, order_already_paid, order_mismatch, payment_conflict, payment_mismatch, payment_reversed |
+| POST /pay/link/confirm (look-up) | 404 bad_link | 503 busy | 2 | link_expired, no_link |
+| POST /pay/link/confirm (look-up) | 404 no_item | 503 busy | 2 | no_item, no_pack_covers |
+| POST /pay/link/confirm (look-up) | 409 payer | 409 help | 1 | payer_mismatch |
+| POST /pay/link/confirm (look-up) | 409 price_changed | 503 busy | 1 | price_changed |
+| POST /pay/link | 409 review | 409 refused | 2 | account_frozen, game_ref_used |
+| POST /pay/link | 503 busy | 409 blocked | 7 | amount_exceeds_payment, duplicate_ref, order_already_paid, order_mismatch, payment_conflict, payment_mismatch, payment_reversed |
+| POST /pay/link | 404 no_item | 404 no_pack | 1 | no_pack_covers |
+| POST /pay/link | 409 payer | 409 blocked | 1 | payer_mismatch |
+| POST /pay/link | 503 busy | 429 blocked | 1 | too_many_new_accounts |
+| POST /pay/link/start (look-up) | 409 review | 409 refused | 2 | account_frozen, game_ref_used |
+| POST /pay/link/start (look-up) | 503 busy | 409 blocked | 7 | amount_exceeds_payment, duplicate_ref, order_already_paid, order_mismatch, payment_conflict, payment_mismatch, payment_reversed |
+| POST /pay/link/start (look-up) | 404 no_item | 404 no_pack | 1 | no_pack_covers |
+| POST /pay/link/start (look-up) | 409 payer | 409 blocked | 1 | payer_mismatch |
+| POST /pay/link/start (look-up) | 503 busy | 429 blocked | 1 | too_many_new_accounts |
+| POST /pay/link/start (order) | 409 review | 409 refused | 2 | account_frozen, game_ref_used |
+| POST /pay/link/start (order) | 503 busy | 409 blocked | 7 | amount_exceeds_payment, duplicate_ref, order_already_paid, order_mismatch, payment_conflict, payment_mismatch, payment_reversed |
+| POST /pay/link/start (order) | 404 no_item | 404 no_pack | 1 | no_pack_covers |
+| POST /pay/link/start (order) | 409 payer | 409 blocked | 1 | payer_mismatch |
+| POST /pay/link/start (order) | 503 busy | 429 blocked | 1 | too_many_new_accounts |
+| POST /pay/pay | 409 review | 409 refused | 2 | account_frozen, game_ref_used |
+| POST /pay/pay | 503 busy | 409 help | 7 | amount_exceeds_payment, duplicate_ref, order_already_paid, order_mismatch, payment_conflict, payment_mismatch, payment_reversed |
+| POST /pay/pay | 404 bad_link | 503 busy | 2 | link_expired, no_link |
+| POST /pay/pay | 404 no_item | 404 no_pack | 1 | no_pack_covers |
+| POST /pay/pay | 409 payer | 409 help | 1 | payer_mismatch |
+| POST /pay/pay | 503 busy | 429 blocked | 1 | too_many_new_accounts |
+| GET /pay/quote | 409 review | 409 refused | 2 | account_frozen, game_ref_used |
+| GET /pay/quote | 503 busy | 409 blocked | 7 | amount_exceeds_payment, duplicate_ref, order_already_paid, order_mismatch, payment_conflict, payment_mismatch, payment_reversed |
+| GET /pay/quote | 404 no_item | 404 no_pack | 1 | no_pack_covers |
+| GET /pay/quote | 409 payer | 409 blocked | 1 | payer_mismatch |
+| GET /pay/quote | 503 busy | 429 blocked | 1 | too_many_new_accounts |
+
+Named answers and rate limits (one scenario each):
+
+| Scenario | Live 0.4.17 | This head |
+|---|---|---|
+| POST /pay/link/confirm, 13th call in a row (per-token limit) | 429 slow | 503 busy |
+| POST /pay/buy: start answer, reason price_changed | 503 busy | 409 price_changed |
+| POST /pay/buy: start answer, status review | 503 busy | 409 review |
+| POST /pay/check: status review | 200 | 409 review |
+| POST /pay/confirm: window finished, not paid yet | 200 | 202 |
+| GET /pay/link/info: link cancelled | 409 price_changed | 404 bad_link |
+| GET /pay/link/info: link expired | 409 price_changed | 404 bad_link |
+| POST /pay/link/confirm: not paid yet | 200 | 202 |
+| POST /pay/link/confirm: link expired | 409 price_changed | 503 busy |
+| POST /pay/link/start: link expired | 409 price_changed | 404 bad_link |
+| POST /pay/pay: unpaid start answer, no reason | 402 short | 503 busy |
+| POST /pay/pay: start answer, reason price_changed | 402 short | 409 price_changed |
+| POST /pay/pay: start answer, status review | 402 short | 409 review |
+| GET /pay/quote: no pack covers the shortfall | 404 no_item | 404 no_pack |
+| GET /pay/quote: Moneypenny says paid, settle fails | 202 | 409 review |
+| GET /pay/quote: status review | 404 no_item | 409 review |
+
+Every scenario of the harness not listed above has the same status and error code as the live file. The harness does not run `/pay/event` or `/pay/credits`: no claim is made about their statuses (R4).
+
+### Words changed against the live 0.4.17 (not claimed unchanged)
+- Rate limit (payee look and start, credits look): "Please wait a little and try again." (live) is now "Please wait a little, then look again." The phrase "try again" is removed because it invites a retry of the payment step.
+- Refusal of a request that did not come from a Corporate Games page (csrf, 403): "Please open the game from the console and try again." is now "Please open the game from the console again."
+- Console Pay fallback `PAY_FAILED`: "The system could not open the payment just now. Nothing was taken from you. Please try again in a minute." is now "The system could not open the payment just now. Please ask for help."
+- Organizer link-creation fallback (`public/screens/ui.js`): "The system could not make the link just now. Please try again." is now "The system could not make the link just now. Please ask for help."
+- Link copied (`public/screens/ui.js`): "It works for 7 days." is removed (MoneyPenny's default lifetime is 72 hours; the live value is not read here).
+- All refusal words in the table above, the claim sentence, the help sentence, the status and window sentences, and the words of the game pack and payee page are the new texts.
+- The payee page HTML and its help text are the same as the live file. (They differ from the base 9bbe244, which is older than the live file; this PR does not change them against live.)
+
+### Limits that are not new (pre-existing in the live 0.4.17 file)
+- P1. `GET /pay/link/info` returns `covered` and `paid: true` when Moneypenny says the link is paid, without using the result of the game's notice (`settle`). If the notice failed, the payee sees "Paid" while the game has not been told. Same in the live file.
+- P2. A window confirm (`/pay/confirm`, `/pay/link/confirm`) refused by the ownership check gets 403 with the accurate ownership words and no claim. A payer who paid in the window may be told to reopen the game. Same in the live file.
+- P3. `/pay/buy` opens a second payment window when a start answers `insufficient_credits` (`gamepay.js` 232-233). See R1.
+
+### New in this release (stated)
+- Every client payment call (game pack `payCall`, payee page `call`) has a 30-second timeout. The live 0.4.17 files have none.
 
 ### Known residuals (exact)
-- R1. A start that Moneypenny answers with reason `insufficient_credits` gives 402 with "You need a few more credits for this game." A concurrent start on the same order, sent while the first start is still capturing, can get the same answer after that capture; the words are then not accurate for that payer. No double charge was tested (UNVERIFIED).
-- R2. The payment window's "failed" event shows the window words above and starts the status check. What the event means (whether a payment was taken) is UNVERIFIED.
+- R1. A start that Moneypenny answers with reason `insufficient_credits` gives 402 "You need a few more credits for this game." A concurrent start on the same order, sent while the first start is still capturing, can get the same answer after that capture, so the words are not accurate for that payer. The same applies to `/pay/buy`, where `openOrder` can open a second payment window after an insufficient start (`gamepay.js` 232-233). No double charge was tested (UNVERIFIED).
+- R2. The payment window's "failed" event shows the window words and starts the status check. What the event means (whether a payment was taken) is UNVERIFIED.
 - R3. CC-m4 (game pack quote network failure): the game pack's quote call shows "Payment is not available just now. The game stays as it is." when the network fails. A quote issues no capture, so the words make no money claim, but they do not tell the payer that an earlier payment for the same game may exist. Residual.
 - R4. `/pay/event` and `/pay/credits` use the same failure paths, but no test drives them through the table (they are not rows).
 - R5. `/pay/check` stays silent while a game is not paid (unchanged from 0.4.17).
 - R6. Copies of the pay step in other game repositories still carry the old text. Not changed here.
-- R7. Pre-existing, not changed here: the game pack's link text says the game "is marked paid by itself" (true only when the settle succeeds; otherwise the game is in review), and the Billing screen says a credit is "valid for 365 days".
-- R8. A quote for a paid game whose settle fails answers 409 `review` with "Payment is not available just now. The game stays as it is." until the next check or notice tells the game; the organizer's screen does not show "paid" in that case.
+- R7. Pre-existing, not changed here: the game pack's link text says the game "is marked paid by itself" (true only when the settle succeeds), and the Billing screen says a credit is "valid for 365 days".
+- R8. A quote for a paid game whose settle fails answers 409 review with "The game's status cannot be shown just now. Please contact support and say which game." until the next check or notice tells the game. The organizer's screen does not show "paid" in that case.
+- R9. A quote answers 409 review with "The game's status cannot be shown just now. Please contact support and say which game." when Moneypenny says review. Review can follow credits that arrived and a refused capture (the money is on the account) or a non-payment reason. The words do not say which, and make no money claim; a payer who has paid is told only to contact support and say which game. This is the limit the quote rule imposes.
 
 ### UNVERIFIED (not checked in this repository)
 - The live MoneyPenny triggers, the FX minute, live keys, endpoints, `RECONCILE_KEY`, `ITS_SITE_KEY` and the backlog (owner checklist steps 1 to 3).
@@ -83,14 +176,18 @@ Not diffed in detail: the start route's review and price answers (compared by re
 - Vendored game-pack copies in other repositories (R6).
 - The Cloudflare runtime of the console.
 - bun: CI pins bun 1.4.4 (`.github/workflows/test.yml`); every test here ran on bun 1.3.14.
-- The live paylink lifetime (MoneyPenny default 72 hours; the live value is not read here).
-- Concurrent starts (R1): whether two starts can ever capture twice.
+- The live paylink lifetime (MoneyPenny default 72 hours).
+- Concurrent starts (R1).
+
+### MoneyPenny sources
+- The owner checklist cites MoneyPenny merged 0.5.7 as commit `27eeccd` (PR 20). The code snapshot `tests/fixtures/moneypenny-codes.json` was read from `27eeccd` with `git show` (all 37 `src/**/*.js` files).
+- The local MoneyPenny clone used by the code-list test is at `9bfd0ef` (package 0.5.7 on its own line; `27eeccd` is not an ancestor of it, and `9bfd0ef` is not an ancestor of `27eeccd`). Both give the same 116 codes; the snapshot adds `payment_already_used` and `try_again` (ternaries).
+- The PR base is `claude/master-console-complete-882589` at `9bbe244`. The live commit `d8abc5f16c58` (0.4.17) is not in that base; it is in this PR head.
 
 ### Tests
-- Full suite: 1698 pass, 0 fail, 107 files (bun 1.3.14, `bun test --isolate tests`, 184 s). Type check: `tsc --noEmit -p tsconfig.json` passes (pay-core and the payee page are in its scope).
-- `tests/payfix1-refusal-table.test.ts` (13 tests) and `tests/payfix1-words-scan.test.ts` (6 tests) are the new or rewritten files. On the previous head b3039212 the same two files give 4 fail and 15 pass: the four are the quote review test, the quote no-pack test, the quote settle-failure test and the client claim-use test, which are this round's changes.
-- The code-list test compares every src/**/*.js file of the Moneypenny checkout beside this repo when it exists. In CI (no checkout) the vendored snapshot `tests/fixtures/moneypenny-codes.json` is the control; its `refresh` note says how to regenerate it. The ternary codes `try_again` and `payment_already_used` are kept in the snapshot and checked in their source files.
-- Mutation checks on this head (each restored byte-for-byte): A, the claim sentence on the 402 answer: 2 tests fail (one refusal-table test, one words-scan test). B, "Nothing has been taken from you" on the read fallback: 5 tests fail. C, `too_many_new_accounts` dropped from the snapshot: 1 test fails.
+- Full suite: 1701 pass, 0 fail, 108 files (bun 1.3.14, `bun test --isolate tests`). Type check: `tsc --noEmit -p tsconfig.json` passes.
+- New or rewritten: `tests/payfix1-refusal-table.test.ts` (13 tests), `tests/payfix1-words-scan.test.ts` (6 tests), `tests/payfix12-release.test.ts` (3 tests). On the previous head 1d975265 the same 22 tests give 4 fail and 18 pass; the four are the quote review and settle-failure tests and the two release-visibility tests.
+- Mutation checks on this head (each file restored byte-for-byte): A, the claim sentence on the 402 answer: 2 tests fail. B, "Nothing has been taken from you" on the read fallback: 5 tests fail. C, `too_many_new_accounts` dropped from the snapshot: 1 test fails.
 
 ## 0.4.17 - 12 Dec 2026 (LIVE; commit d8abc5f16c58, merged into 0.4.18 by PR 35 in round 5)
 

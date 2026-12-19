@@ -115,7 +115,8 @@ ${games}
 /** the "What's new" page: the newest releases in plain words. Only the owner-approved plain sentence of each release (`userNote`) is shown; the technical note, ids and audit details never are. */
 export function changesHtml(cfg, env, releases, istText) {
   const origin = cfg.consoleOrigin[env];
-  const rows = releases.filter((r) => r && r.version).slice(0, 10);
+  // only a release that has been stamped at deploy (releasedAt set by tools/deploy/stamp-release.mjs) is public; an unreleased entry (releasedAt null) never shows
+  const rows = releases.filter((r) => r && r.version && r.releasedAt).slice(0, 10);
   const li = (r) => `<li class="change"><h2>Version ${esc(r.version)}</h2><p class="when">${esc(r.releasedAt ? istText(r.releasedAt) : "")}</p><p>${esc(r.userNote || "Small improvements and fixes.")}</p></li>`;
   return `<!doctype html>
 <html lang="en">

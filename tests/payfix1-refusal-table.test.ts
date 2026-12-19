@@ -11,7 +11,7 @@
 //  R3 the 402 "short of credits" answer, ownership 403s, link expired / not valid, too_many_new_accounts and the other refusals carry their accurate words;
 //  R4 every route x every code of tests/fixtures/moneypenny-codes.json is checked (the fixture is the snapshot of Moneypenny's source; see its "refresh" note);
 //  R5 a Moneypenny code that the source has and the fixture lacks fails the code-list test; the live compare runs where the sibling checkout exists.
-// Run: bun test tests/payfix1-refusal-table.test.ts. It FAILS on the 0.4.18 head 66871462 (the base proof is in the PR body).
+// Run: bun test tests/payfix1-refusal-table.test.ts. It FAILS on the previous head b3039212 (round 10); the PR base is 9bbe244.
 import { test, expect } from "bun:test";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { makeCtx } from "../packages/bridge/test-kit/kit.mjs";
@@ -222,7 +222,7 @@ test("review and pending answers: a quote never shows the claim (review: no-clai
   const bad: string[] = [];
   const review = { status: 200, body: { ok: true, paid: false, status: "review" } };
   // a quote issues no capture: review (which Moneypenny also uses for non-payment reasons) gets the accurate no-claim words
-  { const w = await world(); w.forced.set("GET /v1/game_pay/quote", review); const r = await w.call("GET", "/pay/quote?game=bingo&eid=WAIT001&item=250"); if (r.status !== 409 || r.j.message !== NOTNOW) bad.push(`quote review: ${r.status} "${r.j.message}"`); }
+  { const w = await world(); w.forced.set("GET /v1/game_pay/quote", review); const r = await w.call("GET", "/pay/quote?game=bingo&eid=WAIT001&item=250"); if (r.status !== 409 || r.j.message !== MSG.statusUnknown) bad.push(`quote review: ${r.status} "${r.j.message}"`); }
   // start: the start call was sent, so review carries the claim
   { const w = await world(); w.forced.set("POST /v1/game_pay/start", review); const r = await w.call("POST", "/pay/pay", ASK); if (r.status !== 409 || r.j.message !== CLAIM) bad.push(`pay review: ${r.status}`); }
   { const w = await world(); w.forced.set("POST /v1/game_pay/confirm", { status: 200, body: { ok: true, paid: false } }); const r = await w.call("POST", "/pay/confirm", { ...ASK, orderId: "o1", resp: RESP }); if (r.status !== 202 || r.j.message !== CLAIM) bad.push(`confirm pending: ${r.status}`); }
@@ -240,7 +240,7 @@ test("a quote whose settle fails is not 'paid' on screen: 409 review with the no
   const w = await world(undefined, "down");
   w.forced.set("GET /v1/game_pay/quote", { status: 200, body: { ok: true, paid: true, status: "paid", item: "250" } });
   const r = await w.call("GET", "/pay/quote?game=bingo&eid=WAIT001&item=250");
-  expect([r.status, r.j.error, r.j.message]).toEqual([409, "review", NOTNOW]);
+  expect([r.status, r.j.error, r.j.message]).toEqual([409, "review", MSG.statusUnknown]);
 });
 
 test("settle answers (Moneypenny says paid; the game refuses the notice, or cannot be reached) carry the payment-claim words", async () => {
