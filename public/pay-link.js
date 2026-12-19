@@ -5,10 +5,11 @@ const $ = (id) => document.getElementById(id);
 const BUSY = "Payment is not available just now, so it has not started and nothing has been taken from you. Please wait a few minutes, then press the button again. The game stays as it is.";
 // PAY-FIX-1 (round 3, B2 CON-M1): after a payment was taken, a failed confirm must not say "nothing has been taken". Same words as the server (pay-core.ts MSG.unclear).
 const UNCLEAR = "Your payment could not be confirmed. Please do not pay again. If money was taken, your credits will be added automatically. If they are not there after a while, contact support with your order number.";
+// round 6 (PAY1-B5 CC-M2): the call has the same 30-second limit as the game pack payCall (zc-flow.js), so a hung request ends with failText.
 // failText: the words shown when the request does not reach the server. Confirm calls pass UNCLEAR (a payment may have been taken).
 const call = async (method, path, body, failText = BUSY) => {
   // round 5 (PAY1-B4 C-M1): a reply that is not JSON (an edge error page) says nothing about the outcome, so it gets failText, like a network error.
-  try { const r = await fetch(path, { method, headers: { "content-type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) }); const j = await r.json().catch(() => null); return { status: r.status, j: j && typeof j === "object" ? j : { message: failText } }; }
+  try { const r = await fetch(path, { method, headers: { "content-type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body), signal: typeof AbortSignal !== "undefined" && AbortSignal.timeout ? AbortSignal.timeout(30000) : undefined }); const j = await r.json().catch(() => null); return { status: r.status, j: j && typeof j === "object" ? j : { message: failText } }; }
   catch { return { status: 503, j: { message: failText } }; }
 };
 const money = (d) => d.currency === "USD" ? "US$ " + (d.amountMinor / 100).toFixed(2) : (() => { const r = d.amountMinor / 100; return "₹" + r.toLocaleString("en-IN", { minimumFractionDigits: r % 1 ? 2 : 0, maximumFractionDigits: 2 }); })();
@@ -38,7 +39,8 @@ const openFrame = (frame) => {
       closeFrame(); $("msg").textContent = "Checking your payment. This page updates by itself.";
       const r = await call("POST", "/pay/link/confirm", { t, orderId: frame.orderId, resp: ev.data.resp }, UNCLEAR);
       if (r.j && r.j.paid) return paidNow();
-      $("msg").textContent = (r.j && r.j.message) || PENDING; watch();
+      // round 6 (CC-M2): a failed confirm with no message gets the unclear words; only a successful answer that is not paid yet says "on its way".
+      $("msg").textContent = (r.j && r.j.message) || (r.status >= 200 && r.status < 300 && r.j && r.j.ok ? PENDING : UNCLEAR); watch();
     } else if (m === "failed") { closeFrame(); $("msg").textContent = UNCLEAR; } // round 5 (C-M2): the window's "failed" cannot prove nothing was taken
     else if (m === "dismissed") closeFrame();
   };

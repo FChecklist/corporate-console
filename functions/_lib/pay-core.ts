@@ -202,7 +202,11 @@ async function settle(env: Env, doFetch: typeof fetch, now: number, db: D1, game
 // only), /pay/link (creates a link), /pay/credits (returns credits for a cancelled paid game; no money is taken).
 const CAPTURING_PATHS = new Set(["/pay/pay", "/pay/buy", "/pay/confirm", "/pay/check", "/pay/link/confirm"]);
 
-function softError(code: string, afterPayment = false): Response {
+export function softError(code: string, afterPayment: boolean | "window" = false): Response {
+  // PAY-FIX-1 (round 6, B5 CC-M1): once a payment window has finished, money may already be taken, so EVERY refusal
+  // (payer_mismatch, price_changed, already_paid, order_mismatch, and the rest) gets the unclear words: they do not invite
+  // a second payment and say how to get help. Only refusals before any capture keep their own messages below.
+  if (afterPayment === "window") return unclear();
   switch (code) {
     case "no_item": case "no_pack_covers": return fail(404, "no_item", MSG.noItem);
     case "price_changed": return fail(409, "price_changed", MSG.price);
@@ -276,7 +280,7 @@ export async function handlePay(req: Request, env: Env, now: number, deps: PayDe
       const resp = respOf(body), oid = typeof body?.orderId === "string" ? body.orderId : "";
       if (!resp || !oid) return reply(fail(400, "invalid", MSG.bad));
       const cf = await mnp.post("/v1/game_pay/confirm", { order_ref: String(L.order_ref), order_id: oid, ...resp });
-      if (cf.status !== 200 || !cf.body?.ok) return reply(softError(codeOf(cf), true)); // the payment window has finished: money may be taken
+      if (cf.status !== 200 || !cf.body?.ok) return reply(softError(codeOf(cf), "window")); // the payment window has finished: money may be taken
       if (!cf.body.paid) return reply(json(200, { ok: true, paid: false, pending: true, message: MSG.pending }));
       const left = await settle(env, doFetch, now, db, String(L.product), String(L.order_ref), cf.body.item ?? L.item);
       return reply(left ?? json(200, { ok: true, paid: true }));
@@ -329,7 +333,7 @@ export async function handlePay(req: Request, env: Env, now: number, deps: PayDe
       { const no = await mine(a); if (no) return reply(no); }
       await noteGame(env, db, now, { ...me, ...a });
       const cf = await mnp.post("/v1/game_pay/confirm", { order_ref: a.eid, order_id: oid, ...resp });
-      if (cf.status !== 200 || !cf.body?.ok) return reply(softError(codeOf(cf), true)); // the payment window has finished: money may be taken
+      if (cf.status !== 200 || !cf.body?.ok) return reply(softError(codeOf(cf), "window")); // the payment window has finished: money may be taken
       if (!cf.body.paid) return reply(json(200, { ok: true, paid: false, pending: true, message: MSG.pending }));
       const left = await settle(env, doFetch, now, db, a.game, a.eid, cf.body.item);
       return reply(left ?? json(200, { ok: true, paid: true }));
@@ -358,7 +362,7 @@ export async function handlePay(req: Request, env: Env, now: number, deps: PayDe
       if (!a || !origins(env)[a.game]) return reply(fail(400, "invalid", MSG.bad));
       { const no = await mine(a); if (no) return reply(no); }
       const s = await mnp.get(`/v1/game_pay/status?order_ref=${encodeURIComponent(a.eid)}`);
-      if (s.status !== 200 || !s.body?.ok) return reply(softError(codeOf(s), true)); // a game may already be paid: "check" is after payment
+      if (s.status !== 200 || !s.body?.ok) return reply(softError(codeOf(s), "window")); // a game may already be paid: "check" is after payment
       if (s.body.paid === true || s.body.status === "paid") { await noteGame(env, db, now, { ...me, ...a }, false); const left = await settle(env, doFetch, now, db, a.game, a.eid, s.body.item); return reply(left ?? json(200, { ok: true, paid: true })); } // a game Moneypenny calls paid is told even when the console's own note is gone (older than 90 days, another database): the signed-in organizer is the owner the game just confirmed
       return reply(json(200, { ok: true, paid: false, review: s.body.status === "review" }));
     }
