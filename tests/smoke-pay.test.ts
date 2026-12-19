@@ -209,7 +209,7 @@ const SCENARIOS: Scenario[] = [
   ["payee-link-replaced", "a new payment link stops the old one: the first payee is told it is no longer valid, in soft words", async (w) => {
     const l1 = await w.call("POST", "/pay/link", w.ask()), l2 = await w.call("POST", "/pay/link", w.ask());
     const t1 = l1.json.url.split("/pay/")[1], t2 = l2.json.url.split("/pay/")[1]; expect(t1).not.toBe(t2);
-    const old = await w.call("GET", "/pay/link/info?t=" + t1, undefined, { sid: null }); expect(old.status).toBe(404); expect(old.json.message).toMatch(/not valid any more/);
+    const old = await w.call("GET", "/pay/link/info?t=" + t1, undefined, { sid: null }); expect(old.status).toBe(503); expect(old.json.message).toMatch(/could not be confirmed/); expect(old.json.message).not.toMatch(/ask the organizer/);
     expect((await w.call("GET", "/pay/link/info?t=" + t2, undefined, { sid: null })).status).toBe(200);
   }],
   ["payee-bad-input", "a payee with a wrong token or no e-mail is turned away politely and Moneypenny is not asked to open an order", async (w) => {
@@ -240,8 +240,7 @@ const SCENARIOS: Scenario[] = [
   }],
   ["stranger-and-host", "a stranger and a host of this game cannot quote, pay, buy, link or check it: refused before Moneypenny is asked", async (w) => {
     const bob = w.ctx.people.bob; await w.sign(bob.email, bob.sub, "c".repeat(64));
-    // round 7: after a payment window (check) every refusal gets the after-payment words (503 busy); before it, the own words (403 not_yours)
-    for (const [m, p, b] of [["GET", w.Q(), undefined], ["POST", "/pay/pay", w.ask()], ["POST", "/pay/buy", w.ask()], ["POST", "/pay/link", w.ask()], ["POST", "/pay/check", w.ask()]] as const) { const r = await w.call(m, p, b, { sid: "c".repeat(64) }); const want = p === "/pay/check" ? [503, "busy"] : [403, "not_yours"]; expect([p, r.status, r.json.error]).toEqual([p, ...want]); }
+    for (const [m, p, b] of [["GET", w.Q(), undefined], ["POST", "/pay/pay", w.ask()], ["POST", "/pay/buy", w.ask()], ["POST", "/pay/link", w.ask()], ["POST", "/pay/check", w.ask()]] as const) { const r = await w.call(m, p, b, { sid: "c".repeat(64) }); expect([p, r.status, r.json.error]).toEqual([p, 403, "not_yours"]); }
     expect(w.fake.state.calls).toEqual([]);
   }],
   ["forged-window-answer", "a payment-window answer with a wrong signature is not 'paid': the game stays unpaid and the person is told it is being checked", async (w) => {
@@ -304,7 +303,7 @@ for (const game of GAMES) for (const [id, name, fn] of SCENARIOS) {
 // ---------- Moneypenny's error codes become the console's own soft words ----------
 // round 7 (refusal table, CHANGELOG): game start shows its own words only for the codes proven to come before any capture;
 // payer_mismatch shows the help words ("help"); every other code gets the after-payment words ("busy").
-const CODES: Array<[string, number, string]> = [["no_item", 404, "no_item"], ["no_pack_covers", 404, "no_item"], ["price_changed", 409, "price_changed"], ["payer_mismatch", 409, "help"], ["game_ref_used", 409, "refused"], ["account_frozen", 409, "refused"], ["already_paid", 503, "busy"], ["link_expired", 503, "busy"], ["no_link", 503, "busy"], ["something_new", 503, "busy"], ["", 503, "busy"]];
+const CODES: Array<[string, number, string]> = [["no_item", 404, "no_item"], ["no_pack_covers", 404, "no_pack"], ["price_changed", 409, "price_changed"], ["payer_mismatch", 409, "help"], ["game_ref_used", 409, "refused"], ["account_frozen", 409, "refused"], ["already_paid", 503, "busy"], ["link_expired", 503, "busy"], ["no_link", 503, "busy"], ["something_new", 503, "busy"], ["", 503, "busy"]];
 for (const [code, status, error] of CODES) {
   test(`S-code-${code || "empty"} Moneypenny says '${code}': the person reads soft words (${error}), never Moneypenny's own text`, async () => {
     const w = await world();

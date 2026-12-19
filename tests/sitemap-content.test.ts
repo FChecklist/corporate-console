@@ -10,9 +10,11 @@ import { build } from "../build.mjs";
 const root = join(import.meta.dir, "..");
 const releases = JSON.parse(readFileSync(join(root, "releases.json"), "utf8"));
 const LIVE = "https://console.corporatetambola.com";
+// round 8: releases.json has releasedAt null for the unreleased 0.4.18 (stamped at deploy). The version file is built here from a fixed fixture date.
+const FIXTURE_RELEASED_AT = "2026-12-19T00:00:00.000Z";
 const live = mkdtempSync(join(tmpdir(), "sm-live-")), prev = mkdtempSync(join(tmpdir(), "sm-prev-"));
-build({ env: "live", out: live, version: releases.find((x: any) => x.version === "0.4.18").version, commit: "0123456789ab", releasedAt: releases.find((x: any) => x.version === "0.4.18").releasedAt });
-build({ env: "preview", out: prev, version: releases.find((x: any) => x.version === "0.4.18").version, commit: "0123456789ab", releasedAt: releases.find((x: any) => x.version === "0.4.18").releasedAt });
+build({ env: "live", out: live, version: releases.find((x: any) => x.version === "0.4.18").version, commit: "0123456789ab", releasedAt: FIXTURE_RELEASED_AT });
+build({ env: "preview", out: prev, version: releases.find((x: any) => x.version === "0.4.18").version, commit: "0123456789ab", releasedAt: FIXTURE_RELEASED_AT });
 const rd = (d: string, p: string) => readFileSync(join(d, p), "utf8");
 const rows = (xml: string) => [...xml.matchAll(/<url>([\s\S]*?)<\/url>/g)].map((m) => ({ loc: /<loc>([^<]*)<\/loc>/.exec(m[1])![1], lastmod: /<lastmod>([^<]*)<\/lastmod>/.exec(m[1])?.[1] }));
 const PAGES: Record<string, string> = { "/": "index.html", "/games/": "games/index.html", "/changes": "changes.html" };
@@ -38,14 +40,14 @@ test("every address in the sitemap is the canonical address of a page that says 
   for (const bad of ["/signin.html", "/pay-link.html", "/pay/", "/owner-funnel", "/auth/", "/report/", "/stats/", "/404", "#/"]) expect([bad, xml.includes(bad)]).toEqual([bad, false]);
 });
 
-test("lastmod is given only where it is true: What's new carries the date of the newest release (0.4.18) which is dated (a blank date fails), the other pages carry none", () => {
+test("lastmod is given only where it is true: while 0.4.18 is unreleased (releasedAt null) What's new carries no date, and the other pages carry none", () => {
   const r = rows(rd(live, "sitemap.xml"));
-  const newest = String(releases.find((x: any) => x.version === "0.4.18").releasedAt).slice(0, 10);
-  expect(newest).toBe("2026-12-18"); // the newest release (0.4.18) carries its date; a blank release date must fail here
-  expect(r.find((x) => x.loc.endsWith("/changes"))!.lastmod).toBe(newest);
+  expect(releases[0].version).toBe("0.4.18");
+  expect(releases[0].releasedAt).toBeNull(); // stamped at deploy (tools/deploy/stamp-release.mjs); no date is invented here
+  expect(r.find((x) => x.loc.endsWith("/changes"))!.lastmod).toBeUndefined();
   expect(r.filter((x) => !x.loc.endsWith("/changes")).every((x) => x.lastmod === undefined)).toBe(true);
-  expect(releases.find((x: any) => x.version === "0.4.18").version).toBe("0.4.18");
 });
+
 
 test("robots.txt: public pages open, private paths closed, training crawlers told no, and the sitemap named with its full live address", () => {
   const t = rd(live, "robots.txt");

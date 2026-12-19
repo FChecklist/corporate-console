@@ -7,7 +7,8 @@ const BUSY = "Payment is not available just now, so it has not started and nothi
 const UNCLEAR = "Your payment could not be confirmed. Please do not pay again. If money was taken, your credits will be added automatically. If they are not there after a while, contact support with your order number.";
 // round 6 (PAY1-B5 CC-M2): the call has the same 30-second limit as the game pack payCall (zc-flow.js), so a hung request ends with failText.
 // failText: the words shown when the request does not reach the server. Confirm calls pass UNCLEAR (a payment may have been taken).
-const call = async (method, path, body, failText = BUSY) => {
+// round 8 (A7 C-M1 class): the payee's order is not known until the server answers, so a failed call shows the after-payment words, never "nothing has been taken".
+const call = async (method, path, body, failText = UNCLEAR) => {
   // round 5 (PAY1-B4 C-M1): a reply that is not JSON (an edge error page) says nothing about the outcome, so it gets failText, like a network error.
   try { const r = await fetch(path, { method, headers: { "content-type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body), signal: typeof AbortSignal !== "undefined" && AbortSignal.timeout ? AbortSignal.timeout(30000) : undefined }); const j = await r.json().catch(() => null); return { status: r.status, j: j && typeof j === "object" ? j : { message: failText } }; }
   catch { return { status: 503, j: { message: failText } }; }
@@ -49,7 +50,7 @@ const openFrame = (frame) => {
 };
 (async () => {
   const r = await call("GET", "/pay/link/info?t=" + encodeURIComponent(t));
-  if (!r.j.ok) { $("msg").textContent = (r.j.message || BUSY) + " Press Try again, or ask the person who sent you this link for a new one."; const rt = $("retry"); rt.hidden = false; rt.addEventListener("click", () => location.reload()); return; }
+  if (!r.j.ok) { $("msg").textContent = r.j.message || BUSY; const rt = $("retry"); rt.hidden = false; rt.addEventListener("click", () => location.reload()); return; }
   $("title").textContent = "Pay for " + (r.j.gameName || "a game");
   if (r.j.covered && r.j.paid === true) { $("title").textContent = "Paid"; $("msg").textContent = "This game is already paid for. Thank you."; return; }
   if (r.j.covered) { $("msg").textContent = "Nothing is due on this link yet. Please ask the organizer to press Pay in their console."; return; } // 0.4.14: covered but not paid (the answer says nothing_due): never "already paid for"

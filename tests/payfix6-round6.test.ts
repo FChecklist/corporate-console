@@ -20,7 +20,8 @@ const NO_CREDIT = "Your payment needs help. Please do not pay again. Contact sup
 test("CC-M1: after a payment window every refusal gets the after-payment words (no second-payment invitation)", async () => {
   for (const code of REFUSALS) {
     const b = await body(softError(code, "window"));
-    const want = code === "payer_mismatch" || code === "order_mismatch" ? NO_CREDIT : UNCLEAR;
+    // round 8: already_paid is true after a capture (the game IS paid) and keeps its own words; the no-credit codes get the help words
+    const want = code === "already_paid" ? "This game is already paid. Thank you." : code === "payer_mismatch" || code === "order_mismatch" ? NO_CREDIT : UNCLEAR;
     expect({ code, message: b.message }).toEqual({ code, message: want });
   }
 });

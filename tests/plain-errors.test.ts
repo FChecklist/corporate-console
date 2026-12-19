@@ -111,7 +111,9 @@ test("My games: when no game answers the screen offers Try again (never a bare e
 test("the payee page: a failed look-up shows Try again and who to ask; the page always shows the help line", () => {
   const js = readFileSync(join(root, "public/pay-link.js"), "utf8"), html = readFileSync(join(root, "public/pay-link.html"), "utf8");
   expect(js).toContain('rt.addEventListener("click", () => location.reload())');
-  expect(js).toContain("ask the person who sent you this link for a new one");
+  // round 8 (A7 C-M3 class): the payee page never tells the payer to try again or to ask for a new link after a payment may exist
+  expect(js).not.toContain("ask the person who sent you this link");
   expect(html).toContain('id="retry"');
-  expect(html).toContain("Something not working? Press Try again");
+  expect(html).toContain("Reload this page");
+  expect(html).not.toContain("Press Try again");
 });

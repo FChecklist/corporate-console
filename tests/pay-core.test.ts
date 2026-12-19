@@ -134,11 +134,11 @@ test("C-1: only the game's own organizer can use any pay route: a stranger, a ho
     await w.signAs(bob.email, bob.sub);
     w.fake.give(bob.email, 9000);
     const eve = { cookie: "cbsess=" + "b".repeat(64) };
-    // round 7: a refusal after a payment window (check, confirm) gets the after-payment words (503 busy); before it, the own words (403 not_yours)
+    // round 8: the status stays 403 for every ownership refusal; a refusal after a payment window (check, confirm) gets the after-payment words
     for (const [m, p, b] of [["GET", Q, undefined], ["POST", "/pay/pay", ASK], ["POST", "/pay/buy", ASK], ["POST", "/pay/link", ASK], ["POST", "/pay/check", ASK], ["POST", "/pay/confirm", { ...ASK, orderId: "x", resp: { razorpay_order_id: "a", razorpay_payment_id: "b", razorpay_signature: "c" } }]] as const) {
       const r = await w.callAs("b".repeat(64), m, p, b);
-      const want = p === "/pay/check" || p === "/pay/confirm" ? [503, "busy"] : [403, "not_yours"];
-      expect([m + p, r.status, r.json.error]).toEqual([m + p, ...want]);
+      expect([m + p, r.status, r.json.error]).toEqual([m + p, 403, "not_yours"]);
+      if (p === "/pay/check" || p === "/pay/confirm") expect(r.json.message).toContain("could not be confirmed");
     }
     expect(w.fake.state.calls).toEqual([]); // Moneypenny was never asked and no game was claimed
     expect(w.fake.games.size).toBe(0);
@@ -251,7 +251,7 @@ test("payment link: a console page /pay/<token>; the payee sees only an amount d
     expect(done.json).toEqual({ ok: true, paid: true });
     expect(w.state("WAIT001")).toEqual({ status: "ready", pay_state: "paid" });
     expect((await w.call("GET", "/pay/link/info?t=" + t, undefined, { cookie: false })).json).toMatchObject({ ok: true, covered: true, paid: true });
-    expect((await w.call("GET", "/pay/link/info?t=" + "0".repeat(48), undefined, { cookie: false })).status).toBe(404);
+    expect((await w.call("GET", "/pay/link/info?t=" + "0".repeat(48), undefined, { cookie: false })).status).toBe(503); // round 8: a failed payee lookup gets the after-payment words
   } finally { w.stop(); }
 });
 
@@ -375,7 +375,7 @@ test("C-2: a second payment link for the same game is made, has its own token, a
     w.fake.give(w.alice.email, 2000);
     const a = await w.call("POST", "/pay/link", ASK), b = await w.call("POST", "/pay/link", ASK);
     expect(a.json.ok && b.json.ok).toBe(true); expect(a.json.url).not.toBe(b.json.url);
-    expect((await w.call("GET", "/pay/link/info?t=" + a.json.url.split("/pay/")[1], undefined, { cookie: false })).status).toBe(404);
+    expect((await w.call("GET", "/pay/link/info?t=" + a.json.url.split("/pay/")[1], undefined, { cookie: false })).status).toBe(503); // round 8: a replaced link may belong to a capture: after-payment words
     expect((await w.call("GET", "/pay/link/info?t=" + b.json.url.split("/pay/")[1], undefined, { cookie: false })).json.ok).toBe(true);
   } finally { w.stop(); }
 });
