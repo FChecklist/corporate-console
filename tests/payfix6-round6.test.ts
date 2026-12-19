@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { softError } from "../functions/_lib/pay-core";
 
 // The exact unclear words, copied from MSG.unclear in functions/_lib/pay-core.ts.
-const UNCLEAR = "Your payment could not be confirmed. Please do not pay again. If money was taken, your credits will be added automatically. If they are not there after a while, contact support with your order number.";
+const UNCLEAR = "Your payment could not be confirmed. Please do not pay again. If money was taken and no credits appear, contact support with your order number.";
 const body = async (r: Response) => (await r.json()) as { ok: boolean; error: string; message: string };
 
 const REFUSALS = ["payer_mismatch", "price_changed", "already_paid", "game_ref_used", "account_frozen", "no_item", "no_pack_covers", "link_expired", "no_link", "order_mismatch", "rail_unavailable", "some_unknown_code"];
@@ -19,16 +19,16 @@ const REFUSALS = ["payer_mismatch", "price_changed", "already_paid", "game_ref_u
 const NO_CREDIT = "Your payment needs help. Please do not pay again. Contact support with your order number.";
 test("CC-M1: after a payment window every refusal gets the after-payment words (no second-payment invitation)", async () => {
   for (const code of REFUSALS) {
-    const b = await body(softError(code, "window"));
-    // round 8: already_paid is true after a capture (the game IS paid) and keeps its own words; the no-credit codes get the help words
-    const want = code === "already_paid" ? "This game is already paid. Thank you." : code === "payer_mismatch" || code === "order_mismatch" ? NO_CREDIT : UNCLEAR;
+    const b = await body(softError(code));
+    // round 9: the no-credit codes get the help words; every other refusal gets the unclear words (the five start codes are not in this list)
+    const want = code === "payer_mismatch" || code === "order_mismatch" ? NO_CREDIT : UNCLEAR;
     expect({ code, message: b.message }).toEqual({ code, message: want });
   }
 });
 
 test("CC-M1: the unclear words say money may have been taken, not to pay again without help, and how to get help", () => {
   expect(UNCLEAR).toContain("Please do not pay again");
-  expect(UNCLEAR).toContain("If money was taken");
+  expect(UNCLEAR).toContain("If money was taken and no credits appear");
   expect(UNCLEAR).toContain("contact support with your order number");
   expect(UNCLEAR).not.toMatch(/\bI\b|\bmy\b|\bwe\b/);
 });
@@ -45,6 +45,6 @@ test("CC-M2: the payee page uses the unclear words for a failed confirm with no 
   // the timeout inside the payee call() (same limit as zc-flow.js payCall)
   expect(src).toContain("AbortSignal.timeout(30000)");
   // the confirm fallback: "on its way" only for a successful answer; otherwise the unclear words
-  expect(src).toContain("(r.status >= 200 && r.status < 300 && r.j && r.j.ok ? PENDING : UNCLEAR)");
+  expect(src).toContain("(r.j && r.j.message) || UNCLEAR");
   expect(src).not.toContain('(r.j && r.j.message) || PENDING; watch();');
 });

@@ -83,7 +83,7 @@ test("PAY3: Home 'Waiting for payment' Pay and My games Pay take the same way", 
 
 test("PAY4: a Pay that could not start says so in plain words, goes nowhere, and can be pressed again", async () => {
   reset();
-  const said = "Payment is not available just now, so it has not started and nothing has been taken from you. Please wait a few minutes, then press the button again.";
+  const said = "Your payment could not be confirmed. Please do not pay again. If money was taken and no credits appear, contact support with your order number.";
   let n = 0; const { api, calls } = spyApi([row("WAIT0004")], async () => (++n === 1 ? { ok: false, error: "busy", message: said } : { ok: true, url: PAGE })); const gone: string[] = [];
   const g = row("WAIT0004"); const ctx = ctxOf(api, gone);
   expect(await openGame(ctx, g, "pay")).toBe(false);
@@ -93,7 +93,7 @@ test("PAY4: a Pay that could not start says so in plain words, goes nowhere, and
   expect(gone).toEqual([PAGE]); expect(calls.handoff).toEqual([]);
   expect(payError({ ok: false, error: "refused", message: "" })).toBe(PAY_FAILED);
   expect(payError({ ok: false, error: "no-key" })).toBe("Please sign in again.");
-  expect(PAY_FAILED).toMatch(/try again/i); expect(PAY_FAILED).toMatch(/nothing was taken/i);
+  expect(PAY_FAILED).toMatch(/could not be confirmed/); expect(PAY_FAILED).not.toMatch(/nothing was taken/i);
 });
 
 test("PAY5: Billing's INR / US$ switch is kept for the session and the chosen currency goes with the link (INR or US$ as the host chooses; nothing chosen = the country decides)", async () => {

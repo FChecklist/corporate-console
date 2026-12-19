@@ -106,23 +106,23 @@ test("enough credits: ONE button pays, Moneypenny takes the credits in one step,
   } finally { w.stop(); }
 });
 
-test("short of credits: 'pay' is refused softly and nothing is taken", async () => {
+test("short of credits: 'pay' answers 402 with the unclear words", async () => {
   const w = await world();
   try {
     w.fake.give(w.alice.email, 2000);
     const r = await w.call("POST", "/pay/pay", ASK);
-    expect(r.status).toBe(402); expect(r.json.message).toContain("a few more credits");
+    expect(r.status).toBe(402); expect(r.json.message).toMatch(/^Your payment could not be confirmed\./);
     expect(w.fake.accounts.get(w.alice.email.toLowerCase())).toBe(2000); expect(w.state("WAIT001").status).toBe("waiting_payment");
   } finally { w.stop(); }
 });
 
-test("the game refuses for sure AFTER Moneypenny took the credits: the answer is 'being checked' (never 'paid') and the game stays unpaid", async () => {
+test("the game refuses for sure AFTER Moneypenny took the credits: the answer is the unclear words (never 'paid') and the game stays unpaid", async () => {
   const w = await world();
   try {
     w.fake.give(w.alice.email, 6000);
     w.h.adapter.markPaid = async () => { throw Object.assign(new Error("no"), { definite: true }); };
     const r = await w.call("POST", "/pay/pay", ASK);
-    expect(r.status).toBe(409); expect(r.json.message).toContain("being checked");
+    expect(r.status).toBe(409); expect(r.json.message).toMatch(/^Your payment could not be confirmed\./);
     expect(w.state("WAIT001")).toEqual({ status: "waiting_payment", pay_state: "waiting" });
   } finally { w.stop(); }
 });
@@ -155,7 +155,7 @@ test("Moneypenny down: soft words, nothing taken, no hard error", async () => {
     for (const [m, p, b] of [["GET", Q, undefined]] as const) {
       const r = await w.call(m, p, b);
       expect([r.status, r.json.error]).toEqual([503, "busy"]);
-      expect(r.json.message).toContain("nothing has been taken from you"); expect(r.json.message).not.toMatch(/error|failed|exception/i);
+      expect(r.json.message).toMatch(/^Your payment could not be confirmed\./); expect(r.json.message).not.toMatch(/error|failed|exception/i);
     }
     // PAY-FIX-1 (C4, audit round 2): "check" can run after a payment was taken, so it gets the honest words, never "nothing has been taken"
     { const r = await w.call("POST", "/pay/check", ASK); expect([r.status, r.json.error]).toEqual([503, "busy"]); expect(r.json.message).toContain("Your payment could not be confirmed"); expect(r.json.message).toContain("Please do not pay again"); expect(r.json.message).not.toMatch(/nothing has been taken/i); }
@@ -274,7 +274,7 @@ test("a game that is already paid cannot be bought twice from a link or from Buy
     const l = await w.call("POST", "/pay/link", ASK); const t = l.json.url.split("/pay/")[1];
     await w.call("POST", "/pay/pay", ASK);
     expect((await w.call("GET", "/pay/link/info?t=" + t, undefined, { cookie: false })).json).toMatchObject({ covered: true, paid: true });
-    const again = await w.call("POST", "/pay/link", ASK); expect(again.status).toBe(409); expect(again.json.message).toContain("already paid");
+    const again = await w.call("POST", "/pay/link", ASK); expect(again.status).toBe(503); expect(again.json.message).toMatch(/^Your payment could not be confirmed\./); // round 9: already paid is not proven before a capture: the unclear words
   } finally { w.stop(); }
 });
 

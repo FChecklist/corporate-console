@@ -17,11 +17,12 @@ test("R3-C2 zc-flow.js: the confirm after a payment passes the unclear words as 
   const src = read("packages/game-pack/zc-flow.js");
   expect(src).toContain(UNCLEAR);
   expect(src).toMatch(/payCall\("POST", "\/pay\/confirm", [^;]*PAY\.unclear\)/);
-  expect(src).toMatch(/async function payCall\(method, path, body, failText = PAY\.busy\)/);
+  expect(src).toMatch(/async function payCall\(method, path, body, failText = PAY\.unclear\)/);
 });
 
-test("R3-C3 the pre-payment words stay on the pre-payment paths in the client (quote and link info)", () => {
+test("R3-C3 the client shows no pre-payment words on the payee page (round 9: the unclear words only)", () => {
   const src = read("public/pay-link.js");
-  expect(src).toContain("nothing has been taken from you");
+  expect(src).not.toContain("nothing has been taken from you");
+  expect(src).toContain(UNCLEAR);
   expect(src).toMatch(/call\("GET", "\/pay\/link\/info\?t="[^)]*\)/);
 });

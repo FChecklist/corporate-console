@@ -223,8 +223,7 @@
     frame: "Secure payment",
     again: "Open the payment window again",
     checking: "Checking your payment. This page updates by itself.",
-    unclear: "Your payment could not be confirmed. Please do not pay again. If money was taken, your credits will be added automatically. If they are not there after a while, contact support with your order number.",
-    busy: "Payment is not available just now, so it has not started and nothing has been taken from you. Please wait a few minutes, then press the button again. The game stays as it is.",
+    unclear: "Your payment could not be confirmed. Please do not pay again. If money was taken and no credits appear, contact support with your order number.",
     link: "Payment link copied. The person who pays adds credits to your account for this game, and your game is marked paid by itself.",
     waiting: "Waiting for your payment. This page updates by itself when it arrives. You do not need to do anything else.",
     paid: "Thank you. Your game is paid and ready.",
@@ -761,7 +760,7 @@
   // PAY-FIX-1 round 5 (PAY1-A4 CC-M1, PAY1-B4 C-M1): a failed call must never fall back to the "nothing has been taken" words on a call that can
   // capture money. So: a network error, a timeout (30 s), a reply that is not JSON (an edge error page) and a non-2xx answer with no message
   // all come back with failText. A non-2xx answer WITH a message keeps the server's own words (the server knows what it did).
-  async function payCall(method, path, body, failText = PAY.busy) {
+  async function payCall(method, path, body, failText = PAY.unclear) {
     const failed = (status) => ({ status, j: { ok: false, error: "busy", message: failText } });
     let r;
     try {
@@ -784,7 +783,7 @@
     const r = await payCall("GET", "/pay/quote?game=" + encodeURIComponent(a.game) + "&eid=" + encodeURIComponent(a.eid) + "&item=" + encodeURIComponent(a.item) + (pay.cur ? "&currency=" + pay.cur : ""));
     pay.loading = false; pay.loaded = true;
     pay.closed = r.j && r.j.error === "not_open"; // the console has not opened paying yet: the game's own pay link stays
-    if (r.status === 200 && r.j.ok) { pay.q = r.j; if (r.j.paid) return payPaid(); if (r.j.waiting && !pay.waiting) payWatch(); } else { pay.q = null; pay.err = r.j.message || PAY.busy; pay.signIn = r.status === 401 ? (r.j.signIn || payBase()) : ""; }
+    if (r.status === 200 && r.j.ok) { pay.q = r.j; if (r.j.paid) return payPaid(); if (r.j.waiting && !pay.waiting) payWatch(); } else { pay.q = null; pay.err = r.j.message || PAY.unclear; pay.signIn = r.status === 401 ? (r.j.signIn || payBase()) : ""; }
     payRedraw();
   }
   /** The secure payment window opens ON TOP of this page (a frame), so nobody leaves the console. `frame` is the console's answer ({url, origin, opts, orderId}). The window says when it is ready, we hand it the order, and it hands back what happened. */
@@ -836,7 +835,7 @@
     pay.busyBtn = which; pay.note = ""; payRedraw();
     const a = payAsk();
     // round 4 (A3 M-CC-1, B3 C-1): pay and buy can capture credits, so a network failure on them gets the unclear words. Link creation cannot.
-    const r = await payCall("POST", which === "pay" ? "/pay/pay" : which === "buy" ? "/pay/buy" : "/pay/link", a, which === "link" ? PAY.busy : PAY.unclear);
+    const r = await payCall("POST", which === "pay" ? "/pay/pay" : which === "buy" ? "/pay/buy" : "/pay/link", a, PAY.unclear);
     pay.busyBtn = "";
     if (which === "pay") {
       if (r.j && r.j.paid) return payPaid();
@@ -849,7 +848,7 @@
       else pay.note = r.j.message || PAY.unclear; // buy can capture credits too
     } else {
       if (r.j && r.j.ok && r.j.url) { pay.link = r.j.url; const until = r.j.expiresMs ? " It works until " + new Date(r.j.expiresMs).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) + "." : ""; try { await navigator.clipboard.writeText(r.j.url); pay.note = PAY.link + until; } catch { pay.note = "Please copy the payment link by hand."; } }
-      else pay.note = r.j.message || PAY.busy;
+      else pay.note = r.j.message || PAY.unclear;
     }
     payRedraw();
   }

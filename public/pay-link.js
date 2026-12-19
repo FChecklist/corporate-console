@@ -2,9 +2,8 @@ import { showVersion } from "/core/version.js";
 // The page a payee opens from the organizer's "Copy payment link". No sign-in. It shows only the amount due; the money goes into the organizer's own credits for this one game, and the game is marked paid by itself.
 const t = (location.pathname.match(/\/pay\/([A-Za-z0-9_-]{20,80})$/) || [])[1] || new URLSearchParams(location.search).get("t") || "";
 const $ = (id) => document.getElementById(id);
-const BUSY = "Payment is not available just now, so it has not started and nothing has been taken from you. Please wait a few minutes, then press the button again. The game stays as it is.";
 // PAY-FIX-1 (round 3, B2 CON-M1): after a payment was taken, a failed confirm must not say "nothing has been taken". Same words as the server (pay-core.ts MSG.unclear).
-const UNCLEAR = "Your payment could not be confirmed. Please do not pay again. If money was taken, your credits will be added automatically. If they are not there after a while, contact support with your order number.";
+const UNCLEAR = "Your payment could not be confirmed. Please do not pay again. If money was taken and no credits appear, contact support with your order number.";
 // round 6 (PAY1-B5 CC-M2): the call has the same 30-second limit as the game pack payCall (zc-flow.js), so a hung request ends with failText.
 // failText: the words shown when the request does not reach the server. Confirm calls pass UNCLEAR (a payment may have been taken).
 // round 8 (A7 C-M1 class): the payee's order is not known until the server answers, so a failed call shows the after-payment words, never "nothing has been taken".
@@ -15,7 +14,6 @@ const call = async (method, path, body, failText = UNCLEAR) => {
 };
 const money = (d) => d.currency === "USD" ? "US$ " + (d.amountMinor / 100).toFixed(2) : (() => { const r = d.amountMinor / 100; return "₹" + r.toLocaleString("en-IN", { minimumFractionDigits: r % 1 ? 2 : 0, maximumFractionDigits: 2 }); })();
 // round 7: the same words as the server's pending answer (pay-core.ts MSG.pending). Not "on its way": a pending answer is not a success.
-const PENDING = "Your payment is being checked. It can take a few minutes. Please do not pay again.";
 // the secure payment window opens on top of this page (a frame): nobody leaves the console. When the money arrives this page says so by itself.
 let timer = null, listener = null;
 const closeFrame = () => { const o = $("overlay"); if (o) o.remove(); if (listener) { window.removeEventListener("message", listener); listener = null; } };
@@ -42,7 +40,7 @@ const openFrame = (frame) => {
       const r = await call("POST", "/pay/link/confirm", { t, orderId: frame.orderId, resp: ev.data.resp }, UNCLEAR);
       if (r.j && r.j.paid) return paidNow();
       // round 6 (CC-M2): a failed confirm with no message gets the unclear words; a successful answer that is not paid yet gets the pending words.
-      $("msg").textContent = (r.j && r.j.message) || (r.status >= 200 && r.status < 300 && r.j && r.j.ok ? PENDING : UNCLEAR); watch();
+      $("msg").textContent = (r.j && r.j.message) || UNCLEAR; watch();
     } else if (m === "failed") { closeFrame(); $("msg").textContent = UNCLEAR; } // round 5 (C-M2): the window's "failed" cannot prove nothing was taken
     else if (m === "dismissed") closeFrame();
   };
@@ -50,7 +48,7 @@ const openFrame = (frame) => {
 };
 (async () => {
   const r = await call("GET", "/pay/link/info?t=" + encodeURIComponent(t));
-  if (!r.j.ok) { $("msg").textContent = r.j.message || BUSY; const rt = $("retry"); rt.hidden = false; rt.addEventListener("click", () => location.reload()); return; }
+  if (!r.j.ok) { $("msg").textContent = r.j.message || UNCLEAR; const rt = $("retry"); rt.hidden = false; rt.addEventListener("click", () => location.reload()); return; }
   $("title").textContent = "Pay for " + (r.j.gameName || "a game");
   if (r.j.covered && r.j.paid === true) { $("title").textContent = "Paid"; $("msg").textContent = "This game is already paid for. Thank you."; return; }
   if (r.j.covered) { $("msg").textContent = "Nothing is due on this link yet. Please ask the organizer to press Pay in their console."; return; } // 0.4.14: covered but not paid (the answer says nothing_due): never "already paid for"
@@ -69,7 +67,7 @@ const openFrame = (frame) => {
     go.disabled = false;
     if (s.j.ok && s.j.frame) { last = s.j.frame; $("msg").textContent = "Your secure payment window is open. This page updates by itself when the payment arrives."; openFrame(last); watch(); go.textContent = "Open the payment window again"; return; }
     if (s.j.ok && s.j.covered) { if (s.j.paid === true) return paidNow(); $("msg").textContent = "Nothing is due on this link yet. Please ask the organizer to press Pay in their console."; return; } // 0.4.14: covered but not paid is never "Paid"
-    $("msg").textContent = s.j.message || BUSY;
+    $("msg").textContent = s.j.message || UNCLEAR;
   };
   go.addEventListener("click", () => { if (last && $("mail").value.trim() === (last.opts.prefill && last.opts.prefill.email)) openFrame(last); else start(); });
 })();

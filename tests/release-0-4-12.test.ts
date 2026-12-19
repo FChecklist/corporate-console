@@ -374,7 +374,7 @@ test("L3: a blocked clipboard shows a box to copy from and a kind line; a failed
   const bad: any = { ...lister(payRows()), payLink: async () => ({ ok: false, error: "refused" }) };
   const o2 = fresh(); await renderMyGames(o2, { ...ctx, api: bad });
   linkBtns(o2.querySelector('.gcard[data-eid="PAYB001"]'))[0].click(); await wait(30);
-  expect(document.querySelector(".toast:last-of-type")!.textContent).toMatch(/could not make the link just now/);
+  expect(document.querySelector(".toast:last-of-type")!.textContent).toMatch(/Your payment could not be confirmed/);
 });
 
 test("H3: a helper (Host or Co-host) is never asked to pay: the next-game card of a game waiting for payment has Open control room only, no Pay and no copy payment link", async () => {

@@ -2,8 +2,8 @@
  {
   "version": "0.4.18",
   "releasedAt": null,
-  "note": "console 0.4.18 (PAY-FIX-1, rounds 1 to 8; NOT deployed, releasedAt is null until stamp-release.mjs sets it at deploy; this branch also carries the live 0.4.17 line): a payer who sees a failed call that can take money gets the could-not-be-confirmed words (do not pay again); refusals after a payment window and review answers carry after-payment words; only refusals proven to come before any payment keep their own words. The 0.4.17 /terms and /privacy forwards are kept. Do not ship before the Moneypenny cron is verified live.",
-  "userNote": "If a payment could not be confirmed, the console now tells you not to pay again and that money taken is credited automatically (once that is live)."
+  "note": "console 0.4.18 (PAY-FIX-1, rounds 1 to 9; NOT deployed; releasedAt is null until stamp-release.mjs sets it at deploy; this branch also carries the live 0.4.17 line; no database migration): a failed call on a payment path shows the could-not-be-confirmed words (do not pay again); only five refusals proven to come before any payment keep their own words, on the game start; the 0.4.17 /terms and /privacy forwards are kept. Do not ship before the Moneypenny cron is verified live.",
+  "userNote": "If a payment could not be confirmed, the console now tells you not to pay again. If money was taken and no credits appear, contact support with your order number."
  },
  {
   "version": "0.4.17",

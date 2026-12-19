@@ -111,10 +111,10 @@ const SCENARIOS: Scenario[] = [
     expect(w.state().pay_state).toBe("waiting"); expect(w.bal()).toBe(0);
     const b2 = await w.call("POST", "/pay/buy", w.ask()); expect(b2.json.frame.orderId).toBe(b.json.frame.orderId); // the same open order, not a second charge
   }],
-  ["timeout", "Moneypenny does not answer: soft words, nothing marked, nothing taken", async (w) => {
+  ["timeout", "Moneypenny does not answer: the unclear words, nothing taken", async (w) => {
     w.fake.state.down = true;
     for (const [m, p, b] of [["GET", w.Q(), undefined], ["POST", "/pay/pay", w.ask()], ["POST", "/pay/buy", w.ask()], ["POST", "/pay/link", w.ask()], ["POST", "/pay/check", w.ask()]] as const) {
-      const r = await w.call(m, p, b); expect([p, r.status, r.json.error]).toEqual([p, 503, "busy"]); expect(r.json.message).toMatch(["/pay/pay", "/pay/buy", "/pay/check"].includes(p) ? /Your payment could not be confirmed/ : /Nothing has been taken|try again/i); // round 3: every capturing call gets the unclear words
+      const r = await w.call(m, p, b); expect([p, r.status, r.json.error]).toEqual([p, 503, "busy"]); expect(r.json.message).toMatch(/^Your payment could not be confirmed\. Please do not pay again\./); // round 9: every failed call gets the unclear words
       expect(r.json.message).not.toMatch(/moneypenny|razorpay|it services|api|server|error/i);
     }
     expect(w.state().pay_state).toBe("waiting");
@@ -257,10 +257,10 @@ const SCENARIOS: Scenario[] = [
     w.fake.give(w.alice.email, costOf(w.size) + 100);
     const r = await w.call("POST", "/pay/pay", { ...w.ask(), price: costOf(w.size) - 1 }); expect(r.status).toBe(409); expect(r.json.error).toBe("price_changed"); expect(w.bal()).toBe(costOf(w.size) + 100);
   }],
-  ["size-not-listed", "a game size that is not on the price list: soft words, nothing started", async (w) => {
+  ["size-not-listed", "a game size that is not on the price list: the unclear words, nothing started", async (w) => {
     const r = await w.call("GET", `/pay/quote?game=${w.game}&eid=${EID}&item=123`); expect(r.status).toBe(403); // the game says it is not this size: refused before Moneypenny
     w.host.raw.run("UPDATE engagement SET cap=123 WHERE id=?", [EID]);
-    const r2 = await w.call("GET", `/pay/quote?game=${w.game}&eid=${EID}&item=123`); expect(r2.status).toBe(404); expect(r2.json.error).toBe("no_item"); expect(r2.json.message).toMatch(/not on the price list yet/);
+    const r2 = await w.call("GET", `/pay/quote?game=${w.game}&eid=${EID}&item=123`); expect(r2.status).toBe(503); expect(r2.json.message).toMatch(/^Your payment could not be confirmed\./); // round 9: a size not listed is a quote refusal: the unclear words
   }],
   ["edit-after-note-size", "the organizer changes the game's size after a payment was started, then pays the new size (Moneypenny allows the change): the game is told the NEW size, not the old one", async (w) => {
     const w2 = await world({ game: w.game, size: 250, resize: true });
@@ -279,10 +279,10 @@ const SCENARIOS: Scenario[] = [
     const p = await w.call("POST", "/pay/pay", w.ask(String(other), costOf(other)));
     expect(p.status).toBe(409); expect(p.json.message).not.toMatch(/moneypenny|razorpay|\bapi\b|server|error/i); expect(w.bal()).toBe(costOf(other)); expect(w.state().pay_state).toBe("waiting");
   }],
-  ["edit-after-paid-size", "the organizer's open page still shows the old size after the game was changed: the words say the size changed, not 'this game is not in your account'", async (w) => {
+  ["edit-after-paid-size", "the organizer's open page still shows the old size after the game was changed: the unclear words, never 'paid' at the new size", async (w) => {
     w.host.raw.run("UPDATE engagement SET cap=? WHERE id=?", [w.size === 500 ? 250 : 500, EID]);
     for (const [m, p, b] of [["GET", w.Q(), undefined], ["POST", "/pay/pay", w.ask()]] as const) {
-      const r = await w.call(m, p, b); expect([p, r.status]).toEqual([p, 403]); expect(r.json.error).toBe("size_changed"); expect(r.json.message).toMatch(/size of this game has changed/);
+      const r = await w.call(m, p, b); expect([p, r.status]).toEqual([p, 403]); expect(r.json.error).toBe("size_changed"); expect(r.json.message).toMatch(/^Your payment could not be confirmed\./);
     }
     expect(w.fake.state.calls).toEqual([]);
   }],
@@ -291,9 +291,9 @@ const SCENARIOS: Scenario[] = [
     for (let i = 0; i < 3; i++) expect((await w.call("GET", w.Q())).json.paid).toBe(true);
     expect((await w.call("POST", "/pay/buy", w.ask())).json.paid).toBe(true); expect(w.bal()).toBe(costOf(w.size));
   }],
-  ["game-refuses", "Moneypenny took the credits but the game answers 'no' for sure: the person is told it is being checked (never 'paid'), credits stay safe", async (w) => {
+  ["game-refuses", "Moneypenny took the credits but the game answers 'no' for sure: the person is told the unclear words (never 'paid')", async (w) => {
     w.fake.give(w.alice.email, costOf(w.size)); w.host.raw.run("UPDATE engagement SET status='ready' WHERE id=?", [EID]); w.host.raw.run("UPDATE engagement SET pay_state='waiting' WHERE id=?", [EID]);
-    const r = await w.call("POST", "/pay/pay", w.ask()); expect(r.status).toBe(409); expect(r.json.error).toBe("review"); expect(r.json.message).toMatch(/being checked/);
+    const r = await w.call("POST", "/pay/pay", w.ask()); expect(r.status).toBe(409); expect(r.json.error).toBe("review"); expect(r.json.message).toMatch(/^Your payment could not be confirmed\./);
   }],
 ];
 for (const game of GAMES) for (const [id, name, fn] of SCENARIOS) {
