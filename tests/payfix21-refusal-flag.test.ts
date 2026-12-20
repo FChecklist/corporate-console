@@ -64,7 +64,7 @@ for (const [name, refusal] of PAIRS) {
     } finally { t.stop(); }
   });
 
-  test(`buy refused alone (${name}): a failed poll shows the neutral words, not the claim`, async () => {
+  test(name.startsWith("short") ? "client treats a 402 short on buy as refused (the server does not send it): neutral words" : `buy refused alone (${name}): a failed poll shows the neutral words, not the claim`, async () => {
     const t = boot({ "GET /pay/quote": { status: 200, body: Q_ENOUGH }, "POST /pay/buy": refusal, "POST /pay/check": FAILED_CHECK });
     try {
       await tick();
@@ -146,8 +146,8 @@ test("pay with an unknown outcome (non-JSON 502) keeps the flag, so the failed p
   } finally { t.stop(); }
 });
 
-// 6. Guard: no answer the server sends after a capture may be in the list. The after-capture answers are read from pay-core.ts afterCapture.
-test("guard: PRE_CAPTURE_REFUSALS holds no answer that pay-core.ts sends after a capture", () => {
+// 6. Guard: the list holds none of the afterCapture answers (review, help, busy). It does not check the start-route answers (sent after captureSent=true).
+test("guard: the list holds none of the afterCapture answers (review, help, busy)", () => {
   const listText = src.match(/const PRE_CAPTURE_REFUSALS = (\[\[.*?\]\]);/);
   expect(listText).not.toBeNull();
   const list = JSON.parse((listText as RegExpMatchArray)[1]) as Array<[number, string]>;

@@ -108,7 +108,7 @@ test("R5: the removed wordings appear nowhere in the payer-visible files", () =>
 test("R3 (client): the claim is used only on capture-issued calls (pay and buy, the payee confirm) and in the status poll when a capture was sent or a window finished; never on quote, link create, look or start", () => {
   // every line that uses the claim (not its definition) must be one of these capture-issued uses, and each use must exist
   const USES: Array<[string, RegExp]> = [
-    ["zc-flow.js", /const failWords = pay\.captureIssued \|\| pay\.windowDone \? PAY\.claim : PAY\.checkFailed;/], // the status poll: the claim only after a finished window (see R7)
+    ["zc-flow.js", /failWords = pay\.captureIssued \|\| pay\.windowDone \? PAY\.claim : PAY\.checkFailed;/], // the status poll: the claim only after a finished window (see R7)
     ["zc-flow.js", /payCall\("POST", "\/pay\/confirm", \{ \.\.\.a, orderId: frame\.orderId, resp: ev\.data\.resp \}, PAY\.claim\)/], // the payment window finished: confirm
     ["zc-flow.js", /pay\.note = (noteOverride \|\| )?r\.j\.message \|\| PAY\.claim; \/\/ pay can capture credits/], // pay: the start call was sent
     ["zc-flow.js", /else pay\.note = (noteOverride \|\| )?r\.j\.message \|\| PAY\.claim; \/\/ buy can capture credits too/], // buy: the start call was sent
@@ -142,7 +142,7 @@ test("R7: the payment-status poll (zc-flow payCheckOnce) uses the claim only whe
   // the only claim in the poll is the gated one; any other use of the claim in the poll fails here
   const gated = "pay.captureIssued || pay.windowDone ? PAY.claim : PAY.checkFailed";
   expect(body.includes(gated)).toBe(true);
-  expect(body.replace(gated, "").match(/PAY\.claim|CLAIM/g) ?? []).toEqual([]);
+  expect(body.split(gated).join("").match(/PAY\.claim|CLAIM/g) ?? []).toEqual([]);
   // round 15: the poll never takes the server's message (a server reply carrying the claim must not reach the payer before the window finished)
   expect(body.includes("r.j.message")).toBe(false);
   // round 15 (A15): captureIssued is set once, in payCall, for a call that may capture money (pay, buy, confirm); the poll reads it

@@ -756,14 +756,14 @@
   /** 0.4.10: the currency the console passed on (?currency=INR|USD on this page's address, from a console link that asked for it) preselects the switch when the host has not chosen yet */
   const entryCur = () => { try { const v = String(new URLSearchParams(location.search).get("currency") || "").toUpperCase(); const c = v === "US$" ? "USD" : v; if (c === "INR" || c === "USD") { try { window.sessionStorage.setItem(CUR_KEY, c); } catch { /* this tab only */ } return c; } } catch { /* no address to read */ } return null; };
   const savedCur = () => { const e = entryCur(); if (e) return e; try { const c = window.sessionStorage.getItem(CUR_KEY); return c === "INR" || c === "USD" ? c : null; } catch { return null; } }; // the link's word first, then the host's earlier choice
-  const pay = { cur: savedCur(), closed: false, q: null, loading: false, loaded: false, err: "", signIn: "", note: "", waiting: false, frame: null, link: "", busyBtn: "", timer: null, windowDone: false, captureIssued: false };
+  const pay = { gen: 0, cur: savedCur(), closed: false, q: null, loading: false, loaded: false, err: "", signIn: "", note: "", waiting: false, frame: null, link: "", busyBtn: "", timer: null, windowDone: false, captureIssued: false };
   api.pay = pay;
   const payBase = () => consoleBase(G, location.search, location.hostname);
   // failText: the words for a request that never reached the server. After a payment may have been taken it is PAY.claim (round 3, B2 CON-M1).
   // PAY-FIX-1 round 5 (PAY1-A4 CC-M1, PAY1-B4 C-M1): a failed call must never fall back to the no-claim words on a call that can
   // capture money. So: a network error, a timeout (30 s), a reply that is not JSON (an edge error page) and a non-2xx answer with no message
   // all come back with failText. A non-2xx answer WITH a message keeps the server's own words (the server knows what it did).
-  // [HTTP status, error code] pairs the server gives for refusals that the repo's own code places before captureSent=true or that Moneypenny reports as refused (Moneypenny premise: unverified here). Sources: pay-core.ts ownWords at :225-228 and the 402 "short" at :376.
+  // [HTTP status, error code] pairs for answers Moneypenny reports as refusals before any capture (Moneypenny premise: unverified here; in this repo the answers are produced after captureSent=true, pay-core.ts :367-376). Sources: ownWords at pay-core.ts:225-228 and the 402 short at :376.
   // payClick puts captureIssued back to its earlier value when one of these answers a pay or buy click. Keep them in step with ownWords in functions/_lib/pay-core.ts.
   const PRE_CAPTURE_REFUSALS = [[402, "short"], [404, "no_item"], [404, "no_pack"], [409, "price_changed"], [409, "refused"]];
   async function payCall(method, path, body, failText = PAY.notNow) {
@@ -819,7 +819,7 @@
   }
   function payOverlayClose() { const o = document.getElementById("zf-payoverlay"); if (o) o.remove(); if (payListener) { window.removeEventListener("message", payListener); payListener = null; } }
   api.payOverlay = payOverlay;
-  function payStop() { if (pay.timer) { clearInterval(pay.timer); pay.timer = null; } pay.waiting = false; }
+  function payStop() { pay.gen++; if (pay.timer) { clearInterval(pay.timer); pay.timer = null; } pay.waiting = false; }
   /** After Buy now: look at the game every 5 seconds (and ask the console every 15) until it is paid. */
   function payWatch() {
     payStop(); pay.waiting = true; let n = 0;
@@ -834,13 +834,19 @@
   async function payCheckOnce() {
     // the poll is never a capture call: the claim is shown only once a capture call was sent (pay.captureIssued) or a payment window has finished (pay.windowDone); otherwise the no-claim words
     // round 15 (A15): the claim once a capture was issued (a pay or buy call was sent) or a window has finished; otherwise the no-claim words
-    const failWords = pay.captureIssued || pay.windowDone ? PAY.claim : PAY.checkFailed;
+    // the look belongs to the watch that is running now: payStop() bumps pay.gen, so a look still in flight when its watch stops writes nothing
+    const gen = pay.gen;
+    let failWords = pay.captureIssued || pay.windowDone ? PAY.claim : PAY.checkFailed;
     const r = await payCall("POST", "/pay/check", payAsk(), failWords);
+    if (gen !== pay.gen) return;
     if (r.j && r.j.paid) return payPaid();
+    // the words are read again now, after the await: a click may have set captureIssued while this look was in flight
+    failWords = pay.captureIssued || pay.windowDone ? PAY.claim : PAY.checkFailed;
     // round 15: the poll never takes the server's message: the words are the client's own, chosen by pay.captureIssued and pay.windowDone (the server cannot know the client's state)
     if (!(r.status >= 200 && r.status < 300 && r.j && r.j.ok)) { pay.note = failWords; payRedraw(); }
   }
   api.payCheckOnce = payCheckOnce;
+  api.payStop = payStop;
   api.payClick = payClick; // exposed for the tests, as payCheckOnce is
   async function payPaid() { payStop(); payOverlayClose(); await refreshDash(); state.info = { ...(state.info || {}), published: true, paid: true }; state.done[6] = true; state.view = "steps"; state.open = 6; draw(); }
   async function payClick(which) {
