@@ -6,12 +6,14 @@
 //   "window" a payment window has finished (/pay/confirm, /pay/link/confirm): every failure sends the payment-claim words, except already_paid. /pay/check is a read (it sends no capture): its failures get the no-claim words.
 //   "read"   no capture call (quote, link create, payee look and start): the accurate refusal words for the code, else the no-claim words.
 // The rules this file enforces (the owner's PAY-FIX-1 rule, restated here; CHANGELOG.md does not list them):
-//  R1 the payment-claim sentence ("Your payment could not be confirmed...") appears ONLY on "start" and "window" routes, and only after a capture call was sent;
+//  R1 the payment-claim sentence ("Your payment could not be confirmed...") appears on no READ route (quote, link create, payee look and start, check).
+//    Window routes can show it without a capture call: the payee confirm rate limit (pay-core.ts:288) and the payee confirm look-up failures (:295, :302),
+//    all before captureSent is set at :317; a throw in the ownership check mine() (:386) comes before captureSent (:388) and reaches the catch's WINDOW_PATHS branch (:428-429).
 //  R2 "nothing has been taken" (and the other forbidden phrases) appear nowhere on a payment path;
 //  R3 the 402 "short of credits" answer, ownership 403s, link expired / not valid, too_many_new_accounts and the other refusals carry their accurate words;
 //  R4 every route x every code of tests/fixtures/moneypenny-codes.json is checked (the fixture is the snapshot of Moneypenny's source; see its "refresh" note);
 //  R5 a Moneypenny code that the source has and the fixture lacks fails the code-list test; the live compare runs where the sibling checkout exists.
-// Run: bun test tests/payfix1-refusal-table.test.ts. It FAILS on the previous head b3039212 (round 10); the PR base is 9bbe244.
+// Run: bun test tests/payfix1-refusal-table.test.ts (CI runs all of tests/). The PR base is 9bbe244.
 import { test, expect } from "bun:test";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { makeCtx } from "../packages/bridge/test-kit/kit.mjs";
@@ -139,7 +141,7 @@ test("R4 the refusal table: every route x every Moneypenny code shows exactly th
   expect(rows).toBe(ROWS.length * CODES.length);
 }, 240_000);
 
-test("R1 + R2: the payment-claim sentence appears only on start and window routes; no forbidden phrase on any path", async () => {
+test("R1 + R2: no read route shows the payment-claim sentence; no forbidden phrase on any path", async () => {
   const offenders: string[] = [];
   for (const row of ROWS) {
     for (const code of CODES) {

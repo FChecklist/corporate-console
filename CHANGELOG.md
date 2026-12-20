@@ -5,35 +5,37 @@ Numbering: 0.4.0 = `GET /api/me` for Home and the games. 0.3.2 = the line before
 
 ## 0.4.18 - 20 Dec 2026 (PAY-FIX-1; NOT deployed; do not ship before the Moneypenny cron is verified live)
 
-Line numbers are at code commit d1ebc9b. Each bullet was checked against that line.
+Line numbers are at this branch's code commit (the one that adds `PRE_CAPTURE_REFUSALS`). Each cited line was re-opened for this section.
 
 **Payer words**
 1. `MSG.claim` (`functions/_lib/pay-core.ts:52`) is used in `afterCapture` only (`pay-core.ts:81`, `:82`, `:84`). `captureSent` becomes true at `pay-core.ts:317`, `:367`, `:388`. The catch at `:428-429` gives the claim when `captureSent` is true or the path is in `WINDOW_PATHS` (`:265`).
 2. Read routes (`softError(..., "read")`, `pay-core.ts:239-240`) give 409 `MSG.startBlocked` for no-credit codes, else the code's own words or 503 `MSG.notNow`. A quote review (`:353`) and a check review (`:421`) give 409 `MSG.statusUnknown`.
-3. A pay refused with 402 "short" (`pay-core.ts:376`) gives `MSG.short` and no claim. The feature-off answer is 503 `MSG.notOpen` (`:260`). `/pay/link/confirm` rate limit gives the claim (`:288`); other rate limits give `MSG.slow` (`:65`).
-4. The game page sets `pay.captureIssued` when a pay, buy or confirm call is sent, before its answer is read (`packages/game-pack/zc-flow.js:769`).
-5. The status poll shows the claim only when `pay.captureIssued` or `pay.windowDone` is set (`zc-flow.js:834`). Otherwise it shows `PAY.checkFailed` (`zc-flow.js:228`): "The payment status could not be checked just now."
-6. Known limit: the flag at `zc-flow.js:769` is set before the answer, so a pay refused with 402 "short" (`pay-core.ts:376`) sets it. A later failed poll then shows the claim (`zc-flow.js:834`).
-7. A quote with `waiting` (`zc-flow.js:791`) starts the watch without setting either flag, so its failed poll shows `PAY.checkFailed`.
-8. "Open the payment window again" (`PAY.again`, `zc-flow.js:224`) is shown in the waiting box when `pay.frame` is set (`zc-flow.js:912`), and on the payee page (`public/pay-link.js:70`).
-9. The payee help line "Something not working? Contact support and say which game." (`public/pay-link.html:22`) starts hidden. `public/pay-link.js:53` un-hides it and shows the reload button when the page's own look-up fails; that button reloads the page (same line).
-10. A failed payment window shows "The payment window reported a problem..." (`public/pay-link.js:8`, `:46`) and the page then checks the status.
+3. A pay refused with 402 "short" (`pay-core.ts:376`) gives `MSG.short` and no claim. The feature-off answer is 503 `MSG.notOpen` (`:260`). The `/pay/link/confirm` rate limit gives the claim (`:288`); other rate limits give `MSG.slow` (`:65`).
+4. The game page sets `pay.captureIssued` before the answer of a pay, buy or confirm call is read (`packages/game-pack/zc-flow.js:772`).
+5. `payClick` clears it when a pay or buy is answered with a refusal listed in `PRE_CAPTURE_REFUSALS` (`zc-flow.js:768`; cleared at `:858`): 402 short, 404 no_item, 404 no_pack, 409 price_changed, 409 refused, 409 paid, 429 blocked. The server gives these before any capture (`pay-core.ts:225-231`, `:376`; the premise for the start codes is Moneypenny's, cited at `:214-220`, not checked here).
+6. The status poll shows the claim only when `pay.captureIssued` or `pay.windowDone` is set (`zc-flow.js:837`). Otherwise it shows `PAY.checkFailed` (`zc-flow.js:228`): "The payment status could not be checked just now."
+7. Known limit: a pay or buy answered with anything else (a timeout, a reply that is not JSON, a pending answer, a 5xx) keeps `captureIssued` set, so a later failed poll shows the claim (`zc-flow.js:837`). `/pay/confirm` also sets the flag (`:772`) and does not clear it.
+8. A quote with `waiting` (`zc-flow.js:794`) starts the watch and sets neither flag. Its failed poll shows `PAY.checkFailed` only if no earlier pay, buy or confirm call on the page has left `captureIssued` set, and no window has set `windowDone`. Both flags are reset only when a new pay or buy starts (`zc-flow.js:849`).
+9. "Open the payment window again" (`PAY.again`, `zc-flow.js:224`) is shown in the waiting box when `pay.frame` is set (`zc-flow.js:919`) and on the payee page (`public/pay-link.js:70`). The payee help line "Something not working? Contact support and say which game." (`public/pay-link.html:22`) starts hidden; `public/pay-link.js:53` un-hides it and shows a reload button. A failed payment window shows the status line at `public/pay-link.js:8`, `:46`.
 
 **Tests and generated docs**
+10. `tests/payfix21-refusal-flag.test.ts` (new) drives the game page: a refused pay or buy, then a failed poll, shows the neutral words; a non-JSON 502 pay, then a failed poll, shows the claim.
 11. `tests/payfix1-refusal-table.test.ts:261` returns early and passes without comparing when no Moneypenny checkout is beside the repo. `.github/workflows/test.yml` has no Moneypenny checkout step.
-12. `tests/payfix1-words-scan.test.ts:168` (R9) checks `docs/payfix1-*.md` for "nothing has been taken" and "nothing was taken" only. The other phrases in `FORBIDDEN` (`:18-24`) are not checked there. `tools/payfix1/wording-diff.mjs:16-17` puts a placeholder only on those two phrases.
-13. `docs/payfix1-wording-diff.md` regenerates byte for byte at d1ebc9b: `node tools/payfix1/wording-diff.mjs d8abc5f16c58 d1ebc9b290cf562e35daf3608c45368575dac1fc`.
-14. `docs/payfix1-status-diff.md` is built from the head dump at 7ff4b44. Its `functions/` code differs from d1ebc9b only in comment lines (`git diff 7ff4b44 d1ebc9b -- functions`). The live dump is not in the repository, so the 31 / 160 / 1222 split is not verified (`docs/payfix1-status-diff.md:5`). The Moneypenny line numbers in comments (`pay-core.ts:214`, `:220`) are cited and not checked here.
+12. `tests/payfix1-words-scan.test.ts:168` (R9) checks `docs/payfix1-*.md` for "nothing has been taken" and "nothing was taken" only. The other phrases in `FORBIDDEN` (`:18-24`) are not checked there. `tools/payfix1/wording-diff.mjs:16-17` puts a placeholder on those two phrases (and close variants).
+13. `docs/payfix1-wording-diff.md` is regenerated at this commit with node: `node tools/payfix1/wording-diff.mjs d8abc5f16c58 <this commit>`.
+14. `docs/payfix1-status-diff.md` is built from the head dump at 7ff4b44. Its `functions/` code differs from 7ff4b44 in comment lines only (`git diff 7ff4b44 <this commit> -- functions`). The live dump is not in the repository: the live column, the 31 / 160 / 1222 split and the grouped rows are not verified.
 15. `releases.json:4` keeps `releasedAt` null. `git diff 9bbe244 HEAD -- migrations` is empty.
 
-## 0.4.17 - 12 Dec 2026 (LIVE; commit d8abc5f16c58, merged into 0.4.18 by PR 35 in round 5)
+## 0.4.17 - 12 Dec 2026 (LIVE per the live version.json; the live commit is unverified; merged into 0.4.18 by PR 35)
 
 ### Changed
 - The addresses `/terms`, `/terms.html`, `/privacy` and `/privacy.html` now forward (302) to the Terms page on the Home site. Before this, they showed a 404 page. So what a visitor sees does change: the Terms and Privacy links now open the Terms text. `/privacy` goes to the `#privacy` section of that page (live check, 11 Dec 2026: `home.corporatetambola.com/terms` has `<h2 id="privacy">`). File: `public/_redirects`, commit `a47c931`.
 - Release tests now expect 0.4.17 on top and 0.4.16 directly under it. No other wording or rule change.
 
 ### Tests
-- `tests/release-0-4-17.test.ts` (new); pins updated in `release-0-2-2`, `release-0-3-0`, `release-0-3-1`, `release-0-3-2`, `release-0-4-0`, `release-0-4-1`, `release-0-4-16`, `sitemap-content`.
+- Files changed in the range `git diff --name-status 9bbe244 d8abc5f16c58` (31 files: 3 added, 26 modified, 2 deleted). This list is complete.
+- Tests: added `tests/release-0-4-17.test.ts` and `tests/terms-privacy-routes.test.ts`. Modified (23): `tests/release-0-2-2` to `release-0-4-16` (21 files), `tests/seo.test.ts`, `tests/sitemap-content.test.ts`.
+- Other: added `public/_redirects`; modified `package.json`, `releases.json`, `CHANGELOG.md`; deleted `docs/PAYMENTS.md` and `docs/STATUS-2026-12-12-1520GMT.md`.
 
 ## 0.4.16 - 8 Dec 2026 (not deployed)
 In plain words: console e-mails begin with the mark १३९, and the console says participants instead of players.

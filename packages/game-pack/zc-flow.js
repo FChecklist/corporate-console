@@ -763,6 +763,9 @@
   // PAY-FIX-1 round 5 (PAY1-A4 CC-M1, PAY1-B4 C-M1): a failed call must never fall back to the no-claim words on a call that can
   // capture money. So: a network error, a timeout (30 s), a reply that is not JSON (an edge error page) and a non-2xx answer with no message
   // all come back with failText. A non-2xx answer WITH a message keeps the server's own words (the server knows what it did).
+  // [HTTP status, error code] pairs the server gives only for a refusal before any capture (pay-core.ts ownWords at :225-231, and the 402 "short" at :376).
+  // payClick uses them to clear pay.captureIssued. Keep them in step with ownWords and START_OWN in functions/_lib/pay-core.ts.
+  const PRE_CAPTURE_REFUSALS = [[402, "short"], [404, "no_item"], [404, "no_pack"], [409, "price_changed"], [409, "refused"], [409, "paid"], [429, "blocked"]];
   async function payCall(method, path, body, failText = PAY.notNow) {
     const failed = (status) => ({ status, j: { ok: false, error: "busy", message: failText } });
     // round 15 (A15): a call that may capture money is marked the moment it is sent (the server does the same: captureSent). The status poll reads this.
@@ -849,6 +852,10 @@
     // round 4 (A3 M-CC-1, B3 C-1): pay and buy can capture credits, so a network failure on them gets the unclear words. Link creation cannot.
     const r = await payCall("POST", which === "pay" ? "/pay/pay" : which === "buy" ? "/pay/buy" : "/pay/link", a, which === "link" ? PAY.notNow : PAY.claim);
     pay.busyBtn = "";
+    // A pay or buy that the server refused BEFORE any capture took no money, so a later failed status poll must not show the claim.
+    // The codes are the server's own refusals (see PRE_CAPTURE_REFUSALS). Any other answer (a timeout, a reply that is not JSON,
+    // a pending answer) keeps captureIssued set, so the claim can still show.
+    if ((which === "pay" || which === "buy") && r.j && !r.j.ok && PRE_CAPTURE_REFUSALS.some(([s, e]) => r.status === s && r.j.error === e)) pay.captureIssued = false;
     if (which === "pay") {
       if (r.j && r.j.paid) return payPaid();
       pay.note = r.j.message || PAY.claim; // pay can capture credits: an unknown outcome gets the unclear words

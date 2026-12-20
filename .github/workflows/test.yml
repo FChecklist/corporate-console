@@ -1,5 +1,5 @@
 # Runs the console's own tests on every pull request (added 27 Nov 2026, console 0.4.1, after the audit of PR #11 found nothing ran them).
-# KNOWN_BASELINE_FAILURES (in the bun-test job below) lists two tests that failed on an older base (910d202e). Those two are allowed to fail; any other failing test makes the job red.
+# KNOWN_BASELINE_FAILURES (in the bun-test job below) lists the tests that are allowed to fail. Any other failing test makes the job red.
 name: tests
 on:
   pull_request:
