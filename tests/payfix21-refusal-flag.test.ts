@@ -12,6 +12,8 @@ const src = readFileSync(join(import.meta.dir, "../packages/game-pack/zc-flow.js
 const BASE = "http://localhost:8123";
 const Q_ENOUGH = { ok: true, game: "bingo", item: "250", label: "Moneypenny", price: { credits: 5000, usd: "50.00", inrMinor: 350000 }, balance: { credits: 6000, usd: "60.00", inrMinor: 420000 }, short: { credits: 0, usd: "0.00", inrMinor: 0 }, enough: true, currency: "INR" };
 
+const Q_SHORT = { ok: true, game: "bingo", item: "250", label: "Moneypenny", price: { credits: 5000, usd: "50.00", inrMinor: 350000 }, balance: { credits: 2000, usd: "20.00", inrMinor: 140000 }, short: { credits: 3000, usd: "30.00", inrMinor: 210000 }, enough: false };
+
 const tick = () => new Promise((r) => setTimeout(r, 15));
 type Reply = { status: number; body?: any; raw?: string };
 
@@ -61,7 +63,7 @@ for (const [name, refusal] of REFUSALS) {
 }
 
 test("buy refused before capture (402 short), then a failed poll shows the neutral words", async () => {
-  const t = boot({ ...quote, "POST /pay/buy": REFUSALS[0][1], "POST /pay/check": { status: 500, raw: "<html>Bad gateway</html>" } });
+  const t = boot({ "GET /pay/quote": { status: 200, body: Q_SHORT }, "POST /pay/buy": REFUSALS[0][1], "POST /pay/check": { status: 500, raw: "<html>Bad gateway</html>" } });
   try {
     await tick();
     t.d.getElementById("zf-buynow").click(); await tick(); await tick();
