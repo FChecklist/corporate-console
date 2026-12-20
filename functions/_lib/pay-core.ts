@@ -47,8 +47,8 @@ const EID = /^[A-Za-z0-9_-]{4,40}$/, ITEM = /^[A-Za-z0-9_.-]{1,40}$/, TOKEN = /^
 
 const json = (status: number, body: unknown, extra: Record<string, string> = {}) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...extra } });
 export const MSG = {
-  // THE PAYMENT-CLAIM SENTENCE (round 10). Shown ONLY where a capture call was issued in this request (game start after the call was sent) or where the
-  // payer's payment status is being asked after a payment window (confirm, check, payee confirm, payframe "failed"), and when that call fails.
+  // THE PAYMENT-CLAIM SENTENCE. Shown ONLY where a capture call was sent in this request (game start, /pay/confirm, /pay/link/confirm), or where a
+  // call fails after a payment window has finished (the two confirm routes). The status read (/pay/check) never shows it; the game pack's poll picks its own words (packages/game-pack/zc-flow.js payCheckOnce).
   claim: "Your payment could not be confirmed. Please do not pay again. If money was taken and no credits appear, contact support and say which game.",
   // the help words for the codes after which Moneypenny adds NO credit: a capture route only (a payment exists there)
   noCredit: "Your payment needs help. Please do not pay again. Contact support and say which game.",

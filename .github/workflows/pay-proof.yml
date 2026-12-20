@@ -1,0 +1,63 @@
+# PAY-FIX-1 proof run (console 0.4.18, round 18). Started by hand (workflow_dispatch) for one ref. It does NOT change anything in the repo.
+# It runs: the type check (tsc), the four targeted payment test files, the status-harness dump (uploaded as an artifact for tools/payfix1/status-diff.mjs),
+# and, only when the input `mutation` lists ids, the falsify tool on those mutation files (tools/falsify-run.mjs).
+# The full test suite runs in .github/workflows/test.yml on every pull request, not here.
+# No secrets are used. Actions are pinned by full commit SHA. Read-only repository permission.
+name: pay-proof
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Branch, tag or commit SHA to check (empty = the commit this workflow runs on)"
+        required: false
+        default: ""
+        type: string
+      mutation:
+        description: "Space-separated mutation ids from tools/mutations (empty = no mutation check)"
+        required: false
+        default: ""
+        type: string
+permissions:
+  contents: read
+jobs:
+  proof:
+    name: type check, targeted tests, status dump, mutations
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          fetch-depth: 0
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.4.4
+      - run: bun install
+      - name: Record the commit under test
+        run: git rev-parse HEAD | tee proof-head.txt
+      - name: Type check (tsc, the project's own config)
+        run: ./node_modules/.bin/tsc --noEmit -p tsconfig.json
+      - name: Targeted payment tests (payfix12-release, plain-errors, payfix5-round5, payfix1-words-scan)
+        run: bun test tests/payfix12-release.test.ts tests/plain-errors.test.ts tests/payfix5-round5.test.ts tests/payfix1-words-scan.test.ts 2>&1 | tee targeted.log
+      - name: Status-harness dump of this commit
+        run: DUMP_OUT="$GITHUB_WORKSPACE/status-head.json" bun test ./tools/payfix1/status-dump.ts 2>&1 | tee status-dump.log
+      - name: Mutation check (only the ids given in the input)
+        if: ${{ inputs.mutation != '' }}
+        env:
+          MUT_IDS: ${{ inputs.mutation }}
+        run: |
+          ids=""
+          for id in $MUT_IDS; do ids="$ids --id $id"; done
+          node tools/falsify-run.mjs --store tools/mutations $ids --json mutation-result.json 2>&1 | tee mutation.log
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: pay-proof-${{ github.run_id }}
+          path: |
+            proof-head.txt
+            targeted.log
+            status-dump.log
+            status-head.json
+            mutation.log
+            mutation-result.json
+          if-no-files-found: ignore
+          retention-days: 14

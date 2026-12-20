@@ -43,7 +43,7 @@ const openFrame = (frame) => {
       if (r.j && r.j.paid) return paidNow();
       // round 6 (CC-M2): a failed confirm with no message gets the unclear words; a successful answer that is not paid yet gets the pending words.
       $("msg").textContent = (r.j && r.j.message) || CLAIM; watch();
-    } else if (m === "failed") { closeFrame(); $("msg").textContent = WINDOW_FAILED; watch(); } // a failed window proves neither payment nor no payment: the page checks the status // round 5 (C-M2): the window's "failed" cannot prove nothing was taken
+    } else if (m === "failed") { closeFrame(); $("msg").textContent = WINDOW_FAILED; watch(); } // a failed window does not show whether a payment was made, so the page checks the status (round 5, C-M2)
     else if (m === "dismissed") closeFrame();
   };
   window.addEventListener("message", listener);
