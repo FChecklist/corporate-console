@@ -50,7 +50,7 @@ const openFrame = (frame) => {
 };
 (async () => {
   const r = await call("GET", "/pay/link/info?t=" + encodeURIComponent(t));
-  if (!r.j.ok) { $("msg").textContent = r.j.message || NOTNOW; const rt = $("retry"); rt.hidden = false; rt.addEventListener("click", () => location.reload()); return; }
+  if (!r.j.ok) { $("msg").textContent = r.j.message || NOTNOW; $("helpnext").hidden = false; /* round 16: the help line appears only after the page's own look failed */ const rt = $("retry"); rt.hidden = false; rt.addEventListener("click", () => location.reload()); return; }
   $("title").textContent = "Pay for " + (r.j.gameName || "a game");
   if (r.j.covered && r.j.paid === true) { $("title").textContent = "Paid"; $("msg").textContent = "This game is already paid for. Thank you."; return; }
   if (r.j.covered) { $("msg").textContent = "Nothing is due on this link yet. Please ask the organizer to press Pay in their console."; return; } // 0.4.14: covered but not paid (the answer says nothing_due): never "already paid for"

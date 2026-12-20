@@ -53,3 +53,13 @@ test("round 14: the build's version, footer source (version.json) and sitemap da
   const check = readFileSync(join(root, "tools/deploy/check-dist.mjs"), "utf8");
   expect(check).toContain("publicReleases(JSON.parse(readFileSync(rf, \"utf8\")))[0]");
 });
+
+test("the payee help line is hidden until the page's own look fails (round 16, audit A16): it never asserts unavailability in the normal state", () => {
+  const html = readFileSync(join(root, "public/pay-link.html"), "utf8");
+  const js = readFileSync(join(root, "public/pay-link.js"), "utf8");
+  expect(html).toContain('id="helpnext" hidden');
+  // the only place that reveals it is the failed-look branch (the same branch that reveals the reload button)
+  expect(js.match(/helpnext"\)\.hidden = false/g) ?? []).toHaveLength(1);
+  const branch = js.slice(js.indexOf('helpnext").hidden = false'), js.indexOf('helpnext").hidden = false') + 200);
+  expect(branch).toContain('rt.hidden = false');
+});
