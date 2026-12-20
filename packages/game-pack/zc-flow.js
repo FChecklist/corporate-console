@@ -830,7 +830,8 @@
     const failWords = pay.windowDone ? PAY.claim : PAY.notNow;
     const r = await payCall("POST", "/pay/check", payAsk(), failWords);
     if (r.j && r.j.paid) return payPaid();
-    if (!(r.status >= 200 && r.status < 300 && r.j && r.j.ok)) { pay.note = r.j.message || failWords; payRedraw(); }
+    // round 15: the poll never takes the server's message: the words are the client's own, chosen by pay.windowDone (the server cannot know the window state)
+    if (!(r.status >= 200 && r.status < 300 && r.j && r.j.ok)) { pay.note = failWords; payRedraw(); }
   }
   api.payCheckOnce = payCheckOnce;
   async function payPaid() { payStop(); payOverlayClose(); await refreshDash(); state.info = { ...(state.info || {}), published: true, paid: true }; state.done[6] = true; state.view = "steps"; state.open = 6; draw(); }

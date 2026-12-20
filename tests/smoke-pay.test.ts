@@ -114,7 +114,7 @@ const SCENARIOS: Scenario[] = [
   ["timeout", "Moneypenny does not answer: the unclear words, nothing taken", async (w) => {
     w.fake.state.down = true;
     for (const [m, p, b] of [["GET", w.Q(), undefined], ["POST", "/pay/pay", w.ask()], ["POST", "/pay/buy", w.ask()], ["POST", "/pay/link", w.ask()], ["POST", "/pay/check", w.ask()]] as const) {
-      const r = await w.call(m, p, b); expect([p, r.status, r.json.error]).toEqual([p, 503, "busy"]); expect(r.json.message).toMatch(["/pay/pay", "/pay/buy", "/pay/check"].includes(p) ? /^Your payment could not be confirmed\. Please do not pay again\./ : /^Payment is not available just now\. The game stays as it is\./); // round 10: a call that issued a capture gets the payment-claim words; quote and link create do not
+      const r = await w.call(m, p, b); expect([p, r.status, r.json.error]).toEqual([p, 503, "busy"]); expect(r.json.message).toMatch(["/pay/pay", "/pay/buy"].includes(p) ? /^Your payment could not be confirmed\. Please do not pay again\./ : /^Payment is not available just now\. The game stays as it is\./); // round 15: a call that issued a capture (pay, buy) gets the claim; quote, link create and the status read (check) get the no-claim words
       expect(r.json.message).not.toMatch(/moneypenny|razorpay|it services|api|server|error/i);
     }
     expect(w.state().pay_state).toBe("waiting");

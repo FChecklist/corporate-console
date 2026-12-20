@@ -110,7 +110,6 @@ test("R3 (client): the claim is used only on capture-issued calls: the status ch
   const USES: Array<[string, RegExp]> = [
     ["zc-flow.js", /const failWords = pay\.windowDone \? PAY\.claim : PAY\.notNow;/], // the status poll: the claim only after a finished window (see R7)
     ["zc-flow.js", /payCall\("POST", "\/pay\/confirm", \{ \.\.\.a, orderId: frame\.orderId, resp: ev\.data\.resp \}, PAY\.claim\)/], // the payment window finished: confirm
-    ["zc-flow.js", /pay\.note = r\.j\.message \|\| failWords; payRedraw\(\);/], // the status poll failed: the same gated words
     ["zc-flow.js", /pay\.note = r\.j\.message \|\| PAY\.claim; \/\/ pay can capture credits/], // pay: the start call was sent
     ["zc-flow.js", /else pay\.note = r\.j\.message \|\| PAY\.claim; \/\/ buy can capture credits too/], // buy: the start call was sent
     ["zc-flow.js", /which === "link" \? PAY\.notNow : PAY\.claim\);/], // pay and buy calls failing: claim; the link call: no-claim words
@@ -143,6 +142,8 @@ test("R7: the payment-status poll (zc-flow payCheckOnce, and every watch path) u
   const gated = "pay.windowDone ? PAY.claim : PAY.notNow";
   expect(body.includes(gated)).toBe(true);
   expect(body.replace(gated, "").match(/PAY\.claim|CLAIM/g) ?? []).toEqual([]);
+  // round 15: the poll never takes the server's message (a server reply carrying the claim must not reach the payer before the window finished)
+  expect(body.includes("r.j.message")).toBe(false);
   // the window flag is set only by the window's own events (paid, failed), never by a poll, quote or start answer
   const flags = zc.split("\n").map((l, i) => ({ l, i: i + 1 })).filter(({ l }) => l.includes("windowDone = true"));
   expect(flags.map(({ l }) => l.match(/t === "(\w+)"/)?.[1])).toEqual(["paid", "failed"]);

@@ -190,8 +190,8 @@ t("Moneypenny itself is down: the quote, the buy and the link all give the kind 
   }
   // round 3 (A2 CON-M1): buy can capture credits, so a failure there gets the unclear words
   { const r = await w.call("POST", "/pay/buy", w.ask()); expect([r.status, r.json.error]).toEqual([503, "busy"]); expect(r.json.message).toMatch(/^Your payment could not be confirmed\. Please do not pay again\./); }
-  // PAY-FIX-1 (round 2): "check" can run after a payment was taken, so it gets the unclear words, not the pre-payment kind words
-  { const r = await w.call("POST", "/pay/check", w.ask()); expect([r.status, r.json.error]).toEqual([503, "busy"]); expect(r.json.message).toMatch(/^Your payment could not be confirmed\. Please do not pay again\./); }
+  // round 15: "check" is a status read (no capture): the no-claim words; the client shows the claim only after a finished window
+  { const r = await w.call("POST", "/pay/check", w.ask()); expect([r.status, r.json.error]).toEqual([503, "busy"]); expect(r.json.message).toMatch(KIND); }
   expect(w.gameState().pay_state).toBe("waiting"); expect(w.balance()).toBe(0); expect(w.its.seen.requests.length).toBe(0);
 });
 t("the kind words say what is happening and what to do, with no first-person word and no threat", () => {

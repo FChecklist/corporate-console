@@ -3,6 +3,7 @@
 // Reads git objects with `git cat-file -p` (no shell pipes, no working tree). For every changed file under a payer-visible path it lists the
 // string literals (JS/TS/MJS: quoted and template literals, comments stripped; HTML: text nodes and alt/title/aria-label/placeholder/value
 // attributes; releases.json: userNote and what) that exist in one ref and not the other, as a multiset difference.
+// JavaScript literals are listed only when they contain a space (a sentence or a label); identifiers, status codes, paths and type names are not payer words.
 // Limits: a string that moves within a file is shown as removed and added; a string that is also used elsewhere in the same file is counted once per occurrence;
 // CSS and images carry no words and are listed without strings. Tests, docs, migrations, configs and tools are not payer-visible and are listed by name only.
 import { execFileSync } from "node:child_process";
@@ -16,13 +17,46 @@ const sha = (ref) => git("rev-parse", "--short=12", ref).trim();
 const VISIBLE = /^(public\/|packages\/game-pack\/|functions\/|build\.mjs$|seo\.mjs$|releases\.json$)/;
 const WORDY = /\.(m?js|ts|html|json)$/;
 
-function stripJsComments(src) {
-  return src.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/(^|\s)\/\/[^\n]*/g, "$1");
-}
+// A small scanner, not a regex: it walks the source once and keeps the text of each string literal (single, double and template, with
+// their escapes as written). Comments and regular-expression literals are skipped, so a regex or a comment never becomes a "word".
 function jsStrings(src) {
   const out = [];
-  const code = stripJsComments(src);
-  for (const m of code.matchAll(/"((?:[^"\\\n]|\\.)*)"|'((?:[^'\\\n]|\\.)*)'|`((?:[^`\\]|\\.)*)`/g)) out.push(m[1] ?? m[2] ?? m[3] ?? "");
+  const n = src.length;
+  let i = 0, prev = "";
+  while (i < n) {
+    const c = src[i];
+    if (c === "/" && src[i + 1] === "/") { while (i < n && src[i] !== "\n") i++; continue; }
+    if (c === "/" && src[i + 1] === "*") { const e = src.indexOf("*/", i + 2); i = e < 0 ? n : e + 2; prev = " "; continue; }
+    if (c === '"' || c === "'") {
+      let j = i + 1, s = "";
+      while (j < n && src[j] !== c && src[j] !== "\n") { if (src[j] === "\\") { s += src[j] + (src[j + 1] ?? ""); j += 2; } else { s += src[j]; j++; } }
+      out.push(s); i = j + 1; prev = c; continue;
+    }
+    if (c === "`") {
+      let j = i + 1, s = "", depth = 0;
+      while (j < n && (src[j] !== "`" || depth > 0)) {
+        if (src[j] === "\\") { if (depth === 0) s += src[j] + (src[j + 1] ?? ""); j += 2; continue; }
+        if (src[j] === "$" && src[j + 1] === "{") { depth++; j += 2; continue; }
+        if (src[j] === "}" && depth > 0) { depth--; j++; continue; }
+        if (depth === 0) s += src[j];
+        j++;
+      }
+      out.push(s); i = j + 1; prev = "`"; continue;
+    }
+    // a "/" after an operator, an opening bracket, or at the start is a regular-expression literal: skip it to its closing "/"
+    if (c === "/" && (prev === "" || "(,=:[!&|?{};+-*%<>~^".includes(prev))) {
+      let j = i + 1, inClass = false;
+      while (j < n && src[j] !== "\n") {
+        if (src[j] === "\\") { j += 2; continue; }
+        if (src[j] === "[") inClass = true; else if (src[j] === "]") inClass = false;
+        else if (src[j] === "/" && !inClass) break;
+        j++;
+      }
+      i = j + 1; prev = "/"; continue;
+    }
+    if (!/\s/.test(c)) prev = c;
+    i++;
+  }
   return out;
 }
 function htmlStrings(src) {
@@ -40,8 +74,10 @@ function jsonStrings(src) {
 const keep = (s) => { const t = s.replace(/\s+/g, " ").trim(); return t.length >= 3 && /[A-Za-z]/.test(t) ? t : null; };
 function wordsOf(path, text) {
   if (text == null) return [];
-  const raw = path.endsWith(".html") ? htmlStrings(text) : path.endsWith(".json") ? jsonStrings(text) : jsStrings(text);
-  return raw.map(keep).filter(Boolean);
+  if (path.endsWith(".html")) return htmlStrings(text).map(keep).filter(Boolean);
+  if (path.endsWith(".json")) return jsonStrings(text).map(keep).filter(Boolean);
+  // JavaScript: only literals that contain a space (a sentence or a label). Identifiers, codes, paths and type names are not payer words.
+  return jsStrings(text).filter((x) => /\s/.test(x.trim())).map(keep).filter(Boolean);
 }
 function multisetDiff(a, b) {
   const count = (xs) => { const m = new Map(); for (const x of xs) m.set(x, (m.get(x) || 0) + 1); return m; };

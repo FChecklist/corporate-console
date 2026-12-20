@@ -212,7 +212,7 @@ async function settle(env: Env, doFetch: typeof fetch, now: number, db: D1, game
 // Round 10: each refusal's words follow from the ROUTE (not from a default code list):
 //  "start"  the game start (/pay/pay, /pay/buy): the start call is a capture call, so a failure after it sends the payment-claim words.
 //           Own words only for codes that are refused with NO capture in that call (PROVEN_START, proof in CHANGELOG.md), too_many_new_accounts, already_paid.
-//  "window" a payment window has finished (/pay/confirm, /pay/check, /pay/link/confirm): every failure sends the payment-claim words, except already_paid.
+//  "window" a payment window has finished (/pay/confirm, /pay/link/confirm): every failure sends the payment-claim words, except already_paid. (/pay/check is a read.)
 //  "read"   no capture call (quote, link create, payee look and start, ownership check): accurate refusal words, or the no-claim words (notNow).
 export type Route = "start" | "window" | "read";
 // codes the game start refuses before any capture in THAT call (moneypenny src/gamepay.js: no_item :38 catalogue check; no_pack_covers :157 after
@@ -261,7 +261,8 @@ export async function handlePay(req: Request, env: Env, now: number, deps: PayDe
   const doFetch = deps.fetch ?? fetch, mnp = deps.mnp ?? mnpClient(env, doFetch), db = tables(env);
   // true once a call that may capture money has been SENT in this request: a failure after that gets the payment-claim words
   let captureSent = false;
-  const WINDOW_PATHS = ["/pay/confirm", "/pay/check", "/pay/link/confirm"]; // a payment window has finished on these
+  // routes that are answers AFTER a capture call (confirm sends one): their failures are the claim words. /pay/check is a status read that issues no capture (round 15): it is not here, and the client decides its words by pay.windowDone
+  const WINDOW_PATHS = ["/pay/confirm", "/pay/link/confirm"];
   try {
     const rawText = req.method === "POST" ? await req.text().catch(() => "") : "";
     let body: any = null; try { body = rawText ? JSON.parse(rawText) : null; } catch { body = null; }
@@ -414,11 +415,11 @@ export async function handlePay(req: Request, env: Env, now: number, deps: PayDe
       const a = asks(body);
       if (!a || !origins(env)[a.game]) return reply(fail(400, "invalid", MSG.bad));
       { const no = await mine(a); if (no) return reply(no); }
-      captureSent = true; // the payment status is being asked after a payment window
+      // round 15: a status READ. It issues no capture, and the server cannot know whether a payment window has finished (the client does): so no claim words here.
       const s = await mnp.get(`/v1/game_pay/status?order_ref=${encodeURIComponent(a.eid)}`);
-      if (s.status !== 200 || !s.body?.ok) return reply(softError(codeOf(s), "window"));
-      if (s.body.status === "review") return reply(afterCapture("review"));
-      if (s.body.paid === true || s.body.status === "paid") { await noteGame(env, db, now, { ...me, ...a }, false); const left = await settle(env, doFetch, now, db, a.game, a.eid, s.body.item); return reply(left ?? json(200, { ok: true, paid: true })); } // a game Moneypenny calls paid is told even when the console's own note is gone (older than 90 days, another database): the signed-in organizer is the owner the game just confirmed
+      if (s.status !== 200 || !s.body?.ok) return reply(softError(codeOf(s), "read"));
+      if (s.body.status === "review") return reply(fail(409, "review", MSG.statusUnknown));
+      if (s.body.paid === true || s.body.status === "paid") { await noteGame(env, db, now, { ...me, ...a }, false); const left = await settle(env, doFetch, now, db, a.game, a.eid, s.body.item); if (left) return reply(left.status === 202 ? json(202, { ok: true, paid: false, pending: true, message: MSG.statusUnknown }) : fail(409, "review", MSG.statusUnknown)); return reply(json(200, { ok: true, paid: true })); } // a game Moneypenny calls paid is told even when the console's own note is gone (older than 90 days, another database): the signed-in organizer is the owner the game just confirmed
       return reply(json(200, { ok: true, paid: false })); // not paid yet: silent by design (the poll keeps looking)
     }
     return reply(fail(404, "not_found", "There is nothing at this address."));

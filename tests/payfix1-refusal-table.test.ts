@@ -109,7 +109,7 @@ const ROWS: Row[] = [
   { name: "pay", kind: "start", forcedKey: "POST /v1/game_pay/start", go: (w) => w.call("POST", "/pay/pay", ASK) },
   { name: "buy", kind: "start", forcedKey: "POST /v1/game_pay/start", go: (w) => w.call("POST", "/pay/buy", ASK) },
   { name: "confirm", kind: "window", forcedKey: "POST /v1/game_pay/confirm", go: (w) => w.call("POST", "/pay/confirm", { ...ASK, orderId: "o1", resp: RESP }) },
-  { name: "check", kind: "window", forcedKey: "GET /v1/game_pay/status", go: (w) => w.call("POST", "/pay/check", ASK) },
+  { name: "check", kind: "read", forcedKey: "GET /v1/game_pay/status", go: (w) => w.call("POST", "/pay/check", ASK) },
   { name: "link", kind: "read", forcedKey: "POST /v1/game_pay/link", go: (w) => w.call("POST", "/pay/link", ASK) },
   { name: "link/info (lookup)", kind: "read", forcedKey: "GET /v1/game_pay/link", go: (w) => w.call("GET", "/pay/link/info?t=" + TOKEN) },
   { name: "link/start (lookup)", kind: "read", forcedKey: "GET /v1/game_pay/link", go: (w) => w.call("POST", "/pay/link/start", { t: TOKEN, email: "demo2@demo-test.invalid" }) },
@@ -243,12 +243,12 @@ test("a quote whose settle fails is not 'paid' on screen: 409 review with the no
   expect([r.status, r.j.error, r.j.message]).toEqual([409, "review", MSG.statusUnknown]);
 });
 
-test("settle answers (Moneypenny says paid; the game refuses the notice, or cannot be reached) carry the payment-claim words", async () => {
+test("settle answers on the status check (Moneypenny says paid; the game refuses the notice, or cannot be reached) carry the status words (round 15: /pay/check is a read)", async () => {
   for (const [mode, want] of [["refused", 409], ["down", 202]] as const) {
     const w = await world(undefined, mode);
     w.forced.set("GET /v1/game_pay/status", { status: 200, body: { ok: true, paid: true, status: "paid", item: "250" } });
     const r = await w.call("POST", "/pay/check", ASK);
-    expect({ mode, status: r.status, message: r.j?.message }).toEqual({ mode, status: want, message: CLAIM });
+    expect({ mode, status: r.status, message: r.j?.message }).toEqual({ mode, status: want, message: MSG.statusUnknown });
   }
 });
 

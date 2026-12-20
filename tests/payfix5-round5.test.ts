@@ -102,3 +102,38 @@ test("C5-6 a normal 'not paid yet' check answer (200, ok) shows no message: no f
     expect(t.text()).not.toMatch(unclearWords);
   } finally { t.stop(); }
 });
+
+// ---- round 15 (audits PAY1-A14 M1, PAY1-B14 M1): the status poll and the server's /pay/check answer ----
+// /pay/check is a status read (no capture). The server answers it with no-claim words; the client's poll picks its words by pay.windowDone,
+// and never takes the server's message. A reply that carries the claim must not reach the payer before a payment window has finished.
+const CLAIM_15 = "Your payment could not be confirmed. Please do not pay again. If money was taken and no credits appear, contact support and say which game.";
+const NOT_NOW_15 = "Payment is not available just now. The game stays as it is.";
+test("R15-1 status poll, the server's failure carries the claim as its message, NO payment window has finished: the payer sees the no-claim words", async () => {
+  const t = boot({ ...quoteOk(Q_ENOUGH), "POST /pay/check": { status: 503, body: { ok: false, error: "busy", message: CLAIM_15 } } });
+  try {
+    await tick();
+    t.F.pay.windowDone = false;
+    await t.F.payCheckOnce(); await tick();
+    expect(t.text()).toContain(NOT_NOW_15);
+    expect(t.text()).not.toContain(CLAIM_15);
+  } finally { t.stop(); }
+});
+test("R15-2 the same failure after a payment window has finished: the claim (the window is finished and the status is asked)", async () => {
+  const t = boot({ ...quoteOk(Q_ENOUGH), "POST /pay/check": { status: 503, body: { ok: false, error: "busy", message: NOT_NOW_15 } } });
+  try {
+    await tick();
+    t.F.pay.windowDone = true;
+    await t.F.payCheckOnce(); await tick();
+    expect(t.text()).toContain(CLAIM_15);
+  } finally { t.stop(); }
+});
+test("R15-3 a review answer to the status poll before a window has finished: no claim (the server's status words are not shown either: the client's own words)", async () => {
+  const t = boot({ ...quoteOk(Q_ENOUGH), "POST /pay/check": { status: 409, body: { ok: false, error: "review", message: "The game's status cannot be shown just now. Please contact support and say which game." } } });
+  try {
+    await tick();
+    t.F.pay.windowDone = false;
+    await t.F.payCheckOnce(); await tick();
+    expect(t.text()).not.toContain(CLAIM_15);
+    expect(t.text()).toContain(NOT_NOW_15);
+  } finally { t.stop(); }
+});
