@@ -1,5 +1,5 @@
 // PAY-FIX-1 round 11 (audits PAY1-A10, PAY1-B10). THE WORDS SCAN. It reads every string a payer can see on a payment path (double-quoted,
-// single-quoted and template literals, comments excluded) and checks the rules of CHANGELOG.md 0.4.18, "The rule". It has no whitelist of
+// single-quoted and template literals, comments excluded) and checks the rules R1-R5 listed below. It has no whitelist of
 // neutral sentences: a new sentence is checked by the rules below, not by being listed.
 // R1 forbidden phrases appear in no payer-visible string (nothing has been taken, a money claim the window does not prove, a pay/try-again instruction).
 // R2 the sentences that say "pay again" are exactly the server's claim and help sentences (MSG.claim, MSG.noCredit) and their client copies.
@@ -165,7 +165,7 @@ test("R8: the payee help line (pay-link.html) carries no forbidden phrase", () =
   expect(html.toLowerCase()).not.toContain("nothing has been taken");
 });
 
-test("R9: the generated docs (docs/payfix1-*.md) carry no sentence the rules forbid", () => {
+test("R9: the generated docs (docs/payfix1-*.md) contain neither 'nothing has been taken' nor 'nothing was taken' (only these two phrases are checked)", () => {
   const files = readdirSync(new URL("docs/", ROOT)).filter((f) => /^payfix1-.*\.md$/.test(f));
   expect(files.length).toBeGreaterThan(0);
   for (const f of files) {

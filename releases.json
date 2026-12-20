@@ -2,7 +2,7 @@
  {
   "version": "0.4.18",
   "releasedAt": null,
-  "note": "console 0.4.18 (PAY-FIX-1; NOT deployed; releasedAt is null until tools/deploy/stamp-release.mjs sets it at deploy). Payment messages: the payment-claim sentence only where a capture call was sent or a payment window finished; a quote never shows it; a failed payment window shows a status line and checks the status. See CHANGELOG.md 0.4.18. Do not ship before the Moneypenny cron is verified live.",
+  "note": "console 0.4.18 (PAY-FIX-1; NOT deployed; releasedAt is null until tools/deploy/stamp-release.mjs sets it at deploy). Payment messages: see CHANGELOG.md 0.4.18. Do not ship before the Moneypenny cron is verified live.",
   "userNote": "Clearer messages on the payment step when something needs a second look."
  },
  {

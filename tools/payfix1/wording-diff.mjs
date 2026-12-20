@@ -12,7 +12,7 @@ const live = process.argv[2] || "d8abc5f16c58";
 const head = process.argv[3] || "HEAD";
 const git = (...a) => execFileSync("git", a, { encoding: "utf8", maxBuffer: 256 * 1024 * 1024 });
 const blob = (ref, path) => { try { return git("cat-file", "-p", `${ref}:${path}`); } catch { return null; } };
-// A sentence the owner's rule forbids is never reproduced in a generated doc: it is shown as a placeholder (round 19).
+// A sentence matching FORBIDDEN_SENTENCE (only "nothing has been taken" / "nothing was taken") is shown as a placeholder (round 19). Other forbidden phrases are not covered here.
 const FORBIDDEN_SENTENCE = /nothing\s+(has|was)\s+(been\s+)?taken/i;
 const safe = (s) => (FORBIDDEN_SENTENCE.test(s) ? "[text omitted: contains a phrase the payment rules forbid]" : s);
 const sha = (ref) => git("rev-parse", "--short=12", ref).trim();

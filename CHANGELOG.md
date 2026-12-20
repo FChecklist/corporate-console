@@ -5,26 +5,26 @@ Numbering: 0.4.0 = `GET /api/me` for Home and the games. 0.3.2 = the line before
 
 ## 0.4.18 - 20 Dec 2026 (PAY-FIX-1; NOT deployed; do not ship before the Moneypenny cron is verified live)
 
+Line numbers are at code commit d1ebc9b. Each bullet was checked against that line.
+
 **Payer words**
-1. The payment-claim sentence (`MSG.claim`, `functions/_lib/pay-core.ts:52`) reaches the payer only on the start routes and the window routes, after a capture call was sent (`captureSent` at `pay-core.ts:317`, `:367`, `:388`) or on a failure of `/pay/confirm` or `/pay/link/confirm` (catch, `pay-core.ts:426-429`).
-2. Quote, payment-link creation, payee look and start, and `/pay/check` do not show it. Their failures use `softError(..., "read")` (`pay-core.ts:238`) or the catch's no-claim answer (`:426-429`). `/pay/check` replaces the settle result with the status words (`pay-core.ts:421-422`).
-3. The game page's status poll shows the claim only when `pay.captureIssued` or `pay.windowDone` is set (`packages/game-pack/zc-flow.js:834`). Otherwise it shows "The payment status could not be checked just now." (`PAY.checkFailed`, `zc-flow.js:228`). That sentence asserts nothing about money.
-4. A poll started from a quote whose status is `waiting` (`zc-flow.js:790`) has neither flag set, so its failure shows the sentence in item 3.
-5. A failed payment window shows "The payment window reported a problem. This page is checking the payment status." (`public/pay-link.js:8`, `:46`; `zc-flow.js:811`).
-6. The payee help line "Something not working? Contact support and say which game." (`public/pay-link.html:22`) is shown only by the failed-look branch (`public/pay-link.js:53`). "Reload this page" reloads the page (`pay-link.js:53`).
-7. A rate-limited payee confirm (`/pay/link/confirm`) answers with the claim (`pay-core.ts:288`). Other rate limits answer "Too many requests just now. The game stays as it is." (`MSG.slow`, `pay-core.ts:65`).
-8. "Open the payment window again" (`PAY.again`, `zc-flow.js:224`) is shown in the game page's waiting box when `pay.frame` is set (`zc-flow.js:911`), and on the payee page (`public/pay-link.js:70`).
+1. `MSG.claim` (`functions/_lib/pay-core.ts:52`) is used in `afterCapture` only (`pay-core.ts:81`, `:82`, `:84`). `captureSent` becomes true at `pay-core.ts:317`, `:367`, `:388`. The catch at `:428-429` gives the claim when `captureSent` is true or the path is in `WINDOW_PATHS` (`:265`).
+2. Read routes (`softError(..., "read")`, `pay-core.ts:239-240`) give 409 `MSG.startBlocked` for no-credit codes, else the code's own words or 503 `MSG.notNow`. A quote review (`:353`) and a check review (`:421`) give 409 `MSG.statusUnknown`.
+3. A pay refused with 402 "short" (`pay-core.ts:376`) gives `MSG.short` and no claim. The feature-off answer is 503 `MSG.notOpen` (`:260`). `/pay/link/confirm` rate limit gives the claim (`:288`); other rate limits give `MSG.slow` (`:65`).
+4. The game page sets `pay.captureIssued` when a pay, buy or confirm call is sent, before its answer is read (`packages/game-pack/zc-flow.js:769`).
+5. The status poll shows the claim only when `pay.captureIssued` or `pay.windowDone` is set (`zc-flow.js:834`). Otherwise it shows `PAY.checkFailed` (`zc-flow.js:228`): "The payment status could not be checked just now."
+6. Known limit: the flag at `zc-flow.js:769` is set before the answer, so a pay refused with 402 "short" (`pay-core.ts:376`) sets it. A later failed poll then shows the claim (`zc-flow.js:834`).
+7. A quote with `waiting` (`zc-flow.js:791`) starts the watch without setting either flag, so its failed poll shows `PAY.checkFailed`.
+8. "Open the payment window again" (`PAY.again`, `zc-flow.js:224`) is shown in the waiting box when `pay.frame` is set (`zc-flow.js:912`), and on the payee page (`public/pay-link.js:70`).
+9. The payee help line "Something not working? Contact support and say which game." (`public/pay-link.html:22`) starts hidden. `public/pay-link.js:53` un-hides it and shows the reload button when the page's own look-up fails; that button reloads the page (same line).
+10. A failed payment window shows "The payment window reported a problem..." (`public/pay-link.js:8`, `:46`) and the page then checks the status.
 
-**Refusals by route** (`functions/_lib/pay-core.ts`)
-9. Read routes (`softError`, `:238`): the code's own words where `ownWords` lists them; no-credit codes get "This payment cannot start just now. Please ask for help."; any other failure gets "Payment is not available just now. The game stays as it is." (503).
-10. Game start (`/pay/pay`, `/pay/buy`): own words for the codes in `PROVEN_START` (`:221`), `too_many_new_accounts` and `already_paid`. No-credit codes get "Your payment needs help. Please do not pay again. Contact support and say which game." Any other failure gets the claim (`softError`, `:238`).
-11. Confirm routes: the claim for Moneypenny refusal codes, except `already_paid` (own words) and the no-credit codes. Other answers keep their own status: 400 invalid (`:316`, `:385`) and 403 ownership (`:336`). The 503 not-open answer (`:260`) applies to every route.
-12. The ownership check `mine` (`:333-336`) returns 403 with the not-yours or size-changed words. A throw inside it goes to the catch (`:426-429`): 503 "Payment is not available just now. The game stays as it is." on quote, pay, buy, link and check; the claim on `/pay/confirm` and `/pay/link/confirm`.
-13. A quote or status check with review status gets 409 "The game's status cannot be shown just now. Please contact support and say which game." (`pay-core.ts:353`, `:421`).
-
-**Other facts**
-14. Not deployed: `releasedAt` is null (`releases.json:4`), so the public What's new page does not show 0.4.18 (`tests/payfix12-release.test.ts`). No migration changed (`git diff 9bbe244 HEAD -- migrations` is empty).
-15. Generated tables: `docs/payfix1-wording-diff.md` (`tools/payfix1/wording-diff.mjs`; a sentence the rules forbid is shown as a placeholder) and `docs/payfix1-status-diff.md` (`tools/payfix1/status-diff.mjs`), built from a live dump kept outside the repository and the head dump of CI artifact `pay-proof-50614799309` (commit 7ff4b44; its server code equals this head apart from comments: `git diff 7ff4b44 HEAD -- functions`). The status harness covers `/pay/credits` (`tools/payfix1/status-dump.ts:165`) and not `/pay/event`. Not verified: the 31 / 160 / 1222 split. The live dump is not in the repository (`tests/fixtures/moneypenny-codes.json` is absent at `d8abc5f16c58`), so the split cannot be reproduced from it. Not verified: the meaning of the window's "failed" event, and the Moneypenny line numbers in comments at `pay-core.ts:214-221`. Dependencies are not locked: no `bun.lock` is committed; `.github/workflows/test.yml` pins bun 1.4.4 only.
+**Tests and generated docs**
+11. `tests/payfix1-refusal-table.test.ts:261` returns early and passes without comparing when no Moneypenny checkout is beside the repo. `.github/workflows/test.yml` has no Moneypenny checkout step.
+12. `tests/payfix1-words-scan.test.ts:168` (R9) checks `docs/payfix1-*.md` for "nothing has been taken" and "nothing was taken" only. The other phrases in `FORBIDDEN` (`:18-24`) are not checked there. `tools/payfix1/wording-diff.mjs:16-17` puts a placeholder only on those two phrases.
+13. `docs/payfix1-wording-diff.md` regenerates byte for byte at d1ebc9b: `node tools/payfix1/wording-diff.mjs d8abc5f16c58 d1ebc9b290cf562e35daf3608c45368575dac1fc`.
+14. `docs/payfix1-status-diff.md` is built from the head dump at 7ff4b44. Its `functions/` code differs from d1ebc9b only in comment lines (`git diff 7ff4b44 d1ebc9b -- functions`). The live dump is not in the repository, so the 31 / 160 / 1222 split is not verified (`docs/payfix1-status-diff.md:5`). The Moneypenny line numbers in comments (`pay-core.ts:214`, `:220`) are cited and not checked here.
+15. `releases.json:4` keeps `releasedAt` null. `git diff 9bbe244 HEAD -- migrations` is empty.
 
 ## 0.4.17 - 12 Dec 2026 (LIVE; commit d8abc5f16c58, merged into 0.4.18 by PR 35 in round 5)
 

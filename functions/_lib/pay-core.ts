@@ -85,7 +85,7 @@ export function afterCapture(kind: "claim" | "noCredit" | "review" | "pending", 
 }
 
 /** Codes after which Moneypenny adds NO credit for the order (the payment side took the money, or nothing was credited). Source: moneypenny src/gamepay.js:247,280;
- *  src/gate.js:235,238,239; src/wallet.js:139,142,154,170,174 . The refusal table test compares against a Moneypenny checkout beside this repository; in CI that test is skipped (see tests/payfix1-refusal-table.test.ts). */
+ *  src/gate.js:235,238,239; src/wallet.js:139,142,154,170,174 . The refusal table test compares against a Moneypenny checkout beside this repository; without one (as in CI) its R5 test returns early and passes without comparing (tests/payfix1-refusal-table.test.ts:261). */
 const NO_CREDIT_CODES = ["payer_mismatch", "order_mismatch", "payment_mismatch", "order_already_paid", "duplicate_ref", "payment_conflict", "payment_reversed", "amount_exceeds_payment"];
 
 function origins(env: Env): Record<string, string> { try { return JSON.parse(env.GAME_ORIGINS); } catch { return {}; } }

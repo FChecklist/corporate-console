@@ -5,7 +5,7 @@
 //            Own words only for codes refused with no capture in that call (PROVEN_START), too_many_new_accounts and already_paid.
 //   "window" a payment window has finished (/pay/confirm, /pay/link/confirm): every failure sends the payment-claim words, except already_paid. /pay/check is a read (it sends no capture): its failures get the no-claim words.
 //   "read"   no capture call (quote, link create, payee look and start): the accurate refusal words for the code, else the no-claim words.
-// The rules this file enforces (the owner's rule, CHANGELOG.md 0.4.18):
+// The rules this file enforces (the owner's PAY-FIX-1 rule, restated here; CHANGELOG.md does not list them):
 //  R1 the payment-claim sentence ("Your payment could not be confirmed...") appears ONLY on "start" and "window" routes, and only after a capture call was sent;
 //  R2 "nothing has been taken" (and the other forbidden phrases) appear nowhere on a payment path;
 //  R3 the 402 "short of credits" answer, ownership 403s, link expired / not valid, too_many_new_accounts and the other refusals carry their accurate words;
