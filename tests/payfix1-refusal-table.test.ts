@@ -8,7 +8,7 @@
 // The rules this file enforces (the owner's PAY-FIX-1 rule, restated here; CHANGELOG.md does not list them):
 //  R1 the payment-claim sentence ("Your payment could not be confirmed...") appears on no READ route (quote, link create, payee look and start, check).
 //    Window routes can show it without a capture call: the payee confirm rate limit (pay-core.ts:288) and the payee confirm look-up failures (:295, :302),
-//    all before captureSent is set at :317; a throw in the ownership check mine() (:386) comes before captureSent (:388) and reaches the catch's WINDOW_PATHS branch (:428-429).
+//    both before captureSent is set at :317; a throw in the ownership check mine() (:386) comes before captureSent (:388) and reaches the catch's WINDOW_PATHS branch (:428-429).
 //  R2 "nothing has been taken" (and the other forbidden phrases) appear nowhere on a payment path;
 //  R3 the 402 "short of credits" answer, ownership 403s, link expired / not valid, too_many_new_accounts and the other refusals carry their accurate words;
 //  R4 every route x every code of tests/fixtures/moneypenny-codes.json is checked (the fixture is the snapshot of Moneypenny's source; see its "refresh" note);

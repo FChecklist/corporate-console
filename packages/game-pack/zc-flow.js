@@ -763,7 +763,7 @@
   // PAY-FIX-1 round 5 (PAY1-A4 CC-M1, PAY1-B4 C-M1): a failed call must never fall back to the no-claim words on a call that can
   // capture money. So: a network error, a timeout (30 s), a reply that is not JSON (an edge error page) and a non-2xx answer with no message
   // all come back with failText. A non-2xx answer WITH a message keeps the server's own words (the server knows what it did).
-  // [HTTP status, error code] pairs the server gives only for a refusal before any capture (pay-core.ts ownWords at :225-231, and the 402 "short" at :376).
+  // [HTTP status, error code] pairs the server gives for a refusal that comes before any capture (pay-core.ts ownWords at :225-231, and the 402 "short" at :376).
   // payClick uses them to clear pay.captureIssued. Keep them in step with ownWords and START_OWN in functions/_lib/pay-core.ts.
   const PRE_CAPTURE_REFUSALS = [[402, "short"], [404, "no_item"], [404, "no_pack"], [409, "price_changed"], [409, "refused"], [409, "paid"], [429, "blocked"]];
   async function payCall(method, path, body, failText = PAY.notNow) {
