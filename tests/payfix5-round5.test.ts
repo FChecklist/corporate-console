@@ -127,13 +127,30 @@ test("R15-2 the same failure after a payment window has finished: the claim (the
     expect(t.text()).toContain(CLAIM_15);
   } finally { t.stop(); }
 });
-test("R15-3 a review answer to the status poll before a window has finished: no claim (the server's status words are not shown either: the client's own words)", async () => {
-  const t = boot({ ...quoteOk(Q_ENOUGH), "POST /pay/check": { status: 409, body: { ok: false, error: "review", message: "The game's status cannot be shown just now. Please contact support and say which game." } } });
+test("R15-3 (round 15, A15): after the pay call answers PENDING (a capture was issued), a refused status poll keeps the claim sentence; the no-claim words are not shown", async () => {
+  const t = boot({
+    ...quoteOk(Q_ENOUGH),
+    "POST /pay/pay": { status: 200, body: { ok: true, paid: false, pending: true, message: CLAIM_15 } },
+    "POST /pay/check": { status: 409, body: { ok: false, error: "review", message: "The game's status cannot be shown just now. Please contact support and say which game." } },
+  });
   try {
     await tick();
+    await t.F.payClick("pay"); await tick(); // the pending answer shows the claim and starts the status poll
+    expect(t.text()).toContain(CLAIM_15);
     t.F.pay.windowDone = false;
+    await t.F.payCheckOnce(); await tick(); // the status poll is refused: the claim must still be shown (a capture was issued)
+    expect(t.F.pay.captureIssued).toBe(true);
+    expect(t.text()).toContain(CLAIM_15);
+    expect(t.text()).not.toContain(NOT_NOW_15);
+  } finally { t.stop(); }
+});
+test("R15-4 (round 15, A15): a quote with no capture issued: a refused status poll shows the no-claim words", async () => {
+  const t = boot({ ...quoteOk(Q_ENOUGH), "POST /pay/check": { status: 503, body: { ok: false, error: "busy", message: CLAIM_15 } } });
+  try {
+    await tick();
+    t.F.pay.windowDone = false; t.F.pay.captureIssued = false;
     await t.F.payCheckOnce(); await tick();
-    expect(t.text()).not.toContain(CLAIM_15);
     expect(t.text()).toContain(NOT_NOW_15);
+    expect(t.text()).not.toContain(CLAIM_15);
   } finally { t.stop(); }
 });

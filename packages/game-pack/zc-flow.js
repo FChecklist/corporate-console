@@ -755,7 +755,7 @@
   /** 0.4.10: the currency the console passed on (?currency=INR|USD on this page's address, from a console link that asked for it) preselects the switch when the host has not chosen yet */
   const entryCur = () => { try { const v = String(new URLSearchParams(location.search).get("currency") || "").toUpperCase(); const c = v === "US$" ? "USD" : v; if (c === "INR" || c === "USD") { try { window.sessionStorage.setItem(CUR_KEY, c); } catch { /* this tab only */ } return c; } } catch { /* no address to read */ } return null; };
   const savedCur = () => { const e = entryCur(); if (e) return e; try { const c = window.sessionStorage.getItem(CUR_KEY); return c === "INR" || c === "USD" ? c : null; } catch { return null; } }; // the link's word first, then the host's earlier choice
-  const pay = { cur: savedCur(), closed: false, q: null, loading: false, loaded: false, err: "", signIn: "", note: "", waiting: false, frame: null, link: "", busyBtn: "", timer: null, windowDone: false };
+  const pay = { cur: savedCur(), closed: false, q: null, loading: false, loaded: false, err: "", signIn: "", note: "", waiting: false, frame: null, link: "", busyBtn: "", timer: null, windowDone: false, captureIssued: false };
   api.pay = pay;
   const payBase = () => consoleBase(G, location.search, location.hostname);
   // failText: the words for a request that never reached the server. After a payment may have been taken it is PAY.claim (round 3, B2 CON-M1).
@@ -764,6 +764,8 @@
   // all come back with failText. A non-2xx answer WITH a message keeps the server's own words (the server knows what it did).
   async function payCall(method, path, body, failText = PAY.notNow) {
     const failed = (status) => ({ status, j: { ok: false, error: "busy", message: failText } });
+    // round 15 (A15): a call that may capture money is marked the moment it is sent (the server does the same: captureSent). The status poll reads this.
+    if (path === "/pay/pay" || path === "/pay/buy" || path === "/pay/confirm") pay.captureIssued = true;
     let r;
     try {
       r = await fetch(payBase() + path, { method, credentials: "include", headers: { "content-type": "application/json", "x-console": "1" }, body: body === undefined ? undefined : JSON.stringify(body), signal: typeof AbortSignal !== "undefined" && AbortSignal.timeout ? AbortSignal.timeout(30000) : undefined });
@@ -827,16 +829,20 @@
    *  timeout, server error) shows the unclear words, so the payer is never left with a silent page (PAY1-A4 CC-M1). */
   async function payCheckOnce() {
     // the poll is never a capture call: the claim is shown only once a payment window has finished (pay.windowDone); otherwise the no-claim words
-    const failWords = pay.windowDone ? PAY.claim : PAY.notNow;
+    // round 15 (A15): the claim once a capture was issued (a pay or buy call was sent) or a window has finished; otherwise the no-claim words
+    const failWords = pay.captureIssued || pay.windowDone ? PAY.claim : PAY.notNow;
     const r = await payCall("POST", "/pay/check", payAsk(), failWords);
     if (r.j && r.j.paid) return payPaid();
     // round 15: the poll never takes the server's message: the words are the client's own, chosen by pay.windowDone (the server cannot know the window state)
     if (!(r.status >= 200 && r.status < 300 && r.j && r.j.ok)) { pay.note = failWords; payRedraw(); }
   }
   api.payCheckOnce = payCheckOnce;
+  api.payClick = payClick; // exposed for the tests, as payCheckOnce is
   async function payPaid() { payStop(); payOverlayClose(); await refreshDash(); state.info = { ...(state.info || {}), published: true, paid: true }; state.done[6] = true; state.view = "steps"; state.open = 6; draw(); }
   async function payClick(which) {
     if (pay.busyBtn) return;
+    // a new payment starts: its flags start clean (round 15: windowDone is reset here, captureIssued is set by payCall when the call is sent)
+    if (which === "pay" || which === "buy") { pay.windowDone = false; pay.captureIssued = false; }
     pay.busyBtn = which; pay.note = ""; payRedraw();
     const a = payAsk();
     // round 4 (A3 M-CC-1, B3 C-1): pay and buy can capture credits, so a network failure on them gets the unclear words. Link creation cannot.
