@@ -66,11 +66,11 @@ jobs:
       - name: Record the commit under test
         run: git rev-parse HEAD | tee proof-head.txt
       - name: Type check (tsc, the project's own config)
-        run: ./node_modules/.bin/tsc --noEmit -p tsconfig.json 2>&1 | tee tsc.log
+        run: set -o pipefail; ./node_modules/.bin/tsc --noEmit -p tsconfig.json 2>&1 | tee tsc.log
       - name: Targeted payment tests
-        run: bun test tests/payfix12-release.test.ts tests/plain-errors.test.ts tests/payfix5-round5.test.ts tests/payfix1-words-scan.test.ts 2>&1 | tee targeted.log
+        run: set -o pipefail; bun test tests/payfix12-release.test.ts tests/plain-errors.test.ts tests/payfix5-round5.test.ts tests/payfix1-words-scan.test.ts 2>&1 | tee targeted.log
       - name: Status-harness dump of this commit
-        run: DUMP_OUT="$GITHUB_WORKSPACE/status-head.json" bun test ./tools/payfix1/status-dump.ts 2>&1 | tee status-dump.log
+        run: set -o pipefail; DUMP_OUT="$GITHUB_WORKSPACE/status-head.json" bun test ./tools/payfix1/status-dump.ts 2>&1 | tee status-dump.log
       - name: Mutation check (only when ids were given on dispatch)
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.mutation != '' }}
         env:

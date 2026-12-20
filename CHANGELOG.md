@@ -33,7 +33,7 @@ Numbering: 0.4.0 = `GET /api/me` for Home and the games. 0.3.2 = the line before
 
 **Label.** "Open the payment window again" (`PAY.again`, `packages/game-pack/zc-flow.js` line 224, shown at line 911) appears only in the game page's waiting box. It is not on the payee page.
 
-**Tests.** Run in GitHub Actions, with the run IDs listed in the PR body: `test.yml` (full suite, on every pull request) and `pay-proof.yml` (type check, the four targeted files, status-harness dump).
+**Tests** (GitHub Actions run 50614799309 on commit 7ff4b44; the job logs are the source): full suite `bun test --isolate tests`: 1709 pass, 0 fail, 108 files. The four targeted files (`payfix12-release`, `plain-errors`, `payfix5-round5`, `payfix1-words-scan`): 31 pass, 0 fail, 4 files. `tsc --noEmit`: no output (pass). Status-harness dump: 1413 scenarios, uploaded as artifact `pay-proof-50614799309`; `docs/payfix1-status-diff.md` was regenerated from it.
 
 ## 0.4.17 - 12 Dec 2026 (LIVE; commit d8abc5f16c58, merged into 0.4.18 by PR 35 in round 5)
 
