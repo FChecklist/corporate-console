@@ -108,7 +108,7 @@ test("My games: when no game answers the screen offers Try again (never a bare e
   expect(readFileSync(join(root, "public/core/boot.js"), "utf8")).toContain('class: "helpline"'); // "Need help? hello@..." under every screen
 });
 
-test("the payee page: a failed look-up shows Try again and who to ask; the page always shows the help line", () => {
+test("the payee page: a failed look-up shows Try again and who to ask; the help line is shown only after a failed look", () => {
   const js = readFileSync(join(root, "public/pay-link.js"), "utf8"), html = readFileSync(join(root, "public/pay-link.html"), "utf8");
   expect(js).toContain('rt.addEventListener("click", () => location.reload())');
   // round 8 (A7 C-M3 class): the payee page never tells the payer to try again or to ask for a new link after a payment may exist

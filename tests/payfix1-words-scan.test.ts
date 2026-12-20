@@ -105,7 +105,7 @@ test("R5: the removed wordings appear nowhere in the payer-visible files", () =>
   expect(bad).toEqual([]);
 });
 
-test("R3 (client): the claim is used only on capture-issued calls: the status check, pay and buy, the payee confirm; never on quote, link create, look or start", () => {
+test("R3 (client): the claim is used only on capture-issued calls (pay and buy, the payee confirm) and in the status poll when a capture was sent or a window finished; never on quote, link create, look or start", () => {
   // every line that uses the claim (not its definition) must be one of these capture-issued uses, and each use must exist
   const USES: Array<[string, RegExp]> = [
     ["zc-flow.js", /const failWords = pay\.captureIssued \|\| pay\.windowDone \? PAY\.claim : PAY\.notNow;/], // the status poll: the claim only after a finished window (see R7)
@@ -132,7 +132,7 @@ test("R3 (client): the claim is used only on capture-issued calls: the status ch
   expect(unexplained.map((u) => `${u.p}:${u.n}: ${u.line.trim().slice(0, 100)}`)).toEqual([]);
 });
 
-test("R7: the payment-status poll (zc-flow payCheckOnce, and every watch path) uses the claim only after a payment window has finished; otherwise the no-claim words", () => {
+test("R7: the payment-status poll (zc-flow payCheckOnce) uses the claim only when a capture call was sent (captureIssued) or a payment window has finished (windowDone); otherwise the no-claim words", () => {
   const zc = read("packages/game-pack/zc-flow.js");
   const a = zc.indexOf("async function payCheckOnce() {");
   const b = zc.indexOf("api.payCheckOnce = payCheckOnce;");

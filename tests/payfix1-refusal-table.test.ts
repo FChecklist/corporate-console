@@ -3,7 +3,7 @@
 // out, returns a 5xx or returns a page that is not JSON. Each route is classified by its KIND (below), and the expected words follow from the kind:
 //   "start"  the game start (/pay/pay, /pay/buy). The start call IS a capture call: a failure after it sends the payment-claim words.
 //            Own words only for codes refused with no capture in that call (PROVEN_START), too_many_new_accounts and already_paid.
-//   "window" a payment window has finished (/pay/confirm, /pay/check, /pay/link/confirm): every failure sends the payment-claim words, except already_paid.
+//   "window" a payment window has finished (/pay/confirm, /pay/link/confirm): every failure sends the payment-claim words, except already_paid. /pay/check is a read (it sends no capture): its failures get the no-claim words.
 //   "read"   no capture call (quote, link create, payee look and start): the accurate refusal words for the code, else the no-claim words.
 // The rules this file enforces (the owner's rule, CHANGELOG.md 0.4.18):
 //  R1 the payment-claim sentence ("Your payment could not be confirmed...") appears ONLY on "start" and "window" routes, and only after a capture call was sent;
@@ -256,9 +256,9 @@ test("voice: no first-person words in any words the pay step can show (every MSG
   for (const m of Object.values(MSG)) expect(String(m)).not.toMatch(/\b(I|my|me|we|our)\b/);
 });
 
-test("R5 the code list: every code in every Moneypenny src/**/*.js file is in the fixture (a new code fails here)", () => {
+test("R5 the code list: every code in every Moneypenny src/**/*.js file is in the fixture (SKIPPED in CI: needs a Moneypenny checkout beside this repo)", () => {
   const src = new URL("../../moneypenny/src/", import.meta.url); // the Moneypenny checkout beside this repo (payfix5/moneypenny)
-  if (!existsSync(new URL("gamepay.js", src))) return; // no sibling checkout: this test passes WITHOUT comparing; the fixture is the CI control (see its "refresh" note)
+  if (!existsSync(new URL("gamepay.js", src))) return; // no sibling checkout (always the case in CI): the test returns without comparing and passes; it is not a check there
   const found = new Set<string>();
   const pats = [/ApiError\(\s*\d+\s*,\s*'([a-z_]+)'/g, /code:\s*'([a-z_]+)'/g, /error:\s*'([a-z_]+)'/g, /reason:\s*'([a-z_]+)'/g];
   const files = (readdirSync(src, { recursive: true }) as string[]).filter((f) => f.endsWith(".js"));

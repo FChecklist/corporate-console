@@ -85,7 +85,7 @@ export function afterCapture(kind: "claim" | "noCredit" | "review" | "pending", 
 }
 
 /** Codes after which Moneypenny adds NO credit for the order (the payment side took the money, or nothing was credited). Source: moneypenny src/gamepay.js:247,280;
- *  src/gate.js:235,238,239; src/wallet.js:139,142,154,170,174 (checked by the refusal table test against the list of Moneypenny codes). */
+ *  src/gate.js:235,238,239; src/wallet.js:139,142,154,170,174 . The refusal table test compares against a Moneypenny checkout beside this repository; in CI that test is skipped (see tests/payfix1-refusal-table.test.ts). */
 const NO_CREDIT_CODES = ["payer_mismatch", "order_mismatch", "payment_mismatch", "order_already_paid", "duplicate_ref", "payment_conflict", "payment_reversed", "amount_exceeds_payment"];
 
 function origins(env: Env): Record<string, string> { try { return JSON.parse(env.GAME_ORIGINS); } catch { return {}; } }
@@ -211,13 +211,13 @@ async function settle(env: Env, doFetch: typeof fetch, now: number, db: D1, game
 /** Moneypenny's error code -> our own soft words (its text is never shown). */
 // Round 10: each refusal's words follow from the ROUTE (not from a default code list):
 //  "start"  the game start (/pay/pay, /pay/buy): the start call is a capture call, so a failure after it sends the payment-claim words.
-//           Own words only for codes that are refused with NO capture in that call (PROVEN_START, proof in CHANGELOG.md), too_many_new_accounts, already_paid.
+//           Own words only for codes listed in PROVEN_START (their refusal before any capture is cited from Moneypenny's source, not checked here), too_many_new_accounts, already_paid.
 //  "window" a payment window has finished (/pay/confirm, /pay/link/confirm): every failure sends the payment-claim words, except already_paid. (/pay/check is a read.)
 //  "read"   no capture call (quote, link create, payee look and start, ownership check): accurate refusal words, or the no-claim words (notNow).
 export type Route = "start" | "window" | "read";
 // codes the game start refuses before any capture in THAT call (moneypenny src/gamepay.js: no_item :38 catalogue check; no_pack_covers :157 after
 // trySettle answered insufficient_credits :232; price_changed :214 in gameStart before any write; account_frozen :217 before any write;
-// game_ref_used :223 comes AFTER ensureAccount (:221), which may create an account row (no money moves)). Full table in CHANGELOG.md.
+// game_ref_used :223 comes AFTER ensureAccount (:221), which may create an account row (no money moves)). Line numbers are Moneypenny's, cited from its repository and not checked here.
 const PROVEN_START = ["no_item", "no_pack_covers", "price_changed", "account_frozen", "game_ref_used"];
 /** The accurate refusal words of a code; null when the code has no own words. */
 function ownWords(code: string): Response | null {

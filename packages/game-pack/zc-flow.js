@@ -828,12 +828,12 @@
   /** One look at /pay/check while the page waits. "Not paid yet" is a normal answer and shows nothing; a failed look (network down, odd reply,
    *  timeout, server error) shows the unclear words, so the payer is never left with a silent page (PAY1-A4 CC-M1). */
   async function payCheckOnce() {
-    // the poll is never a capture call: the claim is shown only once a payment window has finished (pay.windowDone); otherwise the no-claim words
+    // the poll is never a capture call: the claim is shown only once a capture call was sent (pay.captureIssued) or a payment window has finished (pay.windowDone); otherwise the no-claim words
     // round 15 (A15): the claim once a capture was issued (a pay or buy call was sent) or a window has finished; otherwise the no-claim words
     const failWords = pay.captureIssued || pay.windowDone ? PAY.claim : PAY.notNow;
     const r = await payCall("POST", "/pay/check", payAsk(), failWords);
     if (r.j && r.j.paid) return payPaid();
-    // round 15: the poll never takes the server's message: the words are the client's own, chosen by pay.windowDone (the server cannot know the window state)
+    // round 15: the poll never takes the server's message: the words are the client's own, chosen by pay.captureIssued and pay.windowDone (the server cannot know the client's state)
     if (!(r.status >= 200 && r.status < 300 && r.j && r.j.ok)) { pay.note = failWords; payRedraw(); }
   }
   api.payCheckOnce = payCheckOnce;
