@@ -225,7 +225,7 @@
     checking: "Checking your payment. This page updates by itself.",
     claim: "Your payment could not be confirmed. Please do not pay again. If money was taken and no credits appear, contact support and say which game.",
     notNow: "Payment is not available just now. The game stays as it is.",
-    checkFailed: "We could not check the payment status just now.", // a status poll that failed before any capture was sent and before any window finished: asserts nothing about money
+    checkFailed: "The payment status could not be checked just now.", // a status poll that failed before any capture was sent and before any window finished: asserts nothing about money
     windowFailed: "The payment window reported a problem. This page is checking the payment status.",
     link: "Payment link copied. The person who pays adds credits to your account for this game, and your game is marked paid by itself.",
     waiting: "Waiting for your payment. This page updates by itself when it arrives. You do not need to do anything else.",

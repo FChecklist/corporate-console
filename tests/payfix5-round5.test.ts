@@ -79,7 +79,7 @@ test("C5-4 the check poll with the network down shows a message (the no-claim wo
   try {
     await tick();
     await t.F.payCheckOnce(); await tick();
-    expect(t.text()).toMatch(/We could not check the payment status just now\./);
+    expect(t.text()).toMatch(/The payment status could not be checked just now\./);
     expect(t.text()).not.toMatch(NOT_TAKEN);
   } finally { t.stop(); }
 });
@@ -89,7 +89,7 @@ test("C5-5 the check poll with a non-JSON 502 shows the no-claim words (round 14
   try {
     await tick();
     await t.F.payCheckOnce(); await tick();
-    expect(t.text()).toMatch(/We could not check the payment status just now\./);
+    expect(t.text()).toMatch(/The payment status could not be checked just now\./);
   } finally { t.stop(); }
 });
 
@@ -107,7 +107,7 @@ test("C5-6 a normal 'not paid yet' check answer (200, ok) shows no message: no f
 // /pay/check is a status read (no capture). The server answers it with no-claim words; the client's poll picks its words by pay.windowDone,
 // and never takes the server's message. A reply that carries the claim must not reach the payer before a payment window has finished.
 const CLAIM_15 = "Your payment could not be confirmed. Please do not pay again. If money was taken and no credits appear, contact support and say which game.";
-const CHECK_FAILED_15 = "We could not check the payment status just now.";
+const CHECK_FAILED_15 = "The payment status could not be checked just now.";
 test("R15-1 status poll, the server's failure carries the claim as its message, NO payment window has finished: the payer sees the no-claim words", async () => {
   const t = boot({ ...quoteOk(Q_ENOUGH), "POST /pay/check": { status: 503, body: { ok: false, error: "busy", message: CLAIM_15 } } });
   try {
