@@ -755,7 +755,7 @@
   /** 0.4.10: the currency the console passed on (?currency=INR|USD on this page's address, from a console link that asked for it) preselects the switch when the host has not chosen yet */
   const entryCur = () => { try { const v = String(new URLSearchParams(location.search).get("currency") || "").toUpperCase(); const c = v === "US$" ? "USD" : v; if (c === "INR" || c === "USD") { try { window.sessionStorage.setItem(CUR_KEY, c); } catch { /* this tab only */ } return c; } } catch { /* no address to read */ } return null; };
   const savedCur = () => { const e = entryCur(); if (e) return e; try { const c = window.sessionStorage.getItem(CUR_KEY); return c === "INR" || c === "USD" ? c : null; } catch { return null; } }; // the link's word first, then the host's earlier choice
-  const pay = { cur: savedCur(), closed: false, q: null, loading: false, loaded: false, err: "", signIn: "", note: "", waiting: false, frame: null, link: "", busyBtn: "", timer: null };
+  const pay = { cur: savedCur(), closed: false, q: null, loading: false, loaded: false, err: "", signIn: "", note: "", waiting: false, frame: null, link: "", busyBtn: "", timer: null, windowDone: false };
   api.pay = pay;
   const payBase = () => consoleBase(G, location.search, location.hostname);
   // failText: the words for a request that never reached the server. After a payment may have been taken it is PAY.claim (round 3, B2 CON-M1).
@@ -803,10 +803,10 @@
       if (ev.source !== iframe.contentWindow || ev.origin !== frame.origin || !ev.data) return;
       const t = ev.data.t;
       if (t === "ready" && !sent) { sent = true; iframe.contentWindow.postMessage({ t: "open", opts: frame.opts }, frame.origin); }
-      else if (t === "paid") { payOverlayClose(); pay.note = PAY.checking; payRedraw(); const a = payAsk(); const r = await payCall("POST", "/pay/confirm", { ...a, orderId: frame.orderId, resp: ev.data.resp }, PAY.claim); if (r.j && r.j.paid) return payPaid(); pay.note = r.j.message || PAY.claim; payWatch(); payRedraw(); }
+      else if (t === "paid") { pay.windowDone = true; payOverlayClose(); pay.note = PAY.checking; payRedraw(); const a = payAsk(); const r = await payCall("POST", "/pay/confirm", { ...a, orderId: frame.orderId, resp: ev.data.resp }, PAY.claim); if (r.j && r.j.paid) return payPaid(); pay.note = r.j.message || PAY.claim; payWatch(); payRedraw(); }
       // round 5 (PAY1-B4 C-M2): the payment window's own "failed" proves neither a payment nor no payment (this page cannot see the payment),
       // so the page shows the window words and checks the payment status.
-      else if (t === "failed") { payOverlayClose(); pay.note = PAY.windowFailed; payRedraw(); payWatch(); } // a failed window proves neither payment nor no payment: the page checks the status
+      else if (t === "failed") { pay.windowDone = true; payOverlayClose(); pay.note = PAY.windowFailed; payRedraw(); payWatch(); } // a failed window proves neither payment nor no payment: the page checks the status
       else if (t === "dismissed") { payOverlayClose(); payRedraw(); }
     };
     window.addEventListener("message", payListener);
@@ -826,9 +826,11 @@
   /** One look at /pay/check while the page waits. "Not paid yet" is a normal answer and shows nothing; a failed look (network down, odd reply,
    *  timeout, server error) shows the unclear words, so the payer is never left with a silent page (PAY1-A4 CC-M1). */
   async function payCheckOnce() {
-    const r = await payCall("POST", "/pay/check", payAsk(), PAY.claim);
+    // the poll is never a capture call: the claim is shown only once a payment window has finished (pay.windowDone); otherwise the no-claim words
+    const failWords = pay.windowDone ? PAY.claim : PAY.notNow;
+    const r = await payCall("POST", "/pay/check", payAsk(), failWords);
     if (r.j && r.j.paid) return payPaid();
-    if (!(r.status >= 200 && r.status < 300 && r.j && r.j.ok)) { pay.note = r.j.message || PAY.claim; payRedraw(); }
+    if (!(r.status >= 200 && r.status < 300 && r.j && r.j.ok)) { pay.note = r.j.message || failWords; payRedraw(); }
   }
   api.payCheckOnce = payCheckOnce;
   async function payPaid() { payStop(); payOverlayClose(); await refreshDash(); state.info = { ...(state.info || {}), published: true, paid: true }; state.done[6] = true; state.view = "steps"; state.open = 6; draw(); }

@@ -74,22 +74,22 @@ test("C5-3 pay with a non-2xx answer that has no message: the unclear words are 
   } finally { t.stop(); }
 });
 
-test("C5-4 the check poll with the network down shows a message (the unclear words), not a silent page", async () => {
+test("C5-4 the check poll with the network down shows a message (the no-claim words: no window has finished), not a silent page", async () => {
   const t = boot({ ...quoteOk(Q_ENOUGH), "POST /pay/check": () => { throw new Error("network down"); } });
   try {
     await tick();
     await t.F.payCheckOnce(); await tick();
-    expect(t.text()).toMatch(unclearWords);
+    expect(t.text()).toMatch(/Payment is not available just now\. The game stays as it is\./);
     expect(t.text()).not.toMatch(NOT_TAKEN);
   } finally { t.stop(); }
 });
 
-test("C5-5 the check poll with a non-JSON 502 shows the unclear words", async () => {
+test("C5-5 the check poll with a non-JSON 502 shows the no-claim words (round 14: no payment window has finished, so the poll never shows the claim)", async () => {
   const t = boot({ ...quoteOk(Q_ENOUGH), "POST /pay/check": { status: 502, raw: "<html>Bad gateway</html>" } });
   try {
     await tick();
     await t.F.payCheckOnce(); await tick();
-    expect(t.text()).toMatch(unclearWords);
+    expect(t.text()).toMatch(/Payment is not available just now\. The game stays as it is\./);
   } finally { t.stop(); }
 });
 

@@ -5,6 +5,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { publicReleases } from "../../seo.mjs";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 
@@ -32,7 +33,7 @@ export function distProblems(root = ROOT, dist = join(root, "dist"), opts = {}) 
   try { v = JSON.parse(readFileSync(vfile, "utf8")); } catch { problems.push("dist/version.json is not readable"); }
   const rf = join(root, "releases.json");
   if (v && existsSync(rf)) {
-    const rel = JSON.parse(readFileSync(rf, "utf8"))[0];
+    const rel = publicReleases(JSON.parse(readFileSync(rf, "utf8")))[0]; // the latest released entry, as the build uses
     if (v.version !== rel.version) problems.push(`dist/version.json says version ${v.version}, releases.json says ${rel.version}`);
     if (v.releasedAt !== rel.releasedAt) problems.push("dist/version.json has another release time than releases.json");
     if (!/^\d{2} \w{3} \d{4}, \d{2}:\d{2} IST$/.test(String(v.releasedAtIST || ""))) problems.push("dist/version.json has no release date and time in IST");

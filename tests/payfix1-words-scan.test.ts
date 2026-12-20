@@ -108,9 +108,9 @@ test("R5: the removed wordings appear nowhere in the payer-visible files", () =>
 test("R3 (client): the claim is used only on capture-issued calls: the status check, pay and buy, the payee confirm; never on quote, link create, look or start", () => {
   // every line that uses the claim (not its definition) must be one of these capture-issued uses, and each use must exist
   const USES: Array<[string, RegExp]> = [
-    ["zc-flow.js", /payCall\("POST", "\/pay\/check", payAsk\(\), PAY\.claim\)/], // the status check of a window
+    ["zc-flow.js", /const failWords = pay\.windowDone \? PAY\.claim : PAY\.notNow;/], // the status poll: the claim only after a finished window (see R7)
     ["zc-flow.js", /payCall\("POST", "\/pay\/confirm", \{ \.\.\.a, orderId: frame\.orderId, resp: ev\.data\.resp \}, PAY\.claim\)/], // the payment window finished: confirm
-    ["zc-flow.js", /if \(!\(r\.status >= 200 && r\.status < 300 && r\.j && r\.j\.ok\)\) \{ pay\.note = r\.j\.message \|\| PAY\.claim;/], // the status check failed
+    ["zc-flow.js", /pay\.note = r\.j\.message \|\| failWords; payRedraw\(\);/], // the status poll failed: the same gated words
     ["zc-flow.js", /pay\.note = r\.j\.message \|\| PAY\.claim; \/\/ pay can capture credits/], // pay: the start call was sent
     ["zc-flow.js", /else pay\.note = r\.j\.message \|\| PAY\.claim; \/\/ buy can capture credits too/], // buy: the start call was sent
     ["zc-flow.js", /which === "link" \? PAY\.notNow : PAY\.claim\);/], // pay and buy calls failing: claim; the link call: no-claim words
@@ -131,4 +131,23 @@ test("R3 (client): the claim is used only on capture-issued calls: the status ch
   }
   const unexplained = usageLines.filter(({ line }) => !USES.some(([, re]) => re.test(line)) && !/failText = PAY\.notNow|failText = NOTNOW/.test(line));
   expect(unexplained.map((u) => `${u.p}:${u.n}: ${u.line.trim().slice(0, 100)}`)).toEqual([]);
+});
+
+test("R7: the payment-status poll (zc-flow payCheckOnce, and every watch path) uses the claim only after a payment window has finished; otherwise the no-claim words", () => {
+  const zc = read("packages/game-pack/zc-flow.js");
+  const a = zc.indexOf("async function payCheckOnce() {");
+  const b = zc.indexOf("api.payCheckOnce = payCheckOnce;");
+  expect([a > 0, b > a]).toEqual([true, true]);
+  const body = zc.slice(a, b);
+  // the only claim in the poll is the gated one; any other use of the claim in the poll fails here
+  const gated = "pay.windowDone ? PAY.claim : PAY.notNow";
+  expect(body.includes(gated)).toBe(true);
+  expect(body.replace(gated, "").match(/PAY\.claim|CLAIM/g) ?? []).toEqual([]);
+  // the window flag is set only by the window's own events (paid, failed), never by a poll, quote or start answer
+  const flags = zc.split("\n").map((l, i) => ({ l, i: i + 1 })).filter(({ l }) => l.includes("windowDone = true"));
+  expect(flags.map(({ l }) => l.match(/t === "(\w+)"/)?.[1])).toEqual(["paid", "failed"]);
+  // pay-link.js: its watch() poll ignores failures (no claim there); the claim appears only on the window's confirm answer
+  const pl = read("public/pay-link.js");
+  const watchBody = pl.slice(pl.indexOf("const watch = () => {"), pl.indexOf("const openFrame"));
+  expect(watchBody.match(/CLAIM|NOTNOW|WINDOW_FAILED/g) ?? []).toEqual([]);
 });

@@ -40,11 +40,11 @@ test("every address in the sitemap is the canonical address of a page that says 
   for (const bad of ["/signin.html", "/pay-link.html", "/pay/", "/owner-funnel", "/auth/", "/report/", "/stats/", "/404", "#/"]) expect([bad, xml.includes(bad)]).toEqual([bad, false]);
 });
 
-test("lastmod is given only where it is true: while 0.4.18 is unreleased (releasedAt null) What's new carries no date, and the other pages carry none", () => {
+test("lastmod is given only where it is true: What's new carries the date of the latest RELEASED entry (0.4.17), never the unreleased 0.4.18, and the other pages carry none", () => {
   const r = rows(rd(live, "sitemap.xml"));
   expect(releases[0].version).toBe("0.4.18");
   expect(releases[0].releasedAt).toBeNull(); // stamped at deploy (tools/deploy/stamp-release.mjs); no date is invented here
-  expect(r.find((x) => x.loc.endsWith("/changes"))!.lastmod).toBeUndefined();
+  expect(r.find((x) => x.loc.endsWith("/changes"))!.lastmod).toBe("2026-12-12"); // round 14: the latest released entry (0.4.17), not 0.4.18
   expect(r.filter((x) => !x.loc.endsWith("/changes")).every((x) => x.lastmod === undefined)).toBe(true);
 });
 

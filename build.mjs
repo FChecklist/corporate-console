@@ -145,7 +145,9 @@ export function build({ env = "preview", out = join(ROOT, "dist"), version = "0.
   for (const [key, file] of Object.entries(seoKey)) writeFileSync(join(out, file), applyHead(readFileSync(join(out, file), "utf8"), headBlock(cfg, env, key), file));
   writeFileSync(join(out, "changes.html"), applyHead(changesHtml(cfg, env, releases, istText), headBlock(cfg, env, "changes", [CHANGES_LD(cfg, env)]), "changes.html"));
   writeFileSync(join(out, "robots.txt"), robotsTxt(cfg, env));
-  writeFileSync(join(out, "sitemap.xml"), sitemapXml(cfg, env, releases[0] && releases[0].releasedAt ? String(releases[0].releasedAt).slice(0, 10) : ""));
+  // the latest RELEASED entry (releasedAt set) is the version of this build and the sitemap date; an unreleased head never is
+  const lastReleased = publicReleases(releases)[0];
+  writeFileSync(join(out, "sitemap.xml"), sitemapXml(cfg, env, lastReleased && lastReleased.releasedAt ? String(lastReleased.releasedAt).slice(0, 10) : ""));
   writeFileSync(join(out, "llms.txt"), llmsTxt(cfg, env, liveGames(withCore(cfg, core))));
   const headers = headersFile(cfg, env);
   const problems = lintHeaders(headers);
@@ -160,7 +162,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const a = process.argv.slice(2), get = (n, d) => { const i = a.indexOf(n); return i >= 0 ? a[i + 1] : d; };
   const envProblem = envArgProblem(a);
   if (envProblem) { console.error(envProblem); process.exit(1); }
-  const rel = existsSync(join(ROOT, "releases.json")) ? JSON.parse(readFileSync(join(ROOT, "releases.json"), "utf8"))[0] : undefined;
+  // the build's version is the latest RELEASED entry (publicReleases), so a build of an unstamped head reports the last released version
+  const rel = publicReleases(existsSync(join(ROOT, "releases.json")) ? JSON.parse(readFileSync(join(ROOT, "releases.json"), "utf8")) : [])[0];
   let commit = "";
   try { commit = execFileSync("git", ["rev-parse", "--short=12", "HEAD"], { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim(); } catch { /* handled below */ }
   if (!/^[0-9a-f]{7,40}$/.test(commit) && get("--env") !== "test") { console.error("The git commit could not be read, so the build would carry no real commit. Run it inside the git folder."); process.exit(1); }

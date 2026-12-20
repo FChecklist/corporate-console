@@ -38,3 +38,18 @@ test("version.json's changes list (build.mjs) uses the same filter: an unstamped
   expect(build).toContain("changes: publicReleases(releases).slice(0, 20)");
   expect(build).not.toContain("releases.slice(0, 20).filter");
 });
+
+test("round 14: the build's version, footer source (version.json) and sitemap date take the latest RELEASED entry, never an unstamped head", () => {
+  const latest = publicReleases(releases)[0];
+  expect(latest.version).toBe("0.4.17"); // the head's 0.4.18 is unstamped: this head's build reports the last released version
+  expect(latest.releasedAt).toBeTruthy();
+  expect(releases[0].version).toBe("0.4.18");
+  expect(releases[0].releasedAt).toBeNull();
+  const build = readFileSync(join(root, "build.mjs"), "utf8");
+  expect(build).toContain("const lastReleased = publicReleases(releases)[0];");
+  expect(build).toContain("publicReleases(existsSync(join(ROOT, \"releases.json\"))");
+  expect(build).not.toContain("releases[0] && releases[0].releasedAt");
+  expect(build).not.toMatch(/JSON\.parse\(readFileSync\(join\(ROOT, "releases\.json"\), "utf8"\)\)\[0\]/);
+  const check = readFileSync(join(root, "tools/deploy/check-dist.mjs"), "utf8");
+  expect(check).toContain("publicReleases(JSON.parse(readFileSync(rf, \"utf8\")))[0]");
+});
