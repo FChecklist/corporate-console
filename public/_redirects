@@ -2,7 +2,7 @@
 # Purpose: the console's legal links (public/screens/account.js LEGAL, and the sign-in screen) point at /terms.html and /privacy.html.
 # Until now those addresses returned 404. The Terms and Privacy text lives on the Home site (home.corporatetambola.com), which is the
 # one page the console already sends people to (public/core/boot.js TERMS_URL). So these routes only forward there: no new wording.
-# Privacy goes to the "#privacy" section of the same Terms page (the Terms page carries id="privacy"; the sign-in screen links to the Terms page without a fragment).
+# Privacy goes to the "#privacy" section of the same Terms page. The Terms page carries id="privacy": checked on the live Home site on 20 Dec 2026, not in this repo. The sign-in screen links to the Terms page with "#privacy" and "#game-rules" (public/screens/signin.js:29; TERMS_URL in public/core/boot.js:5).
 /terms https://home.corporatetambola.com/terms 302
 /terms.html https://home.corporatetambola.com/terms 302
 /privacy https://home.corporatetambola.com/terms#privacy 302

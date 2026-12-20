@@ -763,9 +763,9 @@
   // PAY-FIX-1 round 5 (PAY1-A4 CC-M1, PAY1-B4 C-M1): a failed call must never fall back to the no-claim words on a call that can
   // capture money. So: a network error, a timeout (30 s), a reply that is not JSON (an edge error page) and a non-2xx answer with no message
   // all come back with failText. A non-2xx answer WITH a message keeps the server's own words (the server knows what it did).
-  // [HTTP status, error code] pairs the server gives for a refusal that comes before any capture (pay-core.ts ownWords at :225-231, and the 402 "short" at :376).
-  // payClick uses them to clear pay.captureIssued. Keep them in step with ownWords and START_OWN in functions/_lib/pay-core.ts.
-  const PRE_CAPTURE_REFUSALS = [[402, "short"], [404, "no_item"], [404, "no_pack"], [409, "price_changed"], [409, "refused"], [409, "paid"], [429, "blocked"]];
+  // [HTTP status, error code] pairs the server gives for refusals that the repo's own code places before captureSent=true or that Moneypenny reports as refused (Moneypenny premise: unverified here). Sources: pay-core.ts ownWords at :225-228 and the 402 "short" at :376.
+  // payClick puts captureIssued back to its earlier value when one of these answers a pay or buy click. Keep them in step with ownWords in functions/_lib/pay-core.ts.
+  const PRE_CAPTURE_REFUSALS = [[402, "short"], [404, "no_item"], [404, "no_pack"], [409, "price_changed"], [409, "refused"]];
   async function payCall(method, path, body, failText = PAY.notNow) {
     const failed = (status) => ({ status, j: { ok: false, error: "busy", message: failText } });
     // round 15 (A15): a call that may capture money is marked the moment it is sent (the server does the same: captureSent). The status poll reads this.
@@ -845,26 +845,29 @@
   async function payPaid() { payStop(); payOverlayClose(); await refreshDash(); state.info = { ...(state.info || {}), published: true, paid: true }; state.done[6] = true; state.view = "steps"; state.open = 6; draw(); }
   async function payClick(which) {
     if (pay.busyBtn) return;
-    // a new payment starts: its flags start clean (round 15: windowDone is reset here, captureIssued is set by payCall when the call is sent)
-    if (which === "pay" || which === "buy") { pay.windowDone = false; pay.captureIssued = false; }
+    // a new payment starts: windowDone is reset here. captureIssued is NOT reset: an earlier call may have captured, and the page keeps that for the session
+    if (which === "pay" || which === "buy") pay.windowDone = false;
+    // the flag before this click: payCall sets it before the call is sent, and a refusal from PRE_CAPTURE_REFUSALS puts this value back
+    const earlierCapture = pay.captureIssued;
     pay.busyBtn = which; pay.note = ""; payRedraw();
     const a = payAsk();
     // round 4 (A3 M-CC-1, B3 C-1): pay and buy can capture credits, so a network failure on them gets the unclear words. Link creation cannot.
     const r = await payCall("POST", which === "pay" ? "/pay/pay" : which === "buy" ? "/pay/buy" : "/pay/link", a, which === "link" ? PAY.notNow : PAY.claim);
     pay.busyBtn = "";
-    // A pay or buy that the server refused BEFORE any capture took no money, so a later failed status poll must not show the claim.
-    // The codes are the server's own refusals (see PRE_CAPTURE_REFUSALS). Any other answer (a timeout, a reply that is not JSON,
-    // a pending answer) keeps captureIssued set, so the claim can still show.
-    if ((which === "pay" || which === "buy") && r.j && !r.j.ok && PRE_CAPTURE_REFUSALS.some(([s, e]) => r.status === s && r.j.error === e)) pay.captureIssued = false;
+    // a refusal from the list is taken to mean no capture in this click (Moneypenny premise), so this click does not set the flag. If an earlier call may have captured,
+    // the refusal does not hide that: the note is the claim sentence (the poll shows it too, since the flag is still set).
+    const refusedBeforeCapture = (which === "pay" || which === "buy") && !!r.j && !r.j.ok && PRE_CAPTURE_REFUSALS.some(([s, e]) => r.status === s && r.j.error === e);
+    if (refusedBeforeCapture) pay.captureIssued = earlierCapture;
+    const noteOverride = refusedBeforeCapture && earlierCapture ? PAY.claim : null;
     if (which === "pay") {
       if (r.j && r.j.paid) return payPaid();
-      pay.note = r.j.message || PAY.claim; // pay can capture credits: an unknown outcome gets the unclear words
+      pay.note = noteOverride || r.j.message || PAY.claim; // pay can capture credits: an unknown outcome gets the unclear words
       if (r.j && r.j.pending) payWatch();
       if (r.status === 402) pay.loaded = false;
     } else if (which === "buy") {
       if (r.j && r.j.paid) return payPaid();
       if (r.j && r.j.ok && r.j.frame) { payOverlay(r.j.frame); payWatch(); }
-      else pay.note = r.j.message || PAY.claim; // buy can capture credits too
+      else pay.note = noteOverride || r.j.message || PAY.claim; // buy can capture credits too
     } else {
       if (r.j && r.j.ok && r.j.url) { pay.link = r.j.url; const until = r.j.expiresMs ? " It works until " + new Date(r.j.expiresMs).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) + "." : ""; try { await navigator.clipboard.writeText(r.j.url); pay.note = PAY.link + until; } catch { pay.note = "Please copy the payment link by hand."; } }
       else pay.note = r.j.message || PAY.notNow; // a link creation issues no capture: no payment claim
