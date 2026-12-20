@@ -50,7 +50,7 @@ jobs:
           [ "$status" -ne 0 ] && [ -z "$fails" ] && { echo "bun exited $status without a (fail) line"; unexpected=1; }
           exit $unexpected
 
-  # PAY-FIX-1 proof (round 18): type check, the four targeted payment test files, the status-harness dump (artifact for tools/payfix1/status-diff.mjs),
+  # PAY-FIX-1 proof: type check, the four targeted payment test files, the status-harness dump (artifact for tools/payfix1/status-diff.mjs),
   # and the falsify tool on the mutation ids given by hand (only on workflow_dispatch). No secrets; actions pinned by commit SHA.
   pay-proof:
     name: pay proof (tsc, targeted tests, status dump, mutations)

@@ -108,10 +108,13 @@ test("My games: when no game answers the screen offers Try again (never a bare e
   expect(readFileSync(join(root, "public/core/boot.js"), "utf8")).toContain('class: "helpline"'); // "Need help? hello@..." under every screen
 });
 
-test("the payee page: a failed look-up shows Try again and who to ask; the help line is shown only after a failed look", () => {
+test("the payee page: a failed look-up shows the reload button and the help line; the help line is shown only by the failed-look branch", () => {
   const js = readFileSync(join(root, "public/pay-link.js"), "utf8"), html = readFileSync(join(root, "public/pay-link.html"), "utf8");
   expect(js).toContain('rt.addEventListener("click", () => location.reload())');
-  // round 8 (A7 C-M3 class): the payee page never tells the payer to try again or to ask for a new link after a payment may exist
+  // round 8 (A7 C-M3 class): the payee page never tells the payer to ask for a new link after a payment may exist
+  expect(html).toMatch(/<p class="small" id="helpnext" hidden>Something not working\? Contact support and say which game\.<\/p>/);
+  expect(js).toContain('$("helpnext").hidden = false');
+  expect(html).not.toMatch(/id="helpnext"[^>]*>[^<]*Try again/);
   expect(js).not.toContain("ask the person who sent you this link");
   expect(html).toContain('id="retry"');
   expect(html).toContain("Reload this page");

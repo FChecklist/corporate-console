@@ -8,7 +8,7 @@
 // R4 every client copy of a server word is the server's text exactly.
 // R5 the removed wordings appear nowhere in the payer-visible files.
 import { test, expect } from "bun:test";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { MSG } from "../functions/_lib/pay-core";
 
 const ROOT = new URL("../", import.meta.url);
@@ -108,7 +108,7 @@ test("R5: the removed wordings appear nowhere in the payer-visible files", () =>
 test("R3 (client): the claim is used only on capture-issued calls (pay and buy, the payee confirm) and in the status poll when a capture was sent or a window finished; never on quote, link create, look or start", () => {
   // every line that uses the claim (not its definition) must be one of these capture-issued uses, and each use must exist
   const USES: Array<[string, RegExp]> = [
-    ["zc-flow.js", /const failWords = pay\.captureIssued \|\| pay\.windowDone \? PAY\.claim : PAY\.notNow;/], // the status poll: the claim only after a finished window (see R7)
+    ["zc-flow.js", /const failWords = pay\.captureIssued \|\| pay\.windowDone \? PAY\.claim : PAY\.checkFailed;/], // the status poll: the claim only after a finished window (see R7)
     ["zc-flow.js", /payCall\("POST", "\/pay\/confirm", \{ \.\.\.a, orderId: frame\.orderId, resp: ev\.data\.resp \}, PAY\.claim\)/], // the payment window finished: confirm
     ["zc-flow.js", /pay\.note = r\.j\.message \|\| PAY\.claim; \/\/ pay can capture credits/], // pay: the start call was sent
     ["zc-flow.js", /else pay\.note = r\.j\.message \|\| PAY\.claim; \/\/ buy can capture credits too/], // buy: the start call was sent
@@ -139,7 +139,7 @@ test("R7: the payment-status poll (zc-flow payCheckOnce) uses the claim only whe
   expect([a > 0, b > a]).toEqual([true, true]);
   const body = zc.slice(a, b);
   // the only claim in the poll is the gated one; any other use of the claim in the poll fails here
-  const gated = "pay.captureIssued || pay.windowDone ? PAY.claim : PAY.notNow";
+  const gated = "pay.captureIssued || pay.windowDone ? PAY.claim : PAY.checkFailed";
   expect(body.includes(gated)).toBe(true);
   expect(body.replace(gated, "").match(/PAY\.claim|CLAIM/g) ?? []).toEqual([]);
   // round 15: the poll never takes the server's message (a server reply carrying the claim must not reach the payer before the window finished)
@@ -153,4 +153,23 @@ test("R7: the payment-status poll (zc-flow payCheckOnce) uses the claim only whe
   const pl = read("public/pay-link.js");
   const watchBody = pl.slice(pl.indexOf("const watch = () => {"), pl.indexOf("const openFrame"));
   expect(watchBody.match(/CLAIM|NOTNOW|WINDOW_FAILED/g) ?? []).toEqual([]);
+});
+
+// The payee page's help line and the generated docs are payer-visible text too; they are scanned here.
+test("R8: the payee help line (pay-link.html) carries no forbidden phrase", () => {
+  const html = read("public/pay-link.html");
+  const m = html.match(/<p class="small" id="helpnext"[^>]*>([^<]*)<\/p>/);
+  const helpText = m ? m[1] : "";
+  expect(helpText.length).toBeGreaterThan(0);
+  for (const phrase of FORBIDDEN) expect([phrase, helpText.toLowerCase().includes(phrase)]).toEqual([phrase, false]);
+  expect(html.toLowerCase()).not.toContain("nothing has been taken");
+});
+
+test("R9: the generated docs (docs/payfix1-*.md) carry no sentence the rules forbid", () => {
+  const files = readdirSync(new URL("docs/", ROOT)).filter((f) => /^payfix1-.*\.md$/.test(f));
+  expect(files.length).toBeGreaterThan(0);
+  for (const f of files) {
+    const t = read("docs/" + f).toLowerCase();
+    for (const p of ["nothing has been taken", "nothing was taken"]) expect([f, p, t.includes(p)]).toEqual([f, p, false]);
+  }
 });

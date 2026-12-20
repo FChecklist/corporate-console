@@ -256,7 +256,7 @@ test("voice: no first-person words in any words the pay step can show (every MSG
   for (const m of Object.values(MSG)) expect(String(m)).not.toMatch(/\b(I|my|me|we|our)\b/);
 });
 
-test("R5 the code list: every code in every Moneypenny src/**/*.js file is in the fixture (SKIPPED in CI: needs a Moneypenny checkout beside this repo)", () => {
+test("R5 the code list: every code in every Moneypenny src/**/*.js file is in the fixture (passes WITHOUT comparing when no Moneypenny checkout is beside this repo, as in CI)", () => {
   const src = new URL("../../moneypenny/src/", import.meta.url); // the Moneypenny checkout beside this repo (payfix5/moneypenny)
   if (!existsSync(new URL("gamepay.js", src))) return; // no sibling checkout (always the case in CI): the test returns without comparing and passes; it is not a check there
   const found = new Set<string>();

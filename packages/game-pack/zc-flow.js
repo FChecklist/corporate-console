@@ -225,6 +225,7 @@
     checking: "Checking your payment. This page updates by itself.",
     claim: "Your payment could not be confirmed. Please do not pay again. If money was taken and no credits appear, contact support and say which game.",
     notNow: "Payment is not available just now. The game stays as it is.",
+    checkFailed: "We could not check the payment status just now.", // a status poll that failed before any capture was sent and before any window finished: asserts nothing about money
     windowFailed: "The payment window reported a problem. This page is checking the payment status.",
     link: "Payment link copied. The person who pays adds credits to your account for this game, and your game is marked paid by itself.",
     waiting: "Waiting for your payment. This page updates by itself when it arrives. You do not need to do anything else.",
@@ -830,7 +831,7 @@
   async function payCheckOnce() {
     // the poll is never a capture call: the claim is shown only once a capture call was sent (pay.captureIssued) or a payment window has finished (pay.windowDone); otherwise the no-claim words
     // round 15 (A15): the claim once a capture was issued (a pay or buy call was sent) or a window has finished; otherwise the no-claim words
-    const failWords = pay.captureIssued || pay.windowDone ? PAY.claim : PAY.notNow;
+    const failWords = pay.captureIssued || pay.windowDone ? PAY.claim : PAY.checkFailed;
     const r = await payCall("POST", "/pay/check", payAsk(), failWords);
     if (r.j && r.j.paid) return payPaid();
     // round 15: the poll never takes the server's message: the words are the client's own, chosen by pay.captureIssued and pay.windowDone (the server cannot know the client's state)

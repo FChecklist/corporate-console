@@ -12,6 +12,9 @@ const live = process.argv[2] || "d8abc5f16c58";
 const head = process.argv[3] || "HEAD";
 const git = (...a) => execFileSync("git", a, { encoding: "utf8", maxBuffer: 256 * 1024 * 1024 });
 const blob = (ref, path) => { try { return git("cat-file", "-p", `${ref}:${path}`); } catch { return null; } };
+// A sentence the owner's rule forbids is never reproduced in a generated doc: it is shown as a placeholder (round 19).
+const FORBIDDEN_SENTENCE = /nothing\s+(has|was)\s+(been\s+)?taken/i;
+const safe = (s) => (FORBIDDEN_SENTENCE.test(s) ? "[text omitted: contains a phrase the payment rules forbid]" : s);
 const sha = (ref) => git("rev-parse", "--short=12", ref).trim();
 
 const VISIBLE = /^(public\/|packages\/game-pack\/|functions\/|build\.mjs$|seo\.mjs$|releases\.json$)/;
@@ -110,9 +113,9 @@ for (const path of visible) {
   if (!removed.length && !added.length) { body.push("No payer-visible words changed (code or markup only)."); body.push(""); continue; }
   wordFiles++;
   body.push(`Removed (${removed.length}):`);
-  for (const r of removed) body.push(`- "${r.replace(/\|/g, "\\|")}"`);
+  for (const r of removed) body.push(`- "${safe(r).replace(/\|/g, "\\|")}"`);
   body.push(`Added (${added.length}):`);
-  for (const x of added) body.push(`- "${x.replace(/\|/g, "\\|")}"`);
+  for (const x of added) body.push(`- "${safe(x).replace(/\|/g, "\\|")}"`);
   body.push("");
 }
 lines.push(`Summary: ${visible.length} payer-visible files changed; ${wordFiles} of them change words; ${totalRemoved} string literals removed and ${totalAdded} added.`);
