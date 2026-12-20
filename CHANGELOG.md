@@ -22,7 +22,7 @@ Line numbers are at this branch's code commit (the one that adds `PRE_CAPTURE_RE
 10. `tests/payfix21-refusal-flag.test.ts` (new) drives the game page: a refused pay or buy, then a failed poll, shows the neutral words; a non-JSON 502 pay, then a failed poll, shows the claim.
 11. `tests/payfix1-refusal-table.test.ts:261` returns early and passes without comparing when no Moneypenny checkout is beside the repo. `.github/workflows/test.yml` has no Moneypenny checkout step.
 12. `tests/payfix1-words-scan.test.ts:168` (R9) checks `docs/payfix1-*.md` for "nothing has been taken" and "nothing was taken" only. The other phrases in `FORBIDDEN` (`:18-24`) are not checked there. `tools/payfix1/wording-diff.mjs:16-17` puts a placeholder on those two phrases (and close variants).
-13. `docs/payfix1-wording-diff.md` is regenerated at code commit `dcbb73e8e44d` with node: `node tools/payfix1/wording-diff.mjs d8abc5f16c58 dcbb73e8e44d`.
+13. `docs/payfix1-wording-diff.md` is regenerated at code commit `8725839edd46` with node: `node tools/payfix1/wording-diff.mjs d8abc5f16c58 8725839edd46`.
 14. `docs/payfix1-status-diff.md` is built from the head dump at 7ff4b44. Its `functions/` code differs from 7ff4b44 in comment lines only (`git diff 7ff4b44 <branch head> -- functions`). The live dump is not in the repository: the live column, the 31 / 160 / 1222 split and the grouped rows are not verified.
 15. `releases.json:4` keeps `releasedAt` null. `git diff 9bbe244 HEAD -- migrations` is empty.
 
