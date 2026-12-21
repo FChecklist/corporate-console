@@ -278,6 +278,35 @@ test("a game that is already paid cannot be bought twice from a link or from Buy
   } finally { w.stop(); }
 });
 
+// X-01 (21 Dec 2026): the game says it is paid but the console has no note of it (paid through another route): no new order, no capture, no note.
+test("X-01: a game that says it is paid, with no console note of it, gets no new order: Pay now, Buy now and a payment link are refused before Moneypenny is asked", async () => {
+  const w = await world();
+  try {
+    w.fake.give(w.alice.email, 6000);
+    w.h.raw.run("UPDATE engagement SET status='ready', pay_state='paid' WHERE id='WAIT001'"); // paid by another route; the console never noted it
+    for (const p of ["/pay/pay", "/pay/buy", "/pay/link"]) {
+      const r = await w.call("POST", p, ASK);
+      expect([p, r.status, r.json.error]).toEqual([p, 409, "paid"]);
+      expect(r.json.message).toBe("This game is already paid. Thank you."); // the plain words: nothing was captured, so no payment-claim sentence
+    }
+    expect(w.fake.state.calls.some((c) => /game_pay\/(start|link)/.test(c))).toBe(false); // Moneypenny was never asked for an order
+    expect(w.fake.accounts.get(w.alice.email.toLowerCase())).toBe(6000); // no credits spent
+    expect(w.raw.query("SELECT COUNT(*) AS c FROM pay_order").get()).toEqual({ c: 0 }); // no console note written
+  } finally { w.stop(); }
+});
+
+test("X-01 (payee): a payment link made before the game was paid gets no new order from its start: refused with the plain already-paid words, Moneypenny is not asked", async () => {
+  const w = await world();
+  try {
+    const l = await w.call("POST", "/pay/link", ASK); const t = l.json.url.split("/pay/")[1]; // the organizer makes the link; the console notes the game
+    w.h.raw.run("UPDATE engagement SET status='ready', pay_state='paid' WHERE id='WAIT001'"); // the game is paid by another order
+    const before = w.fake.state.calls.length;
+    const s = await w.call("POST", "/pay/link/start", { t, email: "demo9@demo-test.invalid" }, { cookie: false });
+    expect(s.status).toBe(409); expect(s.json).toMatchObject({ ok: false, error: "paid", message: "This game is already paid. Thank you." });
+    expect(w.fake.state.calls.slice(before).some((c) => /game_pay\/link\/start/.test(c))).toBe(false); // no new order was made
+  } finally { w.stop(); }
+});
+
 test("the console talks to the game and to Moneypenny only: never IT Services, never Razorpay by name", async () => {
   const w = await world();
   try {
