@@ -152,6 +152,16 @@ async function ownGame(env: Env, doFetch: typeof fetch, now: number, me: { email
   return { yours: owner && j.item === a.item, owner, paid: j.paid === true };
 }
 
+/** X-01 (21 Dec 2026): a game that says it is paid must never get a NEW payment order (the customer would be charged twice).
+ *  The only start allowed through is a repeat of the order Moneypenny itself still holds for this game (status 'awaiting_payment'), so a retry of that order can finish.
+ *  This looks at Moneypenny, never at the console's own note: a note is written before any proof of payment, so it proves nothing. Any doubt (no answer, other status) says no. */
+async function holdsOpenOrder(mnp: Mnp, eid: string): Promise<boolean> {
+  try {
+    const s = await mnp.get(`/v1/game_pay/status?order_ref=${encodeURIComponent(eid)}`);
+    return s.status === 200 && s.body?.ok === true && s.body.status === "awaiting_payment" && s.body.paid !== true;
+  } catch { return false; }
+}
+
 /** Tell the game it is paid (its bridge, act 'paid'). A definite refusal throws with definite:true; anything unclear throws plainly and is repeated. */
 export async function tellGamePaid(env: Env, doFetch: typeof fetch, now: number, o: { game: string; eid: string; item: string; orderRef: string; emailHash: string }) {
   const aud = origins(env)[o.game];
@@ -305,10 +315,12 @@ export async function handlePay(req: Request, env: Env, now: number, deps: PayDe
       if (path === "/pay/link/start") {
         const email = typeof body?.email === "string" ? body.email.trim() : "";
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 120) return reply(fail(400, "email", MSG.email));
-        // X-01 (21 Dec 2026): when the console holds its note of this game, the game decides first: a game that says it is paid gets no new order from this payee link (the plain already-paid words).
-        // The game is asked as the organizer whom the note names (this page has no sign-in). With no note nobody can be asked, so the start goes on as before.
+        // X-01 (21 Dec 2026): the paid check applies on EVERY start, whether or not the console holds a note (a note is written before any proof of payment).
+        // The game is asked as the organizer the note names (this page has no sign-in). With no note nobody can be asked, so the start is refused (fail closed) unless Moneypenny holds this very order.
+        // A game that says it is paid is refused with the plain already-paid words, except for a repeat of the order Moneypenny already holds (so a retry can finish).
         const own = await db.prepare("SELECT email_hash FROM pay_order WHERE order_ref=?").bind(orderRefOf(String(L.product), String(L.order_ref))).first<{ email_hash: string }>();
-        if (own) {
+        if (!(await holdsOpenOrder(mnp, String(L.order_ref)))) {
+          if (!own) return reply(fail(409, "review", MSG.statusUnknown)); // cannot ask the game who owns it: no new order
           const owned = await ownGame(env, doFetch, now, { emailHash: own.email_hash }, { game: String(L.product), eid: String(L.order_ref), item: "" });
           if (owned.paid) return reply(fail(409, "paid", MSG.alreadyPaid));
         }
@@ -337,12 +349,12 @@ export async function handlePay(req: Request, env: Env, now: number, deps: PayDe
     if (!me) return reply(fail(401, "sign_in", MSG.signIn, { signIn: env.CONSOLE_ORIGIN }));
     const gp = (a: { game: string; eid: string; item: string; price?: number }) => ({ order_ref: a.eid, product: a.game, item: a.item, email: me.email, ...(a.price ? { credits: a.price } : {}) }); // credits = the price the screen showed: if the list moved since, Moneypenny says so instead of charging a price nobody saw
     // C-1: the game decides who owns it. Its refusals keep their accurate words (the check issues no capture).
-    // X-01 (21 Dec 2026): a start route (Pay now, Buy now, a payment link) is also refused when the game itself says the game is already paid, UNLESS the console
-    // has its own note of this game (then the repeat goes on as before and Moneypenny answers it). The refusal is the plain already-paid words: no capture was sent.
+    // X-01 (21 Dec 2026): a start route (Pay now, Buy now, a payment link) is refused when the game itself says the game is already paid, whether or not the console holds a note
+    // (a note is written before any proof of payment, so it must never let a start through). The one exception is a repeat of the order Moneypenny already holds. The refusal is the plain already-paid words: no capture was sent.
     const mine = async (a: { game: string; eid: string; item: string }, startRoute = false): Promise<Response | null> => {
       const g = await ownGame(env, doFetch, now, me, a);
       if (g.yours) {
-        if (startRoute && g.paid && !(await db.prepare("SELECT 1 AS x FROM pay_order WHERE order_ref=?").bind(orderRefOf(a.game, a.eid)).first())) return fail(409, "paid", MSG.alreadyPaid);
+        if (startRoute && g.paid && !(await holdsOpenOrder(mnp, a.eid))) return fail(409, "paid", MSG.alreadyPaid);
         return null;
       }
       return fail(403, g.owner ? "size_changed" : "not_yours", g.owner ? MSG.sizeChanged : MSG.notYours);
@@ -396,11 +408,12 @@ export async function handlePay(req: Request, env: Env, now: number, deps: PayDe
       const a = asks(body), resp = respOf(body), oid = typeof body?.orderId === "string" ? body.orderId : "";
       if (!a || !resp || !oid || !origins(env)[a.game]) return reply(fail(400, "invalid", MSG.bad));
       { const no = await mine(a); if (no) return reply(no); }
-      await noteGame(env, db, now, { ...me, ...a });
       captureSent = true;
       const cf = await mnp.post("/v1/game_pay/confirm", { order_ref: a.eid, order_id: oid, ...resp });
       if (cf.status !== 200 || !cf.body?.ok) return reply(softError(codeOf(cf), "window"));
       if (!cf.body.paid) return reply(afterCapture("pending")); // the window finished and Moneypenny has not said paid yet
+      // X-01: the note is written only now, once Moneypenny itself says paid. A confirm with an invented order id must not leave a note behind (the console's note is not proof of payment); settle() needs it to tell the game.
+      await noteGame(env, db, now, { ...me, ...a }, false);
       const left = await settle(env, doFetch, now, db, a.game, a.eid, cf.body.item);
       return reply(left ?? json(200, { ok: true, paid: true }));
     }

@@ -26,6 +26,13 @@ Line numbers are at code commit `dcd47a0e6524`. Each cited line was re-opened fo
 14. The mutation gate is new in this PR (base `9bbe244` `test.yml` has no mutation step). The step runs only the named dispatch ids, with `set -o pipefail`, and fails unless each is reported CAUGHT. Of 500 specs in `tools/mutations`, 33 name a sibling checkout and 27 have find text that does not occur exactly once. A broader dispatch of the pay set (run 50658053554, dispatched by PAY1-A23) reports 49 of 52 caught, with `c0412-paylink-no-fallback`, `paychain-busy-message-old` and `smoke-pay-settle-fail-open` not applicable. Run 50646440822 reports 56 of 59 caught. Only the named ids are evidence.
 15. `docs/payfix1-wording-diff.md` is regenerated at `dcd47a0e6524`: `node tools/payfix1/wording-diff.mjs d8abc5f16c58 dcd47a0e6524`. `docs/payfix1-status-diff.md` is built from the head dump at 7ff4b44; its live column and the 31 / 160 / 1222 split are unverified (`:3`). The live `version.json` (console.corporatetambola.com) read on 20 Dec 2026 reports version 0.4.17 and commit `d8abc5f16c58` (self-reported by the build).
 
+## 0.4.18 addendum - 21 Dec 2026 (X-01 fix round 2; NOT deployed; no version bump: 0.4.18 is still unreleased and many release tests pin it)
+
+X-01 (Critical, owner rule): a game that is already paid must never get a new payment order. Fixes for the two audited Major findings (`functions/_lib/pay-core.ts`).
+1. All four start routes (`/pay/pay`, `/pay/buy`, `/pay/link`, `/pay/link/start`) now refuse a paid game with the plain already-paid words, whether or not the console holds a pay_order note. The one exception is a repeat of the order Moneypenny itself still holds (status awaiting_payment), so a retry can finish. `/pay/link/start` no longer keys the refusal on the note; with no note it cannot ask the game, so it refuses unless Moneypenny holds the order.
+2. `/pay/confirm` writes its note only after Moneypenny says paid, so an invented order id leaves no note behind.
+3. Tests in `tests/pay-core.test.ts` (names start "X-01 round 2"): each start route with no note and with a note from an earlier unpaid attempt, a fake confirm, a held-order repeat, an unpaid game.
+
 ## 0.4.17 - 12 Dec 2026 (live per version.json read on 20 Dec 2026: version 0.4.17, commit d8abc5f16c58 as the build reports it; merged into 0.4.18 by PR 35)
 
 ### Changed
