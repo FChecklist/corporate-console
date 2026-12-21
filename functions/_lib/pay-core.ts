@@ -305,6 +305,12 @@ export async function handlePay(req: Request, env: Env, now: number, deps: PayDe
       if (path === "/pay/link/start") {
         const email = typeof body?.email === "string" ? body.email.trim() : "";
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 120) return reply(fail(400, "email", MSG.email));
+        // X-01 (21 Dec 2026): the game decides first. A game that says it is paid gets no new order from this payee link (the plain already-paid words).
+        // The game is asked as the organizer whom the console's own note of this game names (this page has no sign-in). With no note there is nobody to ask, so the link is refused.
+        const own = await db.prepare("SELECT email_hash FROM pay_order WHERE order_ref=?").bind(orderRefOf(String(L.product), String(L.order_ref))).first<{ email_hash: string }>();
+        if (!own) return reply(fail(404, "bad_link", MSG.link));
+        const owned = await ownGame(env, doFetch, now, { emailHash: own.email_hash }, { game: String(L.product), eid: String(L.order_ref), item: "" });
+        if (owned.paid) return reply(fail(409, "paid", MSG.alreadyPaid));
         // creates the order only (no capture call): a failure here is not a payment claim
         const s = await mnp.post("/v1/game_pay/link/start", { token: t, payer_email: email, currency: L.currency }, { fresh: true });
         if (s.status !== 200 || !s.body?.ok) return reply(softError(codeOf(s), "read"));
@@ -330,9 +336,14 @@ export async function handlePay(req: Request, env: Env, now: number, deps: PayDe
     if (!me) return reply(fail(401, "sign_in", MSG.signIn, { signIn: env.CONSOLE_ORIGIN }));
     const gp = (a: { game: string; eid: string; item: string; price?: number }) => ({ order_ref: a.eid, product: a.game, item: a.item, email: me.email, ...(a.price ? { credits: a.price } : {}) }); // credits = the price the screen showed: if the list moved since, Moneypenny says so instead of charging a price nobody saw
     // C-1: the game decides who owns it. Its refusals keep their accurate words (the check issues no capture).
-    const mine = async (a: { game: string; eid: string; item: string }): Promise<Response | null> => {
+    // X-01 (21 Dec 2026): a start route (Pay now, Buy now, a payment link) is also refused when the game itself says the game is already paid, UNLESS the console
+    // has its own note of this game (then the repeat goes on as before and Moneypenny answers it). The refusal is the plain already-paid words: no capture was sent.
+    const mine = async (a: { game: string; eid: string; item: string }, startRoute = false): Promise<Response | null> => {
       const g = await ownGame(env, doFetch, now, me, a);
-      if (g.yours) return null;
+      if (g.yours) {
+        if (startRoute && g.paid && !(await db.prepare("SELECT 1 AS x FROM pay_order WHERE order_ref=?").bind(orderRefOf(a.game, a.eid)).first())) return fail(409, "paid", MSG.alreadyPaid);
+        return null;
+      }
       return fail(403, g.owner ? "size_changed" : "not_yours", g.owner ? MSG.sizeChanged : MSG.notYours);
     };
 
@@ -362,7 +373,7 @@ export async function handlePay(req: Request, env: Env, now: number, deps: PayDe
       if (!a.price) return reply(fail(400, "invalid", MSG.bad));
       const cur = currencyOf(req, body?.currency); // the host's choice on the pay screen, else the country default; stored on Moneypenny's order
       if (!cur) return reply(fail(400, "currency", MSG.currency));
-      { const no = await mine(a); if (no) return reply(no); }
+      { const no = await mine(a, true); if (no) return reply(no); }
       await noteGame(env, db, now, { ...me, ...a });
       captureSent = true; // game start may capture the payer's credits: from here on a failure gets the payment-claim words
       const s = await mnp.post("/v1/game_pay/start", { ...gp(a), currency: cur }, { fresh: true });
@@ -396,7 +407,7 @@ export async function handlePay(req: Request, env: Env, now: number, deps: PayDe
     if (req.method === "POST" && path === "/pay/link") { // creates a payment link (no capture call)
       const a = asks(body);
       if (!a || !origins(env)[a.game]) return reply(fail(400, "invalid", MSG.bad));
-      { const no = await mine(a); if (no) return reply(no); }
+      { const no = await mine(a, true); if (no) return reply(no); }
       const lcur = currencyOf(req, body?.currency); // the host's INR / US$ choice travels with the link (BOSS ruling 6 Dec 2026)
       if (!lcur) return reply(fail(400, "currency", MSG.currency));
       await noteGame(env, db, now, { ...me, ...a }); // so the game is told even if the payee pays after this tab is closed
