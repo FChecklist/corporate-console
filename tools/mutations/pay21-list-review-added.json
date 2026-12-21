@@ -1,0 +1,1 @@
+{"id":"pay21-list-review-added","repo":".","file":"packages/game-pack/zc-flow.js","find":"[409, \"refused\"]];","replace":"[409, \"refused\"], [409, \"review\"]];","test":"tests/payfix21-refusal-flag.test.ts","note":"409 review is sent by the server only after credits arrived (pay-core.ts afterCapture); the list must not contain it, and the guard test must go red"}

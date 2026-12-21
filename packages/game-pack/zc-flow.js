@@ -223,8 +223,10 @@
     frame: "Secure payment",
     again: "Open the payment window again",
     checking: "Checking your payment. This page updates by itself.",
-    notDone: "The payment did not go through. Nothing has been taken. You can try again.",
-    busy: "Payment is not available just now, so it has not started and nothing has been taken from you. Please wait a few minutes, then press the button again. The game stays as it is.",
+    claim: "Your payment could not be confirmed. Please do not pay again. If money was taken and no credits appear, contact support and say which game.",
+    notNow: "Payment is not available just now. The game stays as it is.",
+    checkFailed: "The payment status could not be checked just now.", // a status poll that failed before any capture was sent and before any window finished: asserts nothing about money
+    windowFailed: "The payment window reported a problem. This page is checking the payment status.",
     link: "Payment link copied. The person who pays adds credits to your account for this game, and your game is marked paid by itself.",
     waiting: "Waiting for your payment. This page updates by itself when it arrives. You do not need to do anything else.",
     paid: "Thank you. Your game is paid and ready.",
@@ -754,14 +756,28 @@
   /** 0.4.10: the currency the console passed on (?currency=INR|USD on this page's address, from a console link that asked for it) preselects the switch when the host has not chosen yet */
   const entryCur = () => { try { const v = String(new URLSearchParams(location.search).get("currency") || "").toUpperCase(); const c = v === "US$" ? "USD" : v; if (c === "INR" || c === "USD") { try { window.sessionStorage.setItem(CUR_KEY, c); } catch { /* this tab only */ } return c; } } catch { /* no address to read */ } return null; };
   const savedCur = () => { const e = entryCur(); if (e) return e; try { const c = window.sessionStorage.getItem(CUR_KEY); return c === "INR" || c === "USD" ? c : null; } catch { return null; } }; // the link's word first, then the host's earlier choice
-  const pay = { cur: savedCur(), closed: false, q: null, loading: false, loaded: false, err: "", signIn: "", note: "", waiting: false, frame: null, link: "", busyBtn: "", timer: null };
+  const pay = { gen: 0, cur: savedCur(), closed: false, q: null, loading: false, loaded: false, err: "", signIn: "", note: "", waiting: false, frame: null, link: "", busyBtn: "", timer: null, windowDone: false, captureIssued: false };
   api.pay = pay;
   const payBase = () => consoleBase(G, location.search, location.hostname);
-  async function payCall(method, path, body) {
+  // failText: the words for a request that never reached the server. After a payment may have been taken it is PAY.claim (round 3, B2 CON-M1).
+  // PAY-FIX-1 round 5 (PAY1-A4 CC-M1, PAY1-B4 C-M1): a failed call must never fall back to the no-claim words on a call that can
+  // capture money. So: a network error, a timeout (30 s), a reply that is not JSON (an edge error page) and a non-2xx answer with no message
+  // all come back with failText. A non-2xx answer WITH a message keeps the server's own words (the server knows what it did).
+  // [HTTP status, error code] pairs for answers Moneypenny reports as refusals before any capture (Moneypenny premise: unverified here; in this repo the answers are produced after captureSent=true, pay-core.ts :367-376). Sources: ownWords at pay-core.ts:225-228 and the 402 short at :376.
+  // payClick puts captureIssued back to its earlier value when one of these answers a pay or buy click. Keep them in step with ownWords in functions/_lib/pay-core.ts.
+  const PRE_CAPTURE_REFUSALS = [[402, "short"], [404, "no_item"], [404, "no_pack"], [409, "price_changed"], [409, "refused"]];
+  async function payCall(method, path, body, failText = PAY.notNow) {
+    const failed = (status) => ({ status, j: { ok: false, error: "busy", message: failText } });
+    // round 15 (A15): a call that may capture money is marked the moment it is sent (the server does the same: captureSent). The status poll reads this.
+    if (path === "/pay/pay" || path === "/pay/buy" || path === "/pay/confirm") pay.captureIssued = true;
+    let r;
     try {
-      const r = await fetch(payBase() + path, { method, credentials: "include", headers: { "content-type": "application/json", "x-console": "1" }, body: body === undefined ? undefined : JSON.stringify(body) });
-      return { status: r.status, j: (await r.json().catch(() => ({}))) || {} };
-    } catch { return { status: 503, j: { ok: false, error: "busy", message: PAY.busy } }; }
+      r = await fetch(payBase() + path, { method, credentials: "include", headers: { "content-type": "application/json", "x-console": "1" }, body: body === undefined ? undefined : JSON.stringify(body), signal: typeof AbortSignal !== "undefined" && AbortSignal.timeout ? AbortSignal.timeout(30000) : undefined });
+    } catch { return failed(503); }
+    const j = await r.json().catch(() => null); // null = the body was not JSON: we do not know what happened
+    if (!j || typeof j !== "object") return failed(r.status);
+    if (!(r.status >= 200 && r.status < 300) && !j.message) return failed(r.status);
+    return { status: r.status, j };
   }
   const payAsk = () => ({ game: G.payGame, eid: state.eid, item: payItem(who.upTo, state.raw), ...(pay.q && pay.q.price && pay.q.price.credits ? { price: pay.q.price.credits } : {}), ...(pay.cur || (pay.q && pay.q.currency) ? { currency: pay.cur || pay.q.currency } : {}) });
   /** The host switches INR / US$: remembered for the session, the figures are asked again in that currency. */
@@ -775,7 +791,7 @@
     const r = await payCall("GET", "/pay/quote?game=" + encodeURIComponent(a.game) + "&eid=" + encodeURIComponent(a.eid) + "&item=" + encodeURIComponent(a.item) + (pay.cur ? "&currency=" + pay.cur : ""));
     pay.loading = false; pay.loaded = true;
     pay.closed = r.j && r.j.error === "not_open"; // the console has not opened paying yet: the game's own pay link stays
-    if (r.status === 200 && r.j.ok) { pay.q = r.j; if (r.j.paid) return payPaid(); if (r.j.waiting && !pay.waiting) payWatch(); } else { pay.q = null; pay.err = r.j.message || PAY.busy; pay.signIn = r.status === 401 ? (r.j.signIn || payBase()) : ""; }
+    if (r.status === 200 && r.j.ok) { pay.q = r.j; if (r.j.paid) return payPaid(); if (r.j.waiting && !pay.waiting) payWatch(); } else { pay.q = null; pay.err = r.j.message || PAY.notNow; pay.signIn = r.status === 401 ? (r.j.signIn || payBase()) : ""; }
     payRedraw();
   }
   /** The secure payment window opens ON TOP of this page (a frame), so nobody leaves the console. `frame` is the console's answer ({url, origin, opts, orderId}). The window says when it is ready, we hand it the order, and it hands back what happened. */
@@ -793,43 +809,74 @@
       if (ev.source !== iframe.contentWindow || ev.origin !== frame.origin || !ev.data) return;
       const t = ev.data.t;
       if (t === "ready" && !sent) { sent = true; iframe.contentWindow.postMessage({ t: "open", opts: frame.opts }, frame.origin); }
-      else if (t === "paid") { payOverlayClose(); pay.note = PAY.checking; payRedraw(); const a = payAsk(); const r = await payCall("POST", "/pay/confirm", { ...a, orderId: frame.orderId, resp: ev.data.resp }); if (r.j && r.j.paid) return payPaid(); pay.note = r.j.message || PAY.busy; payWatch(); payRedraw(); }
-      else if (t === "failed") { payOverlayClose(); pay.note = PAY.notDone; payRedraw(); }
+      else if (t === "paid") { pay.windowDone = true; payOverlayClose(); pay.note = PAY.checking; payRedraw(); const a = payAsk(); const r = await payCall("POST", "/pay/confirm", { ...a, orderId: frame.orderId, resp: ev.data.resp }, PAY.claim); if (r.j && r.j.paid) return payPaid(); pay.note = r.j.message || PAY.claim; payWatch(); payRedraw(); }
+      // round 5 (PAY1-B4 C-M2): the payment window's own "failed" proves neither a payment nor no payment (this page cannot see the payment),
+      // so the page shows the window words and checks the payment status.
+      else if (t === "failed") { pay.windowDone = true; payOverlayClose(); pay.note = PAY.windowFailed; payRedraw(); payWatch(); } // a failed window proves neither payment nor no payment: the page checks the status
       else if (t === "dismissed") { payOverlayClose(); payRedraw(); }
     };
     window.addEventListener("message", payListener);
   }
   function payOverlayClose() { const o = document.getElementById("zf-payoverlay"); if (o) o.remove(); if (payListener) { window.removeEventListener("message", payListener); payListener = null; } }
   api.payOverlay = payOverlay;
-  function payStop() { if (pay.timer) { clearInterval(pay.timer); pay.timer = null; } pay.waiting = false; }
+  function payStop() { pay.gen++; if (pay.timer) { clearInterval(pay.timer); pay.timer = null; } pay.waiting = false; }
   /** After Buy now: look at the game every 5 seconds (and ask the console every 15) until it is paid. */
   function payWatch() {
     payStop(); pay.waiting = true; let n = 0;
     pay.timer = setInterval(async () => {
       if (++n > 240) { payStop(); payRedraw(); return; }
       try { const i = await call("GET", `/api/z/${state.eid}/info`); if (i && i.unpaid === false) return payPaid(); } catch { /* the next look tries again */ }
-      if (n % 3 === 0) { const r = await payCall("POST", "/pay/check", payAsk()); if (r.j && r.j.paid) return payPaid(); }
+      if (n % 3 === 0) await payCheckOnce();
     }, 5000);
   }
+  /** One look at /pay/check while the page waits. "Not paid yet" is a normal answer and shows nothing; a failed look (network down, odd reply,
+   *  timeout, server error) shows the unclear words, so the payer is never left with a silent page (PAY1-A4 CC-M1). */
+  async function payCheckOnce() {
+    // the poll is never a capture call: the claim is shown only once a capture call was sent (pay.captureIssued) or a payment window has finished (pay.windowDone); otherwise the no-claim words
+    // round 15 (A15): the claim once a capture was issued (a pay or buy call was sent) or a window has finished; otherwise the no-claim words
+    // the look belongs to the watch that is running now: payStop() bumps pay.gen, so a look still in flight when its watch stops writes nothing
+    const gen = pay.gen;
+    let failWords = pay.captureIssued || pay.windowDone ? PAY.claim : PAY.checkFailed;
+    const r = await payCall("POST", "/pay/check", payAsk(), failWords);
+    if (gen !== pay.gen) return;
+    if (r.j && r.j.paid) return payPaid();
+    // the words are read again now, after the await: a click may have set captureIssued while this look was in flight
+    failWords = pay.captureIssued || pay.windowDone ? PAY.claim : PAY.checkFailed;
+    // round 15: the poll never takes the server's message: the words are the client's own, chosen by pay.captureIssued and pay.windowDone (the server cannot know the client's state)
+    if (!(r.status >= 200 && r.status < 300 && r.j && r.j.ok)) { pay.note = failWords; payRedraw(); }
+  }
+  api.payCheckOnce = payCheckOnce;
+  api.payStop = payStop;
+  api.payClick = payClick; // exposed for the tests, as payCheckOnce is
   async function payPaid() { payStop(); payOverlayClose(); await refreshDash(); state.info = { ...(state.info || {}), published: true, paid: true }; state.done[6] = true; state.view = "steps"; state.open = 6; draw(); }
   async function payClick(which) {
     if (pay.busyBtn) return;
+    // a new payment starts: windowDone is reset here. captureIssued is NOT reset: an earlier call may have captured, and the page keeps that for the session
+    if (which === "pay" || which === "buy") pay.windowDone = false;
+    // the flag before this click: payCall sets it before the call is sent, and a refusal from PRE_CAPTURE_REFUSALS puts this value back
+    const earlierCapture = pay.captureIssued;
     pay.busyBtn = which; pay.note = ""; payRedraw();
     const a = payAsk();
-    const r = await payCall("POST", which === "pay" ? "/pay/pay" : which === "buy" ? "/pay/buy" : "/pay/link", a);
+    // round 4 (A3 M-CC-1, B3 C-1): pay and buy can capture credits, so a network failure on them gets the unclear words. Link creation cannot.
+    const r = await payCall("POST", which === "pay" ? "/pay/pay" : which === "buy" ? "/pay/buy" : "/pay/link", a, which === "link" ? PAY.notNow : PAY.claim);
     pay.busyBtn = "";
+    // a refusal from the list is taken to mean no capture in this click (Moneypenny premise), so this click does not set the flag. If an earlier call may have captured,
+    // the refusal does not hide that: the note is the claim sentence (the poll shows it too, since the flag is still set).
+    const refusedBeforeCapture = (which === "pay" || which === "buy") && !!r.j && !r.j.ok && PRE_CAPTURE_REFUSALS.some(([s, e]) => r.status === s && r.j.error === e);
+    if (refusedBeforeCapture) pay.captureIssued = earlierCapture;
+    const noteOverride = refusedBeforeCapture && earlierCapture ? PAY.claim : null;
     if (which === "pay") {
       if (r.j && r.j.paid) return payPaid();
-      pay.note = r.j.message || PAY.busy;
+      pay.note = noteOverride || r.j.message || PAY.claim; // pay can capture credits: an unknown outcome gets the unclear words
       if (r.j && r.j.pending) payWatch();
       if (r.status === 402) pay.loaded = false;
     } else if (which === "buy") {
       if (r.j && r.j.paid) return payPaid();
       if (r.j && r.j.ok && r.j.frame) { payOverlay(r.j.frame); payWatch(); }
-      else pay.note = r.j.message || PAY.busy;
+      else pay.note = noteOverride || r.j.message || PAY.claim; // buy can capture credits too
     } else {
       if (r.j && r.j.ok && r.j.url) { pay.link = r.j.url; const until = r.j.expiresMs ? " It works until " + new Date(r.j.expiresMs).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) + "." : ""; try { await navigator.clipboard.writeText(r.j.url); pay.note = PAY.link + until; } catch { pay.note = "Please copy the payment link by hand."; } }
-      else pay.note = r.j.message || PAY.busy;
+      else pay.note = r.j.message || PAY.notNow; // a link creation issues no capture: no payment claim
     }
     payRedraw();
   }

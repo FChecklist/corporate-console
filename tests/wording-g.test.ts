@@ -18,7 +18,7 @@ const read = (p: string) => readFileSync(join(root, p), "utf8");
 const cfg = JSON.parse(read("config/games.json"));
 const releases = JSON.parse(read("releases.json"));
 const out = mkdtempSync(join(tmpdir(), "wordg-"));
-build({ env: "live", out, version: releases[0].version, commit: "0123456789ab", releasedAt: releases[0].releasedAt });
+build({ env: "live", out, version: releases.find((x: any) => x.version === "0.4.18").version, commit: "0123456789ab", releasedAt: releases.find((x: any) => x.version === "0.4.18").releasedAt });
 const built = (p: string) => readFileSync(join(out, p), "utf8");
 /** what a person or a search engine can read: a script file without its comments (a code comment is for developers) */
 const said = (p: string) => { const t = built(p); return p.endsWith(".js") ? t.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|\s)\/\/.*$/gm, "") : t; };

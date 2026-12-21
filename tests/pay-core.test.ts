@@ -106,23 +106,23 @@ test("enough credits: ONE button pays, Moneypenny takes the credits in one step,
   } finally { w.stop(); }
 });
 
-test("short of credits: 'pay' is refused softly and nothing is taken", async () => {
+test("short of credits: 'pay' answers 402 with the unclear words", async () => {
   const w = await world();
   try {
     w.fake.give(w.alice.email, 2000);
     const r = await w.call("POST", "/pay/pay", ASK);
-    expect(r.status).toBe(402); expect(r.json.message).toContain("a few more credits");
+    expect(r.status).toBe(402); expect(r.json.message).toBe("You need a few more credits for this game.");
     expect(w.fake.accounts.get(w.alice.email.toLowerCase())).toBe(2000); expect(w.state("WAIT001").status).toBe("waiting_payment");
   } finally { w.stop(); }
 });
 
-test("the game refuses for sure AFTER Moneypenny took the credits: the answer is 'being checked' (never 'paid') and the game stays unpaid", async () => {
+test("the game refuses for sure AFTER Moneypenny took the credits: the answer is the unclear words (never 'paid') and the game stays unpaid", async () => {
   const w = await world();
   try {
     w.fake.give(w.alice.email, 6000);
     w.h.adapter.markPaid = async () => { throw Object.assign(new Error("no"), { definite: true }); };
     const r = await w.call("POST", "/pay/pay", ASK);
-    expect(r.status).toBe(409); expect(r.json.message).toContain("being checked");
+    expect(r.status).toBe(409); expect(r.json.message).toMatch(/^Your payment could not be confirmed\./);
     expect(w.state("WAIT001")).toEqual({ status: "waiting_payment", pay_state: "waiting" });
   } finally { w.stop(); }
 });
@@ -134,9 +134,11 @@ test("C-1: only the game's own organizer can use any pay route: a stranger, a ho
     await w.signAs(bob.email, bob.sub);
     w.fake.give(bob.email, 9000);
     const eve = { cookie: "cbsess=" + "b".repeat(64) };
+    // round 8: the status stays 403 for every ownership refusal; a refusal after a payment window (check, confirm) gets the after-payment words
     for (const [m, p, b] of [["GET", Q, undefined], ["POST", "/pay/pay", ASK], ["POST", "/pay/buy", ASK], ["POST", "/pay/link", ASK], ["POST", "/pay/check", ASK], ["POST", "/pay/confirm", { ...ASK, orderId: "x", resp: { razorpay_order_id: "a", razorpay_payment_id: "b", razorpay_signature: "c" } }]] as const) {
       const r = await w.callAs("b".repeat(64), m, p, b);
       expect([m + p, r.status, r.json.error]).toEqual([m + p, 403, "not_yours"]);
+      if (p === "/pay/check" || p === "/pay/confirm") expect(r.json.message).toContain("This game is not in your account");
     }
     expect(w.fake.state.calls).toEqual([]); // Moneypenny was never asked and no game was claimed
     expect(w.fake.games.size).toBe(0);
@@ -150,11 +152,15 @@ test("Moneypenny down: soft words, nothing taken, no hard error", async () => {
   const w = await world();
   try {
     w.fake.give(w.alice.email, 6000); w.fake.state.down = true;
-    for (const [m, p, b] of [["GET", Q, undefined], ["POST", "/pay/buy", ASK], ["POST", "/pay/pay", ASK], ["POST", "/pay/check", ASK]] as const) {
+    for (const [m, p, b] of [["GET", Q, undefined]] as const) {
       const r = await w.call(m, p, b);
       expect([r.status, r.json.error]).toEqual([503, "busy"]);
-      expect(r.json.message).toContain("nothing has been taken from you"); expect(r.json.message).not.toMatch(/error|failed|exception/i);
+      expect(r.json.message).toBe("Payment is not available just now. The game stays as it is."); expect(r.json.message).not.toMatch(/error|failed|exception/i);
     }
+    // round 15: "check" is a status read (no capture): the no-claim words; the claim reaches the payer only from the client, after a finished window
+    { const r = await w.call("POST", "/pay/check", ASK); expect([r.status, r.json.error]).toEqual([503, "busy"]); expect(r.json.message).toBe("Payment is not available just now. The game stays as it is."); expect(r.json.message).not.toMatch(/nothing has been taken/i); }
+    // round 3 (A2 CON-M1): start (pay, buy) can capture credits, so a failure there gets the unclear words too
+    for (const p of ["/pay/pay", "/pay/buy"]) { const r = await w.call("POST", p, ASK); expect([r.status, r.json.error]).toEqual([503, "busy"]); expect(r.json.message).toContain("Your payment could not be confirmed"); expect(r.json.message).not.toMatch(/nothing has been taken/i); }
     expect(w.fake.accounts.get(w.alice.email.toLowerCase())).toBe(6000); expect(w.state("WAIT001").status).toBe("waiting_payment");
     w.fake.state.down = false;
     expect((await w.call("POST", "/pay/pay", ASK)).json.paid).toBe(true); // the next click simply works
@@ -168,7 +174,7 @@ test("the game fails to save right after Moneypenny took the credits: 'on its wa
     const real = w.h.adapter.markPaid!;
     w.h.adapter.markPaid = async () => { throw new Error("disk went away"); };
     const r = await w.call("POST", "/pay/pay", ASK);
-    expect([r.status, r.json.pending]).toEqual([202, true]); expect(r.json.message).toContain("You do not need to pay again");
+    expect([r.status, r.json.pending]).toEqual([202, true]); expect(r.json.message).toContain("Please do not pay again"); expect(r.json.message).not.toContain("on its way");
     expect(w.state("WAIT001").status).toBe("waiting_payment");
     w.h.adapter.markPaid = real;
     w.h.clock.ms += 31_000;
@@ -245,7 +251,7 @@ test("payment link: a console page /pay/<token>; the payee sees only an amount d
     expect(done.json).toEqual({ ok: true, paid: true });
     expect(w.state("WAIT001")).toEqual({ status: "ready", pay_state: "paid" });
     expect((await w.call("GET", "/pay/link/info?t=" + t, undefined, { cookie: false })).json).toMatchObject({ ok: true, covered: true, paid: true });
-    expect((await w.call("GET", "/pay/link/info?t=" + "0".repeat(48), undefined, { cookie: false })).status).toBe(404);
+    expect((await w.call("GET", "/pay/link/info?t=" + "0".repeat(48), undefined, { cookie: false })).status).toBe(404); // round 10: an unknown link is refused with the link words
   } finally { w.stop(); }
 });
 
@@ -268,8 +274,200 @@ test("a game that is already paid cannot be bought twice from a link or from Buy
     const l = await w.call("POST", "/pay/link", ASK); const t = l.json.url.split("/pay/")[1];
     await w.call("POST", "/pay/pay", ASK);
     expect((await w.call("GET", "/pay/link/info?t=" + t, undefined, { cookie: false })).json).toMatchObject({ covered: true, paid: true });
-    const again = await w.call("POST", "/pay/link", ASK); expect(again.status).toBe(409); expect(again.json.message).toContain("already paid");
+    const again = await w.call("POST", "/pay/link", ASK); expect(again.status).toBe(409); expect(again.json.message).toBe("This game is already paid. Thank you."); // round 10: its own words (the game is paid)
   } finally { w.stop(); }
+});
+
+// X-01 (21 Dec 2026): the game says it is paid but the console has no note of it (paid through another route): no new order, no capture, no note.
+test("X-01: a game that says it is paid, with no console note of it, gets no new order: Pay now, Buy now and a payment link are refused before Moneypenny is asked", async () => {
+  const w = await world();
+  try {
+    w.fake.give(w.alice.email, 6000);
+    w.h.raw.run("UPDATE engagement SET status='ready', pay_state='paid' WHERE id='WAIT001'"); // paid by another route; the console never noted it
+    for (const p of ["/pay/pay", "/pay/buy", "/pay/link"]) {
+      const r = await w.call("POST", p, ASK);
+      expect([p, r.status, r.json.error]).toEqual([p, 409, "paid"]);
+      expect(r.json.message).toBe("This game is already paid. Thank you."); // the plain words: nothing was captured, so no payment-claim sentence
+    }
+    expect(w.fake.state.calls.some((c) => /game_pay\/(start|link)/.test(c))).toBe(false); // Moneypenny was never asked for an order
+    expect(w.fake.accounts.get(w.alice.email.toLowerCase())).toBe(6000); // no credits spent
+    expect(w.raw.query("SELECT COUNT(*) AS c FROM pay_order").get()).toEqual({ c: 0 }); // no console note written
+  } finally { w.stop(); }
+});
+
+test("X-01 (payee): a payment link made before the game was paid gets no new order from its start: refused with the plain already-paid words, Moneypenny is not asked", async () => {
+  const w = await world();
+  try {
+    const l = await w.call("POST", "/pay/link", ASK); const t = l.json.url.split("/pay/")[1]; // the organizer makes the link; the console notes the game
+    w.h.raw.run("UPDATE engagement SET status='ready', pay_state='paid' WHERE id='WAIT001'"); // the game is paid by another order
+    const before = w.fake.state.calls.length;
+    const s = await w.call("POST", "/pay/link/start", { t, email: "demo9@demo-test.invalid" }, { cookie: false });
+    expect(s.status).toBe(409); expect(s.json).toMatchObject({ ok: false, error: "paid", message: "This game is already paid. Thank you." });
+    expect(w.fake.state.calls.slice(before).some((c) => /game_pay\/link\/start/.test(c))).toBe(false); // no new order was made
+  } finally { w.stop(); }
+});
+
+// X-01 round 2 (21 Dec 2026): the paid check must not depend on the console's own note. A note is written before any proof of payment.
+const PAID_ROUTES = ["/pay/pay", "/pay/buy", "/pay/link", "/pay/link/start"];
+const markPaid = (w: any) => w.h.raw.run("UPDATE engagement SET status='ready', pay_state='paid' WHERE id='WAIT001'"); // paid by another route
+const startPaid = (w: any, p: string, t: string) => (p === "/pay/link/start" ? w.call("POST", p, { t, email: "demo9@demo-test.invalid" }, { cookie: false }) : w.call("POST", p, ASK));
+const noOrderMade = (w: any, from = 0) => expect(w.fake.state.calls.slice(from).some((c: string) => /game_pay\/(start|link\/start)/.test(c))).toBe(false);
+
+for (const p of PAID_ROUTES) {
+  test(`X-01 round 2: ${p}: a paid game with no console note is refused, no new order`, async () => {
+    const w = await world();
+    try {
+      w.fake.give(w.alice.email, 2000);
+      const l = await w.call("POST", "/pay/link", ASK); const t = l.json.url.split("/pay/")[1]; // makes a link for the payee route
+      w.raw.query("DELETE FROM pay_order").run(); // no console note at all
+      markPaid(w);
+      const before = w.fake.state.calls.length;
+      const r = await startPaid(w, p, t);
+      expect([p, r.status]).toEqual([p, 409]);
+      noOrderMade(w, before);
+      expect(w.fake.accounts.get(w.alice.email.toLowerCase())).toBe(2000);
+    } finally { w.stop(); }
+  });
+
+  test(`X-01 round 2: ${p}: a paid game whose note came from an earlier unpaid attempt is refused`, async () => {
+    const w = await world();
+    try {
+      w.fake.give(w.alice.email, 2000);
+      const l = await w.call("POST", "/pay/link", ASK); const t = l.json.url.split("/pay/")[1]; // the earlier unpaid attempt leaves a note
+      expect(w.raw.query("SELECT COUNT(*) AS c FROM pay_order").get()).toEqual({ c: 1 });
+      markPaid(w);
+      const before = w.fake.state.calls.length;
+      const r = await startPaid(w, p, t);
+      expect([p, r.status]).toEqual([p, 409]);
+      noOrderMade(w, before);
+      expect(w.fake.accounts.get(w.alice.email.toLowerCase())).toBe(2000);
+    } finally { w.stop(); }
+  });
+}
+
+test("X-01 round 2: /pay/confirm with an invented order on a paid game leaves no note, so a later start is still refused", async () => {
+  const w = await world();
+  try {
+    w.fake.give(w.alice.email, 6000);
+    markPaid(w);
+    await w.call("POST", "/pay/confirm", { ...ASK, orderId: "order_invented", resp: { razorpay_order_id: "order_invented", razorpay_payment_id: "pay_x", razorpay_signature: "sig_x" } });
+    expect(w.raw.query("SELECT COUNT(*) AS c FROM pay_order").get()).toEqual({ c: 0 });
+    for (const p of ["/pay/pay", "/pay/buy", "/pay/link"]) { const r = await w.call("POST", p, ASK); expect([p, r.status, r.json.error]).toEqual([p, 409, "paid"]); }
+    noOrderMade(w);
+  } finally { w.stop(); }
+});
+
+test("X-01 round 2: a repeat of the order Moneypenny already holds still finishes, even when the game now says paid", async () => {
+  const w = await world();
+  try {
+    w.fake.give(w.alice.email, 2000);
+    const b = await w.call("POST", "/pay/buy", ASK); expect(b.json.ok).toBe(true); // Moneypenny now holds an open order for this game
+    markPaid(w);
+    const again = await w.call("POST", "/pay/buy", ASK);
+    expect(again.status).toBe(200); expect(again.json.ok).toBe(true); expect(again.json.frame.orderId).toBe(b.json.frame.orderId); // the same order, not a new one
+    const link = await w.call("POST", "/pay/link", ASK); expect(link.status).toBe(200); // the held order lets the repeat through on the link route too
+  } finally { w.stop(); }
+});
+
+// X-01 round 3 (21 Dec 2026): "Moneypenny holds an order for this game" is not enough. The held order must be the SAME order: same game id, game, size and amount.
+// Each test makes Moneypenny hold a real open order, marks the game paid, then changes what Moneypenny holds (as a stale tab or a different order would leave it).
+const heldThenPaid = async (w: any) => { w.fake.give(w.alice.email, 2000); const b = await w.call("POST", "/pay/buy", ASK); expect(b.json.ok).toBe(true); markPaid(w); return b; };
+
+for (const p of ["/pay/pay", "/pay/buy", "/pay/link"]) {
+  test(`X-01 round 3: ${p}: Moneypenny holds an order for this game but for a DIFFERENT amount: refused, no new order`, async () => {
+    const w = await world();
+    try {
+      await heldThenPaid(w);
+      w.fake.games.get("WAIT001")!.credits = 3400; // Moneypenny's order for this game is another amount than the 5000 on the screen
+      const before = w.fake.state.calls.length;
+      const r = await w.call("POST", p, ASK);
+      expect([p, r.status, r.json.error]).toEqual([p, 409, "paid"]);
+      noOrderMade(w, before);
+      expect(w.fake.state.calls.slice(before).some((c: string) => /game_pay\/link$/.test(c))).toBe(false);
+    } finally { w.stop(); }
+  });
+
+  test(`X-01 round 3: ${p}: Moneypenny holds an order for this game but for a different size: refused, no new order`, async () => {
+    const w = await world();
+    try {
+      await heldThenPaid(w);
+      w.fake.games.get("WAIT001")!.item = "100"; // Moneypenny's order is for size 100, the screen says 250
+      const before = w.fake.state.calls.length;
+      const r = await w.call("POST", p, ASK);
+      expect([p, r.status, r.json.error]).toEqual([p, 409, "paid"]);
+      noOrderMade(w, before);
+      expect(w.fake.state.calls.slice(before).some((c: string) => /game_pay\/link$/.test(c))).toBe(false);
+    } finally { w.stop(); }
+  });
+}
+
+test("X-01 round 3: a start with no price on it cannot be matched to the held order: refused", async () => {
+  const w = await world();
+  try {
+    await heldThenPaid(w);
+    const before = w.fake.state.calls.length;
+    const r = await w.call("POST", "/pay/link", { game: "bingo", eid: "WAIT001", item: "250" }); // no price to compare
+    expect([r.status, r.json.error]).toEqual([409, "paid"]);
+    expect(w.fake.state.calls.slice(before).some((c: string) => /game_pay\/link$/.test(c))).toBe(false);
+  } finally { w.stop(); }
+});
+
+test("X-01 round 3: /pay/link/start: Moneypenny holds an order for this game but for another amount: refused with the review words, no new order", async () => {
+  const w = await world();
+  try {
+    w.fake.give(w.alice.email, 2000);
+    const l = await w.call("POST", "/pay/link", ASK); const t = l.json.url.split("/pay/")[1];
+    const first = await w.call("POST", "/pay/link/start", { t, email: "demo9@demo-test.invalid" }, { cookie: false }); expect(first.status).toBe(200); // Moneypenny now holds the order the link shows
+    w.raw.query("DELETE FROM pay_order").run(); // no console note: the identity check is the only guard
+    markPaid(w);
+    for (const o of w.fake.orders.values()) o.amountMinor += 7000; // the held order is now another amount than the link shows
+    const before = w.fake.state.calls.length;
+    const r = await w.call("POST", "/pay/link/start", { t, email: "demo9@demo-test.invalid" }, { cookie: false });
+    expect([r.status, r.json.error]).toEqual([409, "review"]);
+    noOrderMade(w, before);
+  } finally { w.stop(); }
+});
+
+test("X-01 round 3: the SAME order (same game, size, amount), awaiting payment: the retry is allowed and finishes", async () => {
+  const w = await world();
+  try {
+    const b = await heldThenPaid(w);
+    const again = await w.call("POST", "/pay/buy", ASK);
+    expect(again.status).toBe(200); expect(again.json.frame.orderId).toBe(b.json.frame.orderId); // the same order again, nothing new
+    expect((await w.call("POST", "/pay/link", ASK)).status).toBe(200);
+  } finally { w.stop(); }
+  const v = await world();
+  try { // the payee route: same order, link amount equal to the held order
+    v.fake.give(v.alice.email, 2000);
+    const l = await v.call("POST", "/pay/link", ASK); const t = l.json.url.split("/pay/")[1];
+    const s1 = await v.call("POST", "/pay/link/start", { t, email: "demo9@demo-test.invalid" }, { cookie: false }); expect(s1.status).toBe(200);
+    markPaid(v);
+    const s2 = await v.call("POST", "/pay/link/start", { t, email: "demo9@demo-test.invalid" }, { cookie: false });
+    expect(s2.status).toBe(200); expect(s2.json.frame.orderId).toBe(s1.json.frame.orderId);
+  } finally { v.stop(); }
+});
+
+test("X-01 round 3: an unpaid game still starts normally (the identity check never touches it)", async () => {
+  const w = await world();
+  try {
+    w.fake.give(w.alice.email, 2000);
+    const before = w.fake.state.calls.length;
+    expect((await w.call("POST", "/pay/buy", ASK)).status).toBe(200);
+    expect(w.fake.state.calls.slice(before).some((c: string) => /game_pay\/status/.test(c))).toBe(false); // an unpaid game never asks Moneypenny for the held order
+  } finally { w.stop(); }
+});
+
+test("X-01 round 2: an unpaid game still starts normally on every start route", async () => {
+  const w = await world();
+  try {
+    w.fake.give(w.alice.email, 2000);
+    const l = await w.call("POST", "/pay/link", ASK); expect(l.status).toBe(200);
+    const t = l.json.url.split("/pay/")[1];
+    expect((await w.call("POST", "/pay/link/start", { t, email: "demo9@demo-test.invalid" }, { cookie: false })).status).toBe(200);
+    expect((await w.call("POST", "/pay/buy", ASK)).status).toBe(200);
+  } finally { w.stop(); }
+  const v = await world();
+  try { v.fake.give(v.alice.email, 6000); expect((await v.call("POST", "/pay/pay", ASK)).json).toEqual({ ok: true, paid: true }); } finally { v.stop(); }
 });
 
 test("the console talks to the game and to Moneypenny only: never IT Services, never Razorpay by name", async () => {
@@ -369,7 +567,7 @@ test("C-2: a second payment link for the same game is made, has its own token, a
     w.fake.give(w.alice.email, 2000);
     const a = await w.call("POST", "/pay/link", ASK), b = await w.call("POST", "/pay/link", ASK);
     expect(a.json.ok && b.json.ok).toBe(true); expect(a.json.url).not.toBe(b.json.url);
-    expect((await w.call("GET", "/pay/link/info?t=" + a.json.url.split("/pay/")[1], undefined, { cookie: false })).status).toBe(404);
+    expect((await w.call("GET", "/pay/link/info?t=" + a.json.url.split("/pay/")[1], undefined, { cookie: false })).status).toBe(404); // round 10: a replaced link is refused with the link words
     expect((await w.call("GET", "/pay/link/info?t=" + b.json.url.split("/pay/")[1], undefined, { cookie: false })).json.ok).toBe(true);
   } finally { w.stop(); }
 });
@@ -393,7 +591,7 @@ test("C-7: the payee's calls are limited per link and per address, so nobody can
     const t = (await w.call("POST", "/pay/link", ASK)).json.url.split("/pay/")[1];
     let slow = 0;
     for (let i = 0; i < 14; i++) { const r = await w.call("POST", "/pay/link/start", { t, email: "demo9@demo-test.invalid" }, { cookie: false }); if (r.status === 429) slow++; }
-    expect(slow).toBeGreaterThan(0); expect((await w.call("POST", "/pay/link/start", { t, email: "demo9@demo-test.invalid" }, { cookie: false })).json.message).toContain("wait a little");
+    expect(slow).toBeGreaterThan(0); expect((await w.call("POST", "/pay/link/start", { t, email: "demo9@demo-test.invalid" }, { cookie: false })).json.message).toBe("Too many requests just now. The game stays as it is."); // round 13: no retry instruction
   } finally { w.stop(); }
 });
 

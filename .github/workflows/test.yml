@@ -1,10 +1,15 @@
 # Runs the console's own tests on every pull request (added 27 Nov 2026, console 0.4.1, after the audit of PR #11 found nothing ran them).
-# Two tests fail on the unchanged base too (commit 910d202e): accessibility "built site has the pages ... 404 page" and seo "each page is reachable from the console's own links".
-# They are listed in KNOWN_BASELINE_FAILURES below; the job is red if ANY OTHER test fails, or if one of these two starts failing differently, and green when only these two fail.
+# KNOWN_BASELINE_FAILURES (in the bun-test job below) lists the tests that are allowed to fail. Any other failing test makes the job red.
 name: tests
 on:
   pull_request:
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      mutation:
+        description: "Space-separated mutation ids from tools/mutations for the pay-proof job (empty = none); every id must be CAUGHT"
+        required: false
+        default: ""
+        type: string
 permissions:
   contents: read
 jobs:
@@ -13,8 +18,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version: 1.4.4
       - run: bun install
@@ -42,3 +49,58 @@ jobs:
           done <<< "$fails"
           [ "$status" -ne 0 ] && [ -z "$fails" ] && { echo "bun exited $status without a (fail) line"; unexpected=1; }
           exit $unexpected
+
+  # PAY-FIX-1 proof: type check, the targeted payment test files, the status-harness dump (artifact for tools/payfix1/status-diff.mjs),
+  # and the falsify tool on the mutation ids given by hand (only on workflow_dispatch). No secrets; actions pinned by commit SHA.
+  pay-proof:
+    name: pay proof (tsc, targeted tests, status dump, mutations)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.4.4
+      - run: bun install
+      - name: Record the commit under test
+        run: git rev-parse HEAD | tee proof-head.txt
+      - name: Type check (tsc, the project's own config)
+        run: set -o pipefail; ./node_modules/.bin/tsc --noEmit -p tsconfig.json 2>&1 | tee tsc.log
+      - name: Targeted payment tests
+        run: set -o pipefail; bun test tests/payfix12-release.test.ts tests/plain-errors.test.ts tests/payfix5-round5.test.ts tests/payfix1-words-scan.test.ts tests/payfix21-refusal-flag.test.ts tests/payfix22-poll-race.test.ts 2>&1 | tee targeted.log
+      - name: Status-harness dump of this commit
+        run: set -o pipefail; DUMP_OUT="$GITHUB_WORKSPACE/status-head.json" bun test ./tools/payfix1/status-dump.ts 2>&1 | tee status-dump.log
+      - name: Mutation check (only when ids were given on dispatch; every named id must be CAUGHT or the step fails)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.mutation != '' }}
+        env:
+          MUT_IDS: ${{ inputs.mutation }}
+        run: |
+          set -o pipefail
+          ids=()
+          for id in $MUT_IDS; do
+            case "$id" in
+              ""|*[!A-Za-z0-9._-]*) echo "rejected mutation id: $id"; exit 1 ;;
+            esac
+            ids+=(--id "$id")
+          done
+          node tools/falsify-run.mjs --store tools/mutations "${ids[@]}" --json mutation-result.json 2>&1 | tee mutation.log
+          # a named id that is not reported CAUGHT (stale find text, sibling checkout, or a survivor) fails the step
+          for id in $MUT_IDS; do
+            grep -qE "^CAUGHT +$id " mutation.log || { echo "NOT CAUGHT: $id"; exit 1; }
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: pay-proof-${{ github.run_id }}
+          path: |
+            proof-head.txt
+            tsc.log
+            targeted.log
+            status-dump.log
+            status-head.json
+            mutation.log
+            mutation-result.json
+          if-no-files-found: ignore
+          retention-days: 14

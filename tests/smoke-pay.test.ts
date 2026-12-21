@@ -111,10 +111,10 @@ const SCENARIOS: Scenario[] = [
     expect(w.state().pay_state).toBe("waiting"); expect(w.bal()).toBe(0);
     const b2 = await w.call("POST", "/pay/buy", w.ask()); expect(b2.json.frame.orderId).toBe(b.json.frame.orderId); // the same open order, not a second charge
   }],
-  ["timeout", "Moneypenny does not answer: soft words, nothing marked, nothing taken", async (w) => {
+  ["timeout", "Moneypenny does not answer: the unclear words, nothing taken", async (w) => {
     w.fake.state.down = true;
     for (const [m, p, b] of [["GET", w.Q(), undefined], ["POST", "/pay/pay", w.ask()], ["POST", "/pay/buy", w.ask()], ["POST", "/pay/link", w.ask()], ["POST", "/pay/check", w.ask()]] as const) {
-      const r = await w.call(m, p, b); expect([p, r.status, r.json.error]).toEqual([p, 503, "busy"]); expect(r.json.message).toMatch(/Nothing has been taken|try again/i);
+      const r = await w.call(m, p, b); expect([p, r.status, r.json.error]).toEqual([p, 503, "busy"]); expect(r.json.message).toMatch(["/pay/pay", "/pay/buy"].includes(p) ? /^Your payment could not be confirmed\. Please do not pay again\./ : /^Payment is not available just now\. The game stays as it is\./); // round 15: a call that issued a capture (pay, buy) gets the claim; quote, link create and the status read (check) get the no-claim words
       expect(r.json.message).not.toMatch(/moneypenny|razorpay|it services|api|server|error/i);
     }
     expect(w.state().pay_state).toBe("waiting");
@@ -209,7 +209,7 @@ const SCENARIOS: Scenario[] = [
   ["payee-link-replaced", "a new payment link stops the old one: the first payee is told it is no longer valid, in soft words", async (w) => {
     const l1 = await w.call("POST", "/pay/link", w.ask()), l2 = await w.call("POST", "/pay/link", w.ask());
     const t1 = l1.json.url.split("/pay/")[1], t2 = l2.json.url.split("/pay/")[1]; expect(t1).not.toBe(t2);
-    const old = await w.call("GET", "/pay/link/info?t=" + t1, undefined, { sid: null }); expect(old.status).toBe(404); expect(old.json.message).toMatch(/not valid any more/);
+    const old = await w.call("GET", "/pay/link/info?t=" + t1, undefined, { sid: null }); expect(old.status).toBe(404); expect(old.json.message).toBe("This payment link is not valid any more."); expect(old.json.message).not.toMatch(/ask the organizer/);
     expect((await w.call("GET", "/pay/link/info?t=" + t2, undefined, { sid: null })).status).toBe(200);
   }],
   ["payee-bad-input", "a payee with a wrong token or no e-mail is turned away politely and Moneypenny is not asked to open an order", async (w) => {
@@ -257,10 +257,10 @@ const SCENARIOS: Scenario[] = [
     w.fake.give(w.alice.email, costOf(w.size) + 100);
     const r = await w.call("POST", "/pay/pay", { ...w.ask(), price: costOf(w.size) - 1 }); expect(r.status).toBe(409); expect(r.json.error).toBe("price_changed"); expect(w.bal()).toBe(costOf(w.size) + 100);
   }],
-  ["size-not-listed", "a game size that is not on the price list: soft words, nothing started", async (w) => {
+  ["size-not-listed", "a game size that is not on the price list: the unclear words, nothing started", async (w) => {
     const r = await w.call("GET", `/pay/quote?game=${w.game}&eid=${EID}&item=123`); expect(r.status).toBe(403); // the game says it is not this size: refused before Moneypenny
     w.host.raw.run("UPDATE engagement SET cap=123 WHERE id=?", [EID]);
-    const r2 = await w.call("GET", `/pay/quote?game=${w.game}&eid=${EID}&item=123`); expect(r2.status).toBe(404); expect(r2.json.error).toBe("no_item"); expect(r2.json.message).toMatch(/not on the price list yet/);
+    const r2 = await w.call("GET", `/pay/quote?game=${w.game}&eid=${EID}&item=123`); expect(r2.status).toBe(404); expect(r2.json.error).toBe("no_item"); expect(r2.json.message).toMatch(/not on the price list yet/); // round 10: its own accurate words
   }],
   ["edit-after-note-size", "the organizer changes the game's size after a payment was started, then pays the new size (Moneypenny allows the change): the game is told the NEW size, not the old one", async (w) => {
     const w2 = await world({ game: w.game, size: 250, resize: true });
@@ -279,10 +279,10 @@ const SCENARIOS: Scenario[] = [
     const p = await w.call("POST", "/pay/pay", w.ask(String(other), costOf(other)));
     expect(p.status).toBe(409); expect(p.json.message).not.toMatch(/moneypenny|razorpay|\bapi\b|server|error/i); expect(w.bal()).toBe(costOf(other)); expect(w.state().pay_state).toBe("waiting");
   }],
-  ["edit-after-paid-size", "the organizer's open page still shows the old size after the game was changed: the words say the size changed, not 'this game is not in your account'", async (w) => {
+  ["edit-after-paid-size", "the organizer's open page still shows the old size after the game was changed: the unclear words, never 'paid' at the new size", async (w) => {
     w.host.raw.run("UPDATE engagement SET cap=? WHERE id=?", [w.size === 500 ? 250 : 500, EID]);
     for (const [m, p, b] of [["GET", w.Q(), undefined], ["POST", "/pay/pay", w.ask()]] as const) {
-      const r = await w.call(m, p, b); expect([p, r.status]).toEqual([p, 403]); expect(r.json.error).toBe("size_changed"); expect(r.json.message).toMatch(/size of this game has changed/);
+      const r = await w.call(m, p, b); expect([p, r.status]).toEqual([p, 403]); expect(r.json.error).toBe("size_changed"); expect(r.json.message).toMatch(/^The size of this game has changed\./);
     }
     expect(w.fake.state.calls).toEqual([]);
   }],
@@ -291,9 +291,9 @@ const SCENARIOS: Scenario[] = [
     for (let i = 0; i < 3; i++) expect((await w.call("GET", w.Q())).json.paid).toBe(true);
     expect((await w.call("POST", "/pay/buy", w.ask())).json.paid).toBe(true); expect(w.bal()).toBe(costOf(w.size));
   }],
-  ["game-refuses", "Moneypenny took the credits but the game answers 'no' for sure: the person is told it is being checked (never 'paid'), credits stay safe", async (w) => {
+  ["game-refuses", "Moneypenny took the credits but the game answers 'no' for sure: the person is told the unclear words (never 'paid')", async (w) => {
     w.fake.give(w.alice.email, costOf(w.size)); w.host.raw.run("UPDATE engagement SET status='ready' WHERE id=?", [EID]); w.host.raw.run("UPDATE engagement SET pay_state='waiting' WHERE id=?", [EID]);
-    const r = await w.call("POST", "/pay/pay", w.ask()); expect(r.status).toBe(409); expect(r.json.error).toBe("review"); expect(r.json.message).toMatch(/being checked/);
+    const r = await w.call("POST", "/pay/pay", w.ask()); expect(r.status).toBe(409); expect(r.json.error).toBe("review"); expect(r.json.message).toMatch(/^Your payment could not be confirmed\./);
   }],
 ];
 for (const game of GAMES) for (const [id, name, fn] of SCENARIOS) {
@@ -301,7 +301,9 @@ for (const game of GAMES) for (const [id, name, fn] of SCENARIOS) {
 }
 
 // ---------- Moneypenny's error codes become the console's own soft words ----------
-const CODES: Array<[string, number, string]> = [["no_item", 404, "no_item"], ["no_pack_covers", 404, "no_item"], ["price_changed", 409, "price_changed"], ["payer_mismatch", 409, "payer"], ["game_ref_used", 409, "review"], ["account_frozen", 409, "review"], ["already_paid", 409, "paid"], ["link_expired", 404, "bad_link"], ["no_link", 404, "bad_link"], ["something_new", 503, "busy"], ["", 503, "busy"]];
+// round 7 (refusal table, CHANGELOG): game start shows its own words only for the codes proven to come before any capture;
+// payer_mismatch shows the help words ("help"); every other code gets the after-payment words ("busy").
+const CODES: Array<[string, number, string]> = [["no_item", 404, "no_item"], ["no_pack_covers", 404, "no_pack"], ["price_changed", 409, "price_changed"], ["payer_mismatch", 409, "help"], ["game_ref_used", 409, "refused"], ["account_frozen", 409, "refused"], ["already_paid", 409, "paid"], ["link_expired", 503, "busy"], ["no_link", 503, "busy"], ["something_new", 503, "busy"], ["", 503, "busy"]];
 for (const [code, status, error] of CODES) {
   test(`S-code-${code || "empty"} Moneypenny says '${code}': the person reads soft words (${error}), never Moneypenny's own text`, async () => {
     const w = await world();

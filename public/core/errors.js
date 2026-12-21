@@ -13,5 +13,5 @@ export const wrongAddress = (name) => `${name} could not be opened from this cop
 export const CHOOSE_GAME = "Please choose a game to go on.";
 export const openError = (r, name) => (r && r.error === "no-game" ? CHOOSE_GAME : r && r.error === "no-key" ? "Please sign in again." : r && r.error === "unreachable" ? `${name} is slow, try again.` : r && (r.error === "not_found" || r.error === "not-on-console") ? notOpenYet(name) : r && r.error === "wrong-address" ? wrongAddress(name) : OPEN_FAILED);
 /** 0.4.11: what to tell the person when Pay could not open the payment. The console's own sentence (it already says what to do) wins; otherwise one calm line. */
-export const PAY_FAILED = "The system could not open the payment just now. Nothing was taken from you. Please try again in a minute.";
+export const PAY_FAILED = "The system could not open the payment just now. Please ask for help.";
 export const payError = (r) => (r && r.error === "no-key" ? SIGNED_OUT : r && typeof r.message === "string" && r.message.trim() ? r.message : PAY_FAILED);

@@ -20,7 +20,7 @@ import { build } from "../build.mjs";
 const root = join(import.meta.dir, "..");
 const releases = JSON.parse(readFileSync(join(root, "releases.json"), "utf8"));
 const out = mkdtempSync(join(tmpdir(), "textguard-"));
-build({ env: "live", out, version: releases[0].version, commit: "0123456789ab", releasedAt: releases[0].releasedAt });
+build({ env: "live", out, version: releases.find((x: any) => x.version === "0.4.18").version, commit: "0123456789ab", releasedAt: releases.find((x: any) => x.version === "0.4.18").releasedAt });
 
 /** the three sentences the owner approved with a first-person word or an ownership name (billing, footer ownership, winners). Matched as exact text only; none of them is in the console's own pages today. */
 export const APPROVED = [
@@ -142,7 +142,7 @@ describe("customer text guard: what a visitor of the built console reads", () =>
     expect(hit(`throw new Error("invalid signature");`, "hard word")).toBe(0);
     const names = new Set(served.map(([f]) => f));
     for (const f of ["functions/_lib/pay-core.ts", "functions/_lib/auth-core.ts", "functions/_lib/report-core.ts", "packages/game-pack/zc-flow.js", "packages/report/src/report.ts"]) expect([f, names.has(f)]).toEqual([f, true]);
-    expect(served.some(([f, p]) => f === "functions/_lib/pay-core.ts" && /nothing has been taken from you/.test(p))).toBe(true);
+    expect(served.some(([f, p]) => f === "functions/_lib/pay-core.ts" && /Payment is not available just now/.test(p))).toBe(true);
   });
 
   for (const rule of RULES) {

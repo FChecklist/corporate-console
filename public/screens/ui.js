@@ -77,9 +77,9 @@ export async function copyPayLink(ctx, g) {
   copying.add(g);
   try {
     const r = await ctx.api.payLink(g.game, g.eid, { item: String(g.cap || ""), currency: savedCurrency() || "" });
-    if (!r.ok) { toast(r.message || (r.error === "no-key" ? payError(r) : "The system could not make the link just now. Please try again.")); return false; }
+    if (!r.ok) { toast(r.message || (r.error === "no-key" ? payError(r) : "The system could not make the link just now. Please ask for help.")); return false; }
     const done = await copyText(r.url, ctx);
-    toast(done ? "Link copied. Whoever opens it can pay for this game. It works for 7 days." : "Link ready. Copy it from the box.");
+    toast(done ? "Link copied. Whoever opens it can pay for this game." : "Link ready. Copy it from the box.");
     return true;
   } finally { copying.delete(g); }
 }
