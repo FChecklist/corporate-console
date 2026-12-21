@@ -115,7 +115,7 @@ const ROWS: Row[] = [
   { name: "link", kind: "read", forcedKey: "POST /v1/game_pay/link", go: (w) => w.call("POST", "/pay/link", ASK) },
   { name: "link/info (lookup)", kind: "read", forcedKey: "GET /v1/game_pay/link", go: (w) => w.call("GET", "/pay/link/info?t=" + TOKEN) },
   { name: "link/start (lookup)", kind: "read", forcedKey: "GET /v1/game_pay/link", go: (w) => w.call("POST", "/pay/link/start", { t: TOKEN, email: "demo2@demo-test.invalid" }) },
-  { name: "link/start (order)", kind: "read", forcedKey: "POST /v1/game_pay/link/start", go: (w) => w.call("POST", "/pay/link/start", { t: TOKEN, email: "demo2@demo-test.invalid" }) },
+  { name: "link/start (order)", kind: "read", forcedKey: "POST /v1/game_pay/link/start", go: (w) => { w.raw.query("INSERT OR IGNORE INTO pay_order(order_ref,email_hash,email_sealed,game,eid,item,state,created_ms) VALUES(?,?,?,?,?,?,'open',?)").run("GAME-bingo-WAIT001", "h", "x", "bingo", "WAIT001", "250", Date.now()); return w.call("POST", "/pay/link/start", { t: TOKEN, email: "demo2@demo-test.invalid" }); } },
   { name: "link/confirm (lookup)", kind: "window", forcedKey: "GET /v1/game_pay/link", go: (w) => w.call("POST", "/pay/link/confirm", { t: TOKEN, orderId: "o1", resp: RESP }) },
   { name: "link/confirm (confirm)", kind: "window", forcedKey: "POST /v1/game_pay/confirm", go: (w) => w.call("POST", "/pay/link/confirm", { t: TOKEN, orderId: "o1", resp: RESP }) },
 ];

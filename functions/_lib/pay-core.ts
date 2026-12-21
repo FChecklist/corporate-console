@@ -319,10 +319,10 @@ export async function handlePay(req: Request, env: Env, now: number, deps: PayDe
         // The game is asked as the organizer the note names (this page has no sign-in). With no note nobody can be asked, so the start is refused (fail closed) unless Moneypenny holds this very order.
         // A game that says it is paid is refused with the plain already-paid words, except for a repeat of the order Moneypenny already holds (so a retry can finish).
         const own = await db.prepare("SELECT email_hash FROM pay_order WHERE order_ref=?").bind(orderRefOf(String(L.product), String(L.order_ref))).first<{ email_hash: string }>();
-        if (!(await holdsOrder(mnp, String(L.order_ref)))) {
-          if (!own) return reply(fail(409, "review", MSG.statusUnknown)); // cannot ask the game who owns it: no new order
+        if (!own) { if (!(await holdsOrder(mnp, String(L.order_ref)))) return reply(fail(409, "review", MSG.statusUnknown)); } // cannot ask the game who owns it: no new order unless Moneypenny holds this very order
+        else {
           const owned = await ownGame(env, doFetch, now, { emailHash: own.email_hash }, { game: String(L.product), eid: String(L.order_ref), item: "" });
-          if (owned.paid) return reply(fail(409, "paid", MSG.alreadyPaid));
+          if (owned.paid && !(await holdsOrder(mnp, String(L.order_ref)))) return reply(fail(409, "paid", MSG.alreadyPaid));
         }
         // creates the order only (no capture call): a failure here is not a payment claim
         const s = await mnp.post("/v1/game_pay/link/start", { token: t, payer_email: email, currency: L.currency }, { fresh: true });
