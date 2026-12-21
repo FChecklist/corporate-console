@@ -305,12 +305,13 @@ export async function handlePay(req: Request, env: Env, now: number, deps: PayDe
       if (path === "/pay/link/start") {
         const email = typeof body?.email === "string" ? body.email.trim() : "";
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 120) return reply(fail(400, "email", MSG.email));
-        // X-01 (21 Dec 2026): the game decides first. A game that says it is paid gets no new order from this payee link (the plain already-paid words).
-        // The game is asked as the organizer whom the console's own note of this game names (this page has no sign-in). With no note there is nobody to ask, so the link is refused.
+        // X-01 (21 Dec 2026): when the console holds its note of this game, the game decides first: a game that says it is paid gets no new order from this payee link (the plain already-paid words).
+        // The game is asked as the organizer whom the note names (this page has no sign-in). With no note nobody can be asked, so the start goes on as before.
         const own = await db.prepare("SELECT email_hash FROM pay_order WHERE order_ref=?").bind(orderRefOf(String(L.product), String(L.order_ref))).first<{ email_hash: string }>();
-        if (!own) return reply(fail(404, "bad_link", MSG.link));
-        const owned = await ownGame(env, doFetch, now, { emailHash: own.email_hash }, { game: String(L.product), eid: String(L.order_ref), item: "" });
-        if (owned.paid) return reply(fail(409, "paid", MSG.alreadyPaid));
+        if (own) {
+          const owned = await ownGame(env, doFetch, now, { emailHash: own.email_hash }, { game: String(L.product), eid: String(L.order_ref), item: "" });
+          if (owned.paid) return reply(fail(409, "paid", MSG.alreadyPaid));
+        }
         // creates the order only (no capture call): a failure here is not a payment claim
         const s = await mnp.post("/v1/game_pay/link/start", { token: t, payer_email: email, currency: L.currency }, { fresh: true });
         if (s.status !== 200 || !s.body?.ok) return reply(softError(codeOf(s), "read"));
