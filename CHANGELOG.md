@@ -29,7 +29,7 @@ Line numbers are at code commit `dcd47a0e6524`. Each cited line was re-opened fo
 ## 0.4.18 addendum - 21 Dec 2026 (X-01 fix round 2; NOT deployed; no version bump: 0.4.18 is still unreleased and many release tests pin it)
 
 X-01 (Critical, owner rule): a game that is already paid must never get a new payment order. Fixes for the two audited Major findings (`functions/_lib/pay-core.ts`).
-1. All four start routes (`/pay/pay`, `/pay/buy`, `/pay/link`, `/pay/link/start`) now refuse a paid game with the plain already-paid words, whether or not the console holds a pay_order note. The one exception is a repeat of the order Moneypenny itself still holds (status awaiting_payment), so a retry can finish. `/pay/link/start` no longer keys the refusal on the note; with no note it cannot ask the game, so it refuses unless Moneypenny holds the order.
+1. All four start routes (`/pay/pay`, `/pay/buy`, `/pay/link`, `/pay/link/start`) now refuse a paid game with the plain already-paid words, whether or not the console holds a pay_order note. The one exception is a repeat of the order Moneypenny itself still holds (status awaiting_payment, or already paid there: Moneypenny then answers paid and takes nothing), so a retry can finish. `/pay/link/start` no longer keys the refusal on the note; with no note it cannot ask the game, so it refuses unless Moneypenny holds the order.
 2. `/pay/confirm` writes its note only after Moneypenny says paid, so an invented order id leaves no note behind.
 3. Tests in `tests/pay-core.test.ts` (names start "X-01 round 2"): each start route with no note and with a note from an earlier unpaid attempt, a fake confirm, a held-order repeat, an unpaid game.
 

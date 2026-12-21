@@ -153,12 +153,12 @@ async function ownGame(env: Env, doFetch: typeof fetch, now: number, me: { email
 }
 
 /** X-01 (21 Dec 2026): a game that says it is paid must never get a NEW payment order (the customer would be charged twice).
- *  The only start allowed through is a repeat of the order Moneypenny itself still holds for this game (status 'awaiting_payment'), so a retry of that order can finish.
+ *  The only start allowed through is a repeat of the order Moneypenny itself still holds for this game (status 'awaiting_payment', or 'paid' when Moneypenny already has it: it then answers paid and takes nothing), so a retry of that order can finish.
  *  This looks at Moneypenny, never at the console's own note: a note is written before any proof of payment, so it proves nothing. Any doubt (no answer, other status) says no. */
-async function holdsOpenOrder(mnp: Mnp, eid: string): Promise<boolean> {
+async function holdsOrder(mnp: Mnp, eid: string): Promise<boolean> {
   try {
     const s = await mnp.get(`/v1/game_pay/status?order_ref=${encodeURIComponent(eid)}`);
-    return s.status === 200 && s.body?.ok === true && s.body.status === "awaiting_payment" && s.body.paid !== true;
+    return s.status === 200 && s.body?.ok === true && (s.body.status === "awaiting_payment" || s.body.status === "paid" || s.body.paid === true);
   } catch { return false; }
 }
 
@@ -319,7 +319,7 @@ export async function handlePay(req: Request, env: Env, now: number, deps: PayDe
         // The game is asked as the organizer the note names (this page has no sign-in). With no note nobody can be asked, so the start is refused (fail closed) unless Moneypenny holds this very order.
         // A game that says it is paid is refused with the plain already-paid words, except for a repeat of the order Moneypenny already holds (so a retry can finish).
         const own = await db.prepare("SELECT email_hash FROM pay_order WHERE order_ref=?").bind(orderRefOf(String(L.product), String(L.order_ref))).first<{ email_hash: string }>();
-        if (!(await holdsOpenOrder(mnp, String(L.order_ref)))) {
+        if (!(await holdsOrder(mnp, String(L.order_ref)))) {
           if (!own) return reply(fail(409, "review", MSG.statusUnknown)); // cannot ask the game who owns it: no new order
           const owned = await ownGame(env, doFetch, now, { emailHash: own.email_hash }, { game: String(L.product), eid: String(L.order_ref), item: "" });
           if (owned.paid) return reply(fail(409, "paid", MSG.alreadyPaid));
@@ -354,7 +354,7 @@ export async function handlePay(req: Request, env: Env, now: number, deps: PayDe
     const mine = async (a: { game: string; eid: string; item: string }, startRoute = false): Promise<Response | null> => {
       const g = await ownGame(env, doFetch, now, me, a);
       if (g.yours) {
-        if (startRoute && g.paid && !(await holdsOpenOrder(mnp, a.eid))) return fail(409, "paid", MSG.alreadyPaid);
+        if (startRoute && g.paid && !(await holdsOrder(mnp, a.eid))) return fail(409, "paid", MSG.alreadyPaid);
         return null;
       }
       return fail(403, g.owner ? "size_changed" : "not_yours", g.owner ? MSG.sizeChanged : MSG.notYours);
