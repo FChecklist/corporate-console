@@ -369,6 +369,94 @@ test("X-01 round 2: a repeat of the order Moneypenny already holds still finishe
   } finally { w.stop(); }
 });
 
+// X-01 round 3 (21 Dec 2026): "Moneypenny holds an order for this game" is not enough. The held order must be the SAME order: same game id, game, size and amount.
+// Each test makes Moneypenny hold a real open order, marks the game paid, then changes what Moneypenny holds (as a stale tab or a different order would leave it).
+const heldThenPaid = async (w: any) => { w.fake.give(w.alice.email, 2000); const b = await w.call("POST", "/pay/buy", ASK); expect(b.json.ok).toBe(true); markPaid(w); return b; };
+
+for (const p of ["/pay/pay", "/pay/buy", "/pay/link"]) {
+  test(`X-01 round 3: ${p}: Moneypenny holds an order for this game but for a DIFFERENT amount: refused, no new order`, async () => {
+    const w = await world();
+    try {
+      await heldThenPaid(w);
+      w.fake.games.get("WAIT001")!.credits = 3400; // Moneypenny's order for this game is another amount than the 5000 on the screen
+      const before = w.fake.state.calls.length;
+      const r = await w.call("POST", p, ASK);
+      expect([p, r.status, r.json.error]).toEqual([p, 409, "paid"]);
+      noOrderMade(w, before);
+      expect(w.fake.state.calls.slice(before).some((c: string) => /game_pay\/link$/.test(c))).toBe(false);
+    } finally { w.stop(); }
+  });
+
+  test(`X-01 round 3: ${p}: Moneypenny holds an order for this game but for a different size: refused, no new order`, async () => {
+    const w = await world();
+    try {
+      await heldThenPaid(w);
+      w.fake.games.get("WAIT001")!.item = "100"; // Moneypenny's order is for size 100, the screen says 250
+      const before = w.fake.state.calls.length;
+      const r = await w.call("POST", p, ASK);
+      expect([p, r.status, r.json.error]).toEqual([p, 409, "paid"]);
+      noOrderMade(w, before);
+      expect(w.fake.state.calls.slice(before).some((c: string) => /game_pay\/link$/.test(c))).toBe(false);
+    } finally { w.stop(); }
+  });
+}
+
+test("X-01 round 3: a start with no price on it cannot be matched to the held order: refused", async () => {
+  const w = await world();
+  try {
+    await heldThenPaid(w);
+    const before = w.fake.state.calls.length;
+    const r = await w.call("POST", "/pay/link", { game: "bingo", eid: "WAIT001", item: "250" }); // no price to compare
+    expect([r.status, r.json.error]).toEqual([409, "paid"]);
+    expect(w.fake.state.calls.slice(before).some((c: string) => /game_pay\/link$/.test(c))).toBe(false);
+  } finally { w.stop(); }
+});
+
+test("X-01 round 3: /pay/link/start: Moneypenny holds an order for this game but for another amount: refused with the review words, no new order", async () => {
+  const w = await world();
+  try {
+    w.fake.give(w.alice.email, 2000);
+    const l = await w.call("POST", "/pay/link", ASK); const t = l.json.url.split("/pay/")[1];
+    const first = await w.call("POST", "/pay/link/start", { t, email: "demo9@demo-test.invalid" }, { cookie: false }); expect(first.status).toBe(200); // Moneypenny now holds the order the link shows
+    w.raw.query("DELETE FROM pay_order").run(); // no console note: the identity check is the only guard
+    markPaid(w);
+    for (const o of w.fake.orders.values()) o.amountMinor += 7000; // the held order is now another amount than the link shows
+    const before = w.fake.state.calls.length;
+    const r = await w.call("POST", "/pay/link/start", { t, email: "demo9@demo-test.invalid" }, { cookie: false });
+    expect([r.status, r.json.error]).toEqual([409, "review"]);
+    noOrderMade(w, before);
+  } finally { w.stop(); }
+});
+
+test("X-01 round 3: the SAME order (same game, size, amount), awaiting payment: the retry is allowed and finishes", async () => {
+  const w = await world();
+  try {
+    const b = await heldThenPaid(w);
+    const again = await w.call("POST", "/pay/buy", ASK);
+    expect(again.status).toBe(200); expect(again.json.frame.orderId).toBe(b.json.frame.orderId); // the same order again, nothing new
+    expect((await w.call("POST", "/pay/link", ASK)).status).toBe(200);
+  } finally { w.stop(); }
+  const v = await world();
+  try { // the payee route: same order, link amount equal to the held order
+    v.fake.give(v.alice.email, 2000);
+    const l = await v.call("POST", "/pay/link", ASK); const t = l.json.url.split("/pay/")[1];
+    const s1 = await v.call("POST", "/pay/link/start", { t, email: "demo9@demo-test.invalid" }, { cookie: false }); expect(s1.status).toBe(200);
+    markPaid(v);
+    const s2 = await v.call("POST", "/pay/link/start", { t, email: "demo9@demo-test.invalid" }, { cookie: false });
+    expect(s2.status).toBe(200); expect(s2.json.frame.orderId).toBe(s1.json.frame.orderId);
+  } finally { v.stop(); }
+});
+
+test("X-01 round 3: an unpaid game still starts normally (the identity check never touches it)", async () => {
+  const w = await world();
+  try {
+    w.fake.give(w.alice.email, 2000);
+    const before = w.fake.state.calls.length;
+    expect((await w.call("POST", "/pay/buy", ASK)).status).toBe(200);
+    expect(w.fake.state.calls.slice(before).some((c: string) => /game_pay\/status/.test(c))).toBe(false); // an unpaid game never asks Moneypenny for the held order
+  } finally { w.stop(); }
+});
+
 test("X-01 round 2: an unpaid game still starts normally on every start route", async () => {
   const w = await world();
   try {

@@ -154,11 +154,25 @@ async function ownGame(env: Env, doFetch: typeof fetch, now: number, me: { email
 
 /** X-01 (21 Dec 2026): a game that says it is paid must never get a NEW payment order (the customer would be charged twice).
  *  The only start allowed through is a repeat of the order Moneypenny itself still holds for this game (status 'awaiting_payment', or 'paid' when Moneypenny already has it: it then answers paid and takes nothing), so a retry of that order can finish.
- *  This looks at Moneypenny, never at the console's own note: a note is written before any proof of payment, so it proves nothing. Any doubt (no answer, other status) says no. */
-async function holdsOrder(mnp: Mnp, eid: string): Promise<boolean> {
+ *  X-01 round 3: "holds an order for this game" is not enough. A stale tab, or an order for another size or price, must not pass. Every field below must equal what Moneypenny holds, or the start is refused:
+ *    - game id (order_ref) and the game's product: so the answer is about THIS game and not another one;
+ *    - item (the size): a different size is a different order;
+ *    - amount: the price in credits the screen showed (console routes), or the amount and currency the payment link shows (payee route), against the order Moneypenny holds.
+ *  This looks at Moneypenny, never at the console's own note: a note is written before any proof of payment, so it proves nothing. Any doubt (no answer, missing field, other status) says no. */
+type Want = { game: string; eid: string; item: string; credits?: number; amountMinor?: number; currency?: string };
+async function holdsOrder(mnp: Mnp, w: Want): Promise<boolean> {
   try {
-    const s = await mnp.get(`/v1/game_pay/status?order_ref=${encodeURIComponent(eid)}`);
-    return s.status === 200 && s.body?.ok === true && (s.body.status === "awaiting_payment" || s.body.status === "paid" || s.body.paid === true);
+    const s = await mnp.get(`/v1/game_pay/status?order_ref=${encodeURIComponent(w.eid)}`);
+    const b = s.body;
+    if (s.status !== 200 || b?.ok !== true) return false;
+    if (!(b.status === "awaiting_payment" || b.status === "paid" || b.paid === true)) return false;
+    if (b.order_ref !== w.eid || b.product !== w.game || b.item !== w.item) return false; // same game, same game name, same size
+    if (w.credits === undefined && w.amountMinor === undefined) return false; // no amount to compare: cannot prove it is the same order, so no
+    if (w.credits !== undefined && b.credits !== w.credits) return false; // console routes: the price on the screen is the price Moneypenny holds
+    if (w.amountMinor !== undefined) { // payee route: the order Moneypenny holds has the amount and currency the link shows (a missing order cannot be matched)
+      if (!b.order || Number(b.order.amount_minor) !== w.amountMinor || String(b.order.currency) !== w.currency) return false;
+    }
+    return true;
   } catch { return false; }
 }
 
@@ -318,11 +332,13 @@ export async function handlePay(req: Request, env: Env, now: number, deps: PayDe
         // X-01 (21 Dec 2026): the paid check applies on EVERY start, whether or not the console holds a note (a note is written before any proof of payment).
         // The game is asked as the organizer the note names (this page has no sign-in). With no note nobody can be asked, so the start is refused (fail closed) unless Moneypenny holds this very order.
         // A game that says it is paid is refused with the plain already-paid words, except for a repeat of the order Moneypenny already holds (so a retry can finish).
+        // the order the payer is shown (this link): same game id, game, size, and the amount and currency on the link; only an identical held order may pass
+        const heldFor: Want = { game: String(L.product), eid: String(L.order_ref), item: String(L.item), amountMinor: Number(L.amount_minor), currency: String(L.currency) };
         const own = await db.prepare("SELECT email_hash FROM pay_order WHERE order_ref=?").bind(orderRefOf(String(L.product), String(L.order_ref))).first<{ email_hash: string }>();
-        if (!own) { if (!(await holdsOrder(mnp, String(L.order_ref)))) return reply(fail(409, "review", MSG.statusUnknown)); } // cannot ask the game who owns it: no new order unless Moneypenny holds this very order
+        if (!own) { if (!(await holdsOrder(mnp, heldFor))) return reply(fail(409, "review", MSG.statusUnknown)); } // cannot ask the game who owns it: no new order unless Moneypenny holds this very order
         else {
           const owned = await ownGame(env, doFetch, now, { emailHash: own.email_hash }, { game: String(L.product), eid: String(L.order_ref), item: "" });
-          if (owned.paid && !(await holdsOrder(mnp, String(L.order_ref)))) return reply(fail(409, "paid", MSG.alreadyPaid));
+          if (owned.paid && !(await holdsOrder(mnp, heldFor))) return reply(fail(409, "paid", MSG.alreadyPaid));
         }
         // creates the order only (no capture call): a failure here is not a payment claim
         const s = await mnp.post("/v1/game_pay/link/start", { token: t, payer_email: email, currency: L.currency }, { fresh: true });
@@ -351,10 +367,10 @@ export async function handlePay(req: Request, env: Env, now: number, deps: PayDe
     // C-1: the game decides who owns it. Its refusals keep their accurate words (the check issues no capture).
     // X-01 (21 Dec 2026): a start route (Pay now, Buy now, a payment link) is refused when the game itself says the game is already paid, whether or not the console holds a note
     // (a note is written before any proof of payment, so it must never let a start through). The one exception is a repeat of the order Moneypenny already holds. The refusal is the plain already-paid words: no capture was sent.
-    const mine = async (a: { game: string; eid: string; item: string }, startRoute = false): Promise<Response | null> => {
+    const mine = async (a: { game: string; eid: string; item: string; price?: number }, startRoute = false): Promise<Response | null> => {
       const g = await ownGame(env, doFetch, now, me, a);
       if (g.yours) {
-        if (startRoute && g.paid && !(await holdsOrder(mnp, a.eid))) return fail(409, "paid", MSG.alreadyPaid);
+        if (startRoute && g.paid && !(await holdsOrder(mnp, { game: a.game, eid: a.eid, item: a.item, credits: a.price }))) return fail(409, "paid", MSG.alreadyPaid);
         return null;
       }
       return fail(403, g.owner ? "size_changed" : "not_yours", g.owner ? MSG.sizeChanged : MSG.notYours);
