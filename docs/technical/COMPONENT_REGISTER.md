@@ -16,7 +16,7 @@ Status: LIVE (served now), BUILT (in repo, not proven live), PARTIAL, NOT APPLIC
 | 10 | Player view | public/screens/playerview.js | LIVE | |
 | 11 | Control (pause, resume) | public/screens/control.js | LIVE | |
 | 12 | Billing and credits | public/screens/billing.js | BUILT | payment OFF per owner |
-| 13 | Account | public/screens/account.js | LIVE | legal links point at /terms and /privacy |
+| 13 | Account | public/screens/account.js | LIVE | Terms and Privacy links use the console Terms address (TERMS_URL, with #privacy); no DPA link. Game origins are not checked here |
 | 14 | Core: api, session, routes, forms | public/core/api.js, session.js, routes.js, forms.js | LIVE | |
 | 15 | Core: consent and SEO | public/core/consent.js, page-consent.js, page-seo.js, page-version.js | LIVE | |
 | 16 | Core: prices and currency | public/core/prices.js, currency.js | LIVE | |
