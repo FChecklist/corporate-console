@@ -1,0 +1,1 @@
+{"id": "c0419-hidden-note-soon", "repo": ".", "file": "public/screens/create.js", "find": "export const NOT_OFFERED = \"That game is not offered here.", "replace": "export const NOT_OFFERED = \"That game is coming soon.", "test": "tests/release-0-4-19.test.ts", "note": "a link to a hidden game says coming soon again"}

@@ -1,0 +1,1 @@
+{"id": "c0419-accept-label-back", "repo": ".", "file": "public/core/status.js", "find": "export const INVITE_YES = \"Say yes\"", "replace": "export const INVITE_YES = \"Accept\"", "test": "tests/release-0-4-19.test.ts", "note": "the invitation button says Accept again"}

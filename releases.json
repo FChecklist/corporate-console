@@ -1,5 +1,11 @@
 [
  {
+  "version": "0.4.19",
+  "releasedAt": null,
+  "note": "console 0.4.19 (23 Dec 2026, audit fixes REG-S1326, REG-S0475, REG-S0495; NOT deployed; releasedAt is null until tools/deploy/stamp-release.mjs sets it at deploy). Sign-in notice line, no soon tiles, invitation buttons say Say yes / Say no. No payment change.",
+  "userNote": "The sign-in line now names what you agree to, games that are not ready are no longer listed, and invitations are answered with Say yes or Say no."
+ },
+ {
   "version": "0.4.18",
   "releasedAt": null,
   "note": "console 0.4.18 (PAY-FIX-1; NOT deployed; releasedAt is null until tools/deploy/stamp-release.mjs sets it at deploy). Payment messages: see CHANGELOG.md 0.4.18. Do not ship before the Moneypenny cron is verified live.",

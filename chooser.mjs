@@ -25,10 +25,9 @@ export const gamesCss = (cfg) => cfg.games.map((g) => `.g-${g.id}{--accent:${/^#
 
 export function chooserHtml(cfg, env) {
   const consoleOrigin = cfg.consoleOrigin[env];
-  const live = liveGames(cfg), soon = cfg.games.filter((g) => !live.includes(g) && !hiddenIds(cfg).includes(g.id));
+  const live = liveGames(cfg); // 0.4.19 (REG-S0475, rule C7): only live games are shown; a game that is not live gets no "Opening soon" card
   const page = pageList(cfg).games;
   const card = (g) => `<article class="gcard g-${esc(g.id)}"><h2>${esc(g.name)}</h2><ul>${cardFacts(g).map((x) => `<li>${esc(x)}</li>`).join("")}</ul><p class="btns"><a class="btn main" href="${esc(consoleOrigin)}/#/create/${esc(g.id)}" aria-label="Create a game in ${esc(g.name)}">Create a game</a> <a class="btn" href="${esc(g[env])}/" aria-label="Open ${esc(g.name)}">Open ${esc(g.name.replace(/^Corporate /, ""))}</a></p></article>`;
-  const soonCard = (g) => `<article class="gcard soon g-${esc(g.id)}"><h2>${esc(g.name)}</h2><p>Opening soon.</p></article>`;
   const ld = { "@type": "ItemList", "@id": consoleOrigin + page.path + "#list", name: "Corporate games", itemListElement: live.map((g, i) => ({ "@type": "ListItem", position: i + 1, name: g.name, url: g[env] + "/" })) };
   return `<!doctype html>
 <html lang="en">
@@ -51,7 +50,6 @@ ${headBlock(cfg, env, "games", [ld])}
 <p class="lead">Pick a game, create it in a few minutes and share one link. ${esc(ID_LINE)}</p>
 <div class="grid">
 ${live.map(card).join("\n")}
-${soon.map(soonCard).join("\n")}
 </div>
 <p class="line">${esc(PRIVACY_LINE)}</p>
 <p class="line"><a href="${esc(consoleOrigin)}/">Already organizing a game? Sign in to the console.</a></p>

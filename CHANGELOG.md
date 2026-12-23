@@ -3,6 +3,19 @@
 Newest first. Rule: every deploy bumps the version and adds an entry here (standard of 20 Nov 2026).
 Numbering: 0.4.0 = `GET /api/me` for Home and the games. 0.3.2 = the line before it (audit fixes for 0.3.1: the one-time sign-in code survives a reload; the offline worker in browsers without `cookieStore`). 0.3.1 = audit fixes for 0.3.0: a decline ends the worker and cache on every page. 0.3.0 = consent order, step banner text, forms, 404 (the same branch; it was audited FAIL on its first head and is not deployed). 0.2.2 = banners, SEO, plain errors (live). 0.1.1 = PR #4 (bridge tests, no code change). 0.2.0 and 0.2.1 = PR #2 (these entries). They deploy together; the build carries 0.2.1.
 
+## 0.4.19 - 23 Dec 2026 (audit fixes; NOT deployed; sits on top of the unreleased 0.4.18)
+
+Point ids fixed: REG-S1326, REG-S0475, REG-S0495. No payment code, price, seller identity, TEST_MODE or switch changed.
+
+**Copy and wording**
+- REG-S1326 (decision 40, 1 Nov): the one tiny line below the sign-in button now reads "By continuing, you agree to the Terms and Conditions, Privacy and Data, and Game rules." with the same three links (`public/screens/signin.js`). Still no box to tick and no Accept button.
+- REG-S0495 (rule L2: no Accept button anywhere): invitation buttons on Home and My games say "Say yes" and "Say no" (`INVITE_YES`, `INVITE_NO` in `public/core/status.js`). What is sent to the game is unchanged (`accept` / `decline`).
+
+**Rules**
+- REG-S0475 (rule C7: anything the engine cannot do is hidden, no "coming soon", no stub): the Create screen and the /games/ chooser show only live games; a game in test mode or not built gets no tile or card. A direct link to a game that is not offered shows "That game is not offered here. Please choose one of the games below." (`public/screens/create.js`, `chooser.mjs`). This replaces the 29 Oct 2026 "Opening soon / Coming soon" tiles.
+
+**Tests**: `tests/release-0-4-19.test.ts` (new); `tests/wording-g.test.ts`, `tests/screens.test.ts`, `tests/hidden-games.test.ts`, `tests/forms-idiot-proof.test.ts` updated; release tests shifted by one for the new top entry. Mutations `tools/mutations/c0419-*.json`; `screens-create-no-soon-tile` re-pointed at the new code.
+
 ## 0.4.18 - 20 Dec 2026 (PAY-FIX-1; NOT deployed; do not ship before the Moneypenny cron is verified live)
 
 Line numbers are at code commit `dcd47a0e6524`. Each cited line was re-opened for this section.

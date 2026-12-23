@@ -4,6 +4,7 @@ import { el, clear } from "../core/dom.js";
 import { withColor, button, whenText, openGame, confirmPanel, toast, payLinkText } from "./ui.js";
 import { needsAttention, startsToday, draftStartsSoon, mergeGames } from "../core/merge.js";
 import { gamesFailedLine } from "../core/errors.js";
+import { INVITE_YES, INVITE_NO } from "../core/status.js";
 import { pickNext, nextCard } from "./nextgame.js";
 
 const ICON = {
@@ -56,7 +57,7 @@ export async function renderHome(outlet, ctx) {
       const accept = g.nextAction === "accept";
       let rowEl;
       const btns = accept
-        ? (g.roleId ? [button("Accept", { main: true, sm: true, onclick: () => answer(g, "accept", rowEl) }), button("Decline", { sm: true, onclick: () => answer(g, "decline", rowEl) })] : [])
+        ? (g.roleId ? [button(INVITE_YES, { main: true, sm: true, onclick: () => answer(g, "accept", rowEl) }), button(INVITE_NO, { sm: true, onclick: () => answer(g, "decline", rowEl) })] : []) // 0.4.19: "Say yes" / "Say no", never "Accept" (owner rule L2)
         : [button(g.status === "draft" ? "Finish setup" : g.status === "waiting_payment" ? "Pay" : "Open", { main: true, sm: true, label: `${g.status === "draft" ? "Finish setup of" : g.status === "waiting_payment" ? "Pay for" : "Open"} ${g.name}`, onclick: () => openGame(ctx, g, g.status === "draft" ? "publish" : g.status === "waiting_payment" ? "pay" : undefined) }), ...(g.status === "waiting_payment" ? [payLinkText(ctx, g)] : [])];
       rowEl = row(g, accept ? "Invitation" : g.status === "draft" ? "Not published yet" : g.status === "waiting_payment" ? "Waiting for payment" : "Starts today", btns);
       sec.append(rowEl);

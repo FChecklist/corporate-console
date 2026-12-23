@@ -82,7 +82,7 @@ test("Home: an invitation is accepted or declined with one tap, and the row goes
     const inv = [...o.querySelectorAll(".row")].find((r: any) => /Invitation/.test(r.textContent)) as any;
     expect(inv).toBeTruthy();
     const eid = inv.dataset.eid, game = inv.dataset.game;
-    click(byText(inv, "button", "Accept"));
+    click(byText(inv, "button", "Say yes")); // 0.4.19: the button says Say yes, never Accept
     await until(() => !o.querySelector(`.row[data-eid="${eid}"][data-game="${game}"]`));
     expect(w.states[game].roles.some((r: any) => r.eid === eid && r.state === "accepted")).toBe(true);
     expect(w.api.vault.all().some((k: any) => k.game === game && k.eid === eid)).toBe(true); // the helper key for that one game
@@ -173,7 +173,7 @@ test("My games: Open hands over to the game's own sign-in address and nowhere el
   } finally { w.stop(); }
 });
 
-test("Create: a radio card only for games that are live; 'Opening soon' (test mode) and 'Coming soon' (not built) tiles have no radio, no button and no link; the chosen game shows the game's own price line", async () => {
+test("Create: a radio card only for games that are live; a game in test mode or not built is not shown at all (0.4.19, rule C7: no 'soon' tile); the chosen game shows the game's own price line", async () => {
   const w = await world({ slowMs: 0 }); spies();
   try {
     await w.signIn(); await w.api.connect();
@@ -183,19 +183,16 @@ test("Create: a radio card only for games that are live; 'Opening soon' (test mo
     expect(cards.map((t) => t.dataset.game)).toEqual(["tambola", "bingo", "tictactoe", "snakesladders", "luckbychance"]); // 0.4.12: radio cards (the owner's order first); a game not live has no card
     for (const c of cards) expect([c.querySelectorAll('input[type="radio"]').length, c.querySelectorAll("img").length]).toEqual([1, 1]);
     expect([...o.querySelectorAll(".gamepick-form button")].map((b: any) => [b.textContent, b.disabled])).toEqual([["Continue", true], ["Free up to 10 people", true]]); // nothing chosen: nothing to press
-    const tiles = [...o.querySelectorAll(".tile")] as any[];
-    expect(tiles.map((t) => t.dataset.game)).toEqual(["luckydraw"]);
-    const soon = tiles[0];
-    expect(soon.querySelector(".soonword")!.textContent).toBe("Coming soon");
-    expect(soon.querySelector("a")).toBe(null);
-    expect(soon.querySelector("button")).toBe(null);
-    // games still in test mode: "Opening soon", nothing to press
+    // 0.4.19: the game that is not built (luckydraw in this fake world) has no tile and nothing says "soon"
+    expect(o.querySelectorAll(".tile, .soonword").length).toBe(0);
+    expect(o.querySelector('[data-game="luckydraw"]')).toBe(null);
+    expect(o.textContent).not.toMatch(/coming soon|opening soon/i);
+    // games still in test mode: not shown either
     const o2 = fresh();
     const games2 = w.games.map((g: any) => (["tictactoe", "snakesladders", "luckbychance"].includes(g.id) ? { ...g, ready: false, status: "opening" } : g));
     await renderCreate(o2, ctxOf(w, { games: games2 }));
-    const t2 = [...o2.querySelectorAll(".tile")] as any[];
-    expect(t2.filter((t) => t.dataset.status === "opening").map((t) => t.dataset.game)).toEqual(["tictactoe", "snakesladders", "luckbychance"]);
-    for (const t of t2.filter((t) => t.classList.contains("soon"))) { expect(t.querySelectorAll("button, a, input").length).toBe(0); expect(t.querySelector(".soonword")!.textContent).toMatch(/^(Opening|Coming) soon$/); }
+    expect(o2.querySelectorAll(".tile, .soonword").length).toBe(0);
+    expect(o2.textContent).not.toMatch(/coming soon|opening soon/i);
     expect([...o2.querySelectorAll(".gamecard")].map((t: any) => t.dataset.game)).toEqual(["tambola", "bingo"]);
     await until(() => !!(o.querySelector('[data-price="tambola"]') as any).textContent);
     expect((o.querySelector('[data-price="tambola"]') as any).textContent).toBe("From ₹2,399 for up to 100 people, one game. Free up to 10 people.");

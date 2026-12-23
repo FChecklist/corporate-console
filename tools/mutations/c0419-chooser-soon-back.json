@@ -1,0 +1,1 @@
+{"id": "c0419-chooser-soon-back", "repo": ".", "file": "chooser.mjs", "find": "const live = liveGames(cfg);", "replace": "const live = cfg.games.filter((g) => !hiddenIds(cfg).includes(g.id));", "test": "tests/release-0-4-19.test.ts", "note": "the chooser lists a game that is not live"}

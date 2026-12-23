@@ -43,8 +43,10 @@ test("round 14: the build's version, footer source (version.json) and sitemap da
   const latest = publicReleases(releases)[0];
   expect(latest.version).toBe("0.4.17"); // the head's 0.4.18 is unstamped: this head's build reports the last released version
   expect(latest.releasedAt).toBeTruthy();
-  expect(releases[0].version).toBe("0.4.18");
+  expect(releases[0].version).toBe("0.4.19"); // 0.4.19 (23 Dec 2026) sits above the unstamped 0.4.18; both are unstamped
   expect(releases[0].releasedAt).toBeNull();
+  expect(releases[1].version).toBe("0.4.18");
+  expect(releases[1].releasedAt).toBeNull();
   const build = readFileSync(join(root, "build.mjs"), "utf8");
   expect(build).toContain("const lastReleased = publicReleases(releases)[0];");
   expect(build).toContain("publicReleases(existsSync(join(ROOT, \"releases.json\"))");
