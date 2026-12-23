@@ -1,0 +1,1 @@
+{"id": "c050-od2-boot-no-from", "repo": ".", "file": "public/core/boot.js", "find": "free: parts[2] === \"free\", from: cameFrom });", "replace": "free: parts[2] === \"free\" });", "test": "tests/release-0-5-0.test.ts", "note": "the console's start does not pass the came-from game to Create"}

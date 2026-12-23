@@ -1,0 +1,1 @@
+{"id": "c050-od2-from-ignored", "repo": ".", "file": "public/screens/create.js", "find": "const came = opts.pick ? picked : cardOf(opts.from);", "replace": "const came = opts.pick ? picked : null;", "test": "tests/release-0-5-0.test.ts", "note": "the game site the person came from is not ticked"}

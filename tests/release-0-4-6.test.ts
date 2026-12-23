@@ -23,7 +23,7 @@ test("0.4.6 is in the release list (0.4.7 sits above it), dated 4 Dec 2026, not 
   expect(/\bfree\b/i.test(r.userNote)).toBe(false);
   expect(r.userNote).toMatch(/\byou\b/i);
   expect(releases.find((x: any) => x.version === "0.4.5").version).toBe("0.4.5");
-  expect(JSON.parse(read("package.json")).version).toBe(releases.find((x: any) => x.version === "0.4.19").version); // 0.4.7 sits above this release now
+  expect(JSON.parse(read("package.json")).version).toBe(releases.find((x: any) => x.version === "0.5.0").version); // 0.4.7 sits above this release now
 });
 
 test("CHANGELOG.md and docs/KNOWLEDGE.md say what 0.4.6 changed (items 1 to 7) and that it is not live", () => {

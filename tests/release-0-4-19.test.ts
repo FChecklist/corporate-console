@@ -85,12 +85,13 @@ test("REG-S0495: an invitation on Home and on My games is answered with Say yes 
   for (const f of ["public/core/status.js", "public/screens/home.js", "public/screens/mygames.js"]) expect([f, /button\("Accept"|label: "Accept"/.test(read(f))]).toEqual([f, false]);
 });
 
-test("V1: 0.4.19 is the newest release, unstamped (not deployed), above 0.4.18; package.json, CHANGELOG and KNOWLEDGE agree and name the fixed point ids", () => {
+test("V1: 0.4.19 sits under the newest release 0.5.0, unstamped (not deployed), above 0.4.18; package.json, CHANGELOG and KNOWLEDGE agree and name the fixed point ids", () => {
   const rel = JSON.parse(read("releases.json"));
-  expect(rel[0].version).toBe("0.4.19");
-  expect(rel[0].releasedAt).toBeNull();
-  expect(rel[1].version).toBe("0.4.18");
-  expect(JSON.parse(read("package.json")).version).toBe("0.4.19");
+  expect(rel[0].version).toBe("0.5.0"); // 0.5.0 (OD-2, 23 Dec 2026) sits above it: the usual shift
+  expect(rel[1].version).toBe("0.4.19");
+  expect(rel[1].releasedAt).toBeNull();
+  expect(rel[2].version).toBe("0.4.18");
+  expect(JSON.parse(read("package.json")).version).toBe("0.5.0");
   const c = read("CHANGELOG.md"), k = read("docs/KNOWLEDGE.md");
   expect(c.indexOf("## 0.4.19 - 23 Dec 2026")).toBeGreaterThan(-1);
   expect(c.indexOf("## 0.4.19 ")).toBeLessThan(c.indexOf("## 0.4.18 "));

@@ -24,7 +24,7 @@ test("0.4.2 is in the release list (0.4.3 to 0.4.7 sit above it), with a technic
 });
 
 test("package.json carries the same version as the newest release", () => {
-  expect(JSON.parse(read("package.json")).version).toBe(releases.find((x: any) => x.version === "0.4.19").version);
+  expect(JSON.parse(read("package.json")).version).toBe(releases.find((x: any) => x.version === "0.5.0").version);
 });
 
 test("CHANGELOG.md has the 0.4.2 entry above 0.4.1: LIVE with the deploy facts, the fallback mailbox change, tests, audit and rollback lines", () => {

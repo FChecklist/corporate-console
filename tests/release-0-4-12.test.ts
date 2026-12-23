@@ -1,6 +1,6 @@
 // FALSIFIED BY: c0412-preselected-radio, c0412-continue-enabled, c0412-server-accepts-empty, c0412-picker-below-steps, c0412-forced-continue-silent, c0412-forced-continue-no-focus, c0412-no-aria-required, c0412-order-swapped, c0412-card-no-image, c0412-client-accepts-empty, c0412-forced-continue-goes-on, c0412-pay-double-tap, c0412-credit-always-inr, c0412-credit-sentence-missing, c0412-notstarted-completed, c0412-sw-cache-old, c0412-mygames-filters-old, c0412-mygames-next-not-first, c0412-mygames-no-control-room, c0412-mygames-completed-expanded, c0412-mygames-no-details, c0412-mygames-create-button-missing, c0412-mygames-id-outside-details, c0412-nav-create-old, c0412-home-no-next-card, c0412-home-todo-unlimited, c0412-home-no-create-button, c0412-home-next-no-pay, c0412-billing-paid-expanded, c0412-billing-status-word, c0412-billing-no-details, c0412-paylink-button-text, c0412-paylink-missing-billing, c0412-paylink-missing-card, c0412-paylink-missing-mygames, c0412-paylink-missing-home-row, c0412-paylink-not-paylink, c0412-paylink-no-currency, c0412-paylink-double-tap, c0412-paylink-no-fallback, screens-helper-asked-to-pay
 // Release 0.4.12 (6 Dec 2026, clubbed with 0.4.11 as one deploy): the Create page starts with Step 1, Choose your game, as radio cards (logo + name + radio) for Corporate Housie (Tambola),
-// Corporate Bingo, Corporate Lucky Draw; nothing ticked on load; Continue off until a game is chosen; a forced continue says so kindly and focuses the group; the console's server refuses a new game
+// Corporate Bingo, Corporate Lucky Draw; nothing ticked on load when the console cannot tell which game the person came for (0.5.0, OD-2: a link that names a game ticks it); Continue off until a game is chosen; a forced continue says so kindly and focuses the group; the console's server refuses a new game
 // without a valid game id. Also: a second tap on Pay makes one payment link; a Moneypenny credit shows in its own currency. Each test fails on the old behaviour (tools/mutations/c0412-*.json put it back).
 import { test, expect, setDefaultTimeout } from "bun:test";
 import { Window } from "happy-dom";
@@ -44,7 +44,7 @@ test("C1: Create shows one radio card per game, in the owner's order and exact n
   expect(radios(o).length).toBe(3);
 });
 
-test("C2: nothing is ticked on load (also when a link names a game), Continue and the free button are off, and choosing one turns them on and marks the card", async () => {
+test("C2: with no game named, nothing is ticked on load, Continue and the free button are off, and choosing one turns them on and marks the card; a link that names a game ticks it (0.5.0, OD-2)", async () => {
   const o = fresh(); await renderCreate(o, ctxOf(spyApi().api));
   expect(radios(o).some((r) => r.checked)).toBe(false);
   const btns = () => [...o.querySelectorAll(".gamepick-form button")] as any[];
@@ -54,7 +54,9 @@ test("C2: nothing is ticked on load (also when a link names a game), Continue an
   expect(btns().map((b) => b.disabled)).toEqual([false, false]);
   expect(o.querySelector('.gamecard[data-game="bingo"]').className).toContain("chosen");
   const o2 = fresh(); await renderCreate(o2, ctxOf(spyApi().api), { pick: "bingo" });
-  expect(radios(o2).some((r) => r.checked)).toBe(false); // a link may point at a game; the person still chooses
+  // 0.5.0 (OD-2, owner decision of 23 Dec 2026, replacing the 29 Oct 2026 ruling): a link that names a game ticks exactly that game, and its buttons are on
+  expect(radios(o2).map((r) => r.checked)).toEqual([false, true, false]);
+  expect([...o2.querySelectorAll(".gamepick-form button")].map((b: any) => b.disabled)).toEqual([false, false]);
 });
 
 test("C3: pressing on without a game (Enter in the form) starts nothing, shows 'Please choose a game to go on.' and puts the focus on the radio group", async () => {
@@ -183,7 +185,7 @@ test("V1: version 0.4.12 is the newest release (clubbed with 0.4.11), dated 6 De
   expect(r.note).toContain("Not deployed");
   expect(r.userNote).toMatch(/\byou\b/i);
   expect(/\b(we|our|us)\b/i.test(r.userNote)).toBe(false);
-  expect(JSON.parse(read("package.json")).version).toBe(releases.find((x: any) => x.version === "0.4.19").version); // 0.4.13 now
+  expect(JSON.parse(read("package.json")).version).toBe(releases.find((x: any) => x.version === "0.5.0").version); // 0.4.13 now
   const c = read("CHANGELOG.md");
   expect(c.indexOf("## 0.4.12 ")).toBeGreaterThan(-1);
   expect(c.indexOf("## 0.4.12 ")).toBeLessThan(c.indexOf("## 0.4.11 ")); // both entries kept, 0.4.12 on top
