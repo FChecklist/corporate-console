@@ -68,7 +68,7 @@ test("quote when credits are short: price, own credits and the credits to buy (t
     w.fake.give(w.alice.email, 2000);
     const r = await w.call("GET", Q);
     expect(r.status).toBe(200);
-    expect(r.json).toMatchObject({ ok: true, paid: false, enough: false, price: { credits: 5000, usd: "50.00", inrMinor: 350000 }, balance: { credits: 2000, usd: "20.00", inrMinor: 140000 }, short: { credits: 3000, usd: "30.00", inrMinor: 210000 } });
+    expect(r.json).toMatchObject({ ok: true, paid: false, enough: false, price: { credits: 5000, usd: "50.00", inrMinor: 350000 }, balance: { credits: 2000 }, short: { credits: 3000, usd: "30.00", inrMinor: 210000 } });
     expect(w.fake.state.calls).toContain("GET /v1/game_pay/quote");
     expect(JSON.stringify(r.json)).not.toContain(w.alice.email);
   } finally { w.stop(); }
@@ -106,12 +106,12 @@ test("enough credits: ONE button pays, Moneypenny takes the credits in one step,
   } finally { w.stop(); }
 });
 
-test("short of credits: 'pay' answers 402 with the unclear words", async () => {
+test("short of credits: 'pay' answers with the owner sentence (WO-07 CON-01: the start call was sent) and takes nothing", async () => {
   const w = await world();
   try {
     w.fake.give(w.alice.email, 2000);
     const r = await w.call("POST", "/pay/pay", ASK);
-    expect(r.status).toBe(402); expect(r.json.message).toBe("You need a few more credits for this game.");
+    expect(r.status).toBe(503); expect(r.json.message).toBe("Your payment could not be confirmed. Please do not pay again. If money was taken and no credits appear, contact support and say which game.");
     expect(w.fake.accounts.get(w.alice.email.toLowerCase())).toBe(2000); expect(w.state("WAIT001").status).toBe("waiting_payment");
   } finally { w.stop(); }
 });
@@ -138,7 +138,8 @@ test("C-1: only the game's own organizer can use any pay route: a stranger, a ho
     for (const [m, p, b] of [["GET", Q, undefined], ["POST", "/pay/pay", ASK], ["POST", "/pay/buy", ASK], ["POST", "/pay/link", ASK], ["POST", "/pay/check", ASK], ["POST", "/pay/confirm", { ...ASK, orderId: "x", resp: { razorpay_order_id: "a", razorpay_payment_id: "b", razorpay_signature: "c" } }]] as const) {
       const r = await w.callAs("b".repeat(64), m, p, b);
       expect([m + p, r.status, r.json.error]).toEqual([m + p, 403, "not_yours"]);
-      if (p === "/pay/check" || p === "/pay/confirm") expect(r.json.message).toContain("This game is not in your account");
+      if (p === "/pay/check") expect(r.json.message).toContain("This game is not in your account");
+      if (p === "/pay/confirm") expect(r.json.message).toBe("Your payment could not be confirmed. Please do not pay again. If money was taken and no credits appear, contact support and say which game."); // WO-07 CON-05: after a payment window, the owner sentence
     }
     expect(w.fake.state.calls).toEqual([]); // Moneypenny was never asked and no game was claimed
     expect(w.fake.games.size).toBe(0);
@@ -577,7 +578,7 @@ test("C-5: the price the screen showed is pinned: if the list moved since, nothi
   try {
     w.fake.give(w.alice.email, 6000);
     const r = await w.call("POST", "/pay/pay", { ...ASK, price: 4000 }); // the screen showed 4,000; the list now says 5,000
-    expect([r.status, r.json.error]).toEqual([409, "price_changed"]); expect(r.json.message).toContain("price of this game has just changed");
+    expect([r.status, r.json.error]).toEqual([503, "busy"]); expect(r.json.message).toBe("Your payment could not be confirmed. Please do not pay again. If money was taken and no credits appear, contact support and say which game."); // WO-07 CON-01: the start call was sent
     expect(w.fake.accounts.get(w.alice.email.toLowerCase())).toBe(6000); expect(w.state("WAIT001").status).toBe("waiting_payment");
     const none = await w.call("POST", "/pay/pay", { game: "bingo", eid: "WAIT001", item: "250" }); expect(none.status).toBe(400);
     expect((await w.call("POST", "/pay/pay", ASK)).json.paid).toBe(true);

@@ -45,7 +45,7 @@ function deferred(): { hold: () => Promise<Reply>; release: (r: Reply) => void }
 const CHECK_FAILED = "The payment status could not be checked just now.";
 const CLAIM = /Your payment could not be confirmed\. Please do not pay again\./;
 const FAILED_CHECK: Reply = { status: 500, raw: "<html>Bad gateway</html>" };
-const REFUSED_SHORT: Reply = { status: 402, body: { ok: false, error: "short", message: "You need a few more credits for this game." } };
+const REFUSED_SHORT: Reply = { status: 402, body: { ok: false, noCapture: true, error: "short", message: "You need a few more credits for this game." } };
 const BUY_OPEN: Reply = { status: 200, body: { ok: true, message: "Your payment window is open." } };
 
 test("in-flight look, then a buy sets the flag: the look that fails shows the claim (words read at failure time)", async () => {

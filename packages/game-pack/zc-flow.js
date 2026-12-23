@@ -243,7 +243,7 @@
   /** The lines of the pay screen from the console's quote ({price, balance, short, enough, label}). The first button is 'Pay with your credits' when the credits already cover the game. */
   function payLines(q) {
     const cur = q.currency;
-    const out = { cost: "Cost of this game: " + creditsText(q.price, q.label, cur), have: "Your existing credits: " + creditsText(q.balance, q.label, cur), need: "", primary: q.enough ? "Pay with your credits" : "Buy now" };
+    const out = { cost: "Cost of this game: " + creditsText(q.price, q.label, cur), have: "Your existing credits: " + fmtN(q.balance.credits) + " " + (q.label || "Moneypenny") + " credits" /* WO-07 CON-07: credits only, never the whole balance converted into one currency */, need: "", primary: q.enough ? "Pay with your credits" : "Buy now" };
     if (!q.enough) out.need = "You only need to buy " + fmtN(q.short.credits) + " credits " + worthText(q.short, cur) + " to start the game";
     return out;
   }
@@ -443,7 +443,11 @@
     if (nx) scrollTo("zf-sec" + nx);
   }
   /* ---- talking to the game service (same sign-in key as the current console) ---- */
-  const BASE = (q.get("api") || "").replace(/\/$/, "");
+  // WO-07 CON-08 (23 Dec 2026): every call to the game service carries the organizer's sign-in key (x-organizer), so the address may never come
+  // from the page's own link on a real site: a link with ?api=<another site> would send the key there. ?api= is read only on this computer
+  // (localhost / 127.0.0.1, a local test) and only for a local address; everywhere else the game service is this page's own site.
+  const apiBase = (raw, host) => { const local = host === "localhost" || host === "127.0.0.1"; const v = String(raw || "").replace(/\/$/, ""); return local && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(v) ? v : ""; };
+  const BASE = apiBase(q.get("api"), location.hostname);
   const secret = () => { try { return (window.CTK ? window.CTK.get("ctz-org") : sessionStorage.getItem("ctz-org")) || ""; } catch { return ""; } };
   { const k = q.get("k"); if (k && /^ct[hcak]_[0-9a-f]{48}$/.test(k)) { try { if (window.CTK) window.CTK.set("ctz-org", k); else sessionStorage.setItem("ctz-org", k); q.delete("k"); const rest = q.toString(); window.history.replaceState(null, "", location.pathname + (rest ? "?" + rest : "")); } catch { /* the page then asks for the link again */ } } } // a sign-in link from the current console (?k=...) works here too
   state.eid = q.get("e") || "";
@@ -771,6 +775,11 @@
   const savedCur = () => { const e = entryCur(); if (e) return e; try { const c = window.sessionStorage.getItem(CUR_KEY); return c === "INR" || c === "USD" ? c : null; } catch { return null; } }; // the link's word first, then the host's earlier choice
   const pay = { gen: 0, cur: savedCur(), closed: false, q: null, loading: false, loaded: false, err: "", signIn: "", note: "", waiting: false, frame: null, link: "", busyBtn: "", timer: null, windowDone: false, captureIssued: false };
   api.pay = pay;
+  // WO-07 CON-04 (23 Dec 2026): the "a capture may have been made" flag is kept per game in this browser (localStorage), not only in page memory,
+  // so after a reload or in a new tab a failed status look still shows the owner sentence. It holds only "1" and the game id, nothing personal; it goes when the game is paid.
+  const CAP_KEY = () => "zf-cap:" + (state.eid || "");
+  function capKeep(on) { try { if (on) window.localStorage.setItem(CAP_KEY(), "1"); else window.localStorage.removeItem(CAP_KEY()); } catch { /* storage refused: page memory only */ } }
+  try { if (state.eid && window.localStorage.getItem(CAP_KEY()) === "1") pay.captureIssued = true; } catch { /* no storage */ }
   const payBase = () => consoleBase(G, location.search, location.hostname);
   // failText: the words for a request that never reached the server. After a payment may have been taken it is PAY.claim (round 3, B2 CON-M1).
   // PAY-FIX-1 round 5 (PAY1-A4 CC-M1, PAY1-B4 C-M1): a failed call must never fall back to the no-claim words on a call that can
@@ -778,11 +787,12 @@
   // all come back with failText. A non-2xx answer WITH a message keeps the server's own words (the server knows what it did).
   // [HTTP status, error code] pairs for answers Moneypenny reports as refusals before any capture (Moneypenny premise: unverified here; in this repo the answers are produced after captureSent=true, pay-core.ts :367-376). Sources: ownWords at pay-core.ts:225-228 and the 402 short at :376.
   // payClick puts captureIssued back to its earlier value when one of these answers a pay or buy click. Keep them in step with ownWords in functions/_lib/pay-core.ts.
-  const PRE_CAPTURE_REFUSALS = [[402, "short"], [404, "no_item"], [404, "no_pack"], [409, "price_changed"], [409, "refused"]];
+  // WO-07 CON-01 (23 Dec 2026): the list of "refusals before capture" is gone. After a start call the console answers only the owner sentence; the flag is put back
+  // only when the console itself says it refused the click before any call was sent (noCapture:true, pay-core.ts `before`).
   async function payCall(method, path, body, failText = PAY.notNow) {
     const failed = (status) => ({ status, j: { ok: false, error: "busy", message: failText } });
     // round 15 (A15): a call that may capture money is marked the moment it is sent (the server does the same: captureSent). The status poll reads this.
-    if (path === "/pay/pay" || path === "/pay/buy" || path === "/pay/confirm") pay.captureIssued = true;
+    if (path === "/pay/pay" || path === "/pay/buy" || path === "/pay/confirm") { pay.captureIssued = true; capKeep(true); }
     let r;
     try {
       r = await fetch(payBase() + path, { method, credentials: "include", headers: { "content-type": "application/json", "x-console": "1" }, body: body === undefined ? undefined : JSON.stringify(body), signal: typeof AbortSignal !== "undefined" && AbortSignal.timeout ? AbortSignal.timeout(30000) : undefined });
@@ -804,6 +814,9 @@
     const r = await payCall("GET", "/pay/quote?game=" + encodeURIComponent(a.game) + "&eid=" + encodeURIComponent(a.eid) + "&item=" + encodeURIComponent(a.item) + (pay.cur ? "&currency=" + pay.cur : ""));
     pay.loading = false; pay.loaded = true;
     pay.closed = r.j && r.j.error === "not_open"; // the console has not opened paying yet: the game's own pay link stays
+    // WO-07 CON-04 (23 Dec 2026): a quote that says an order is waiting for payment means a payment window may already have been used (another tab, a reload),
+    // so this page treats a capture as possible: a failed status look then shows the claim words, never the "could not be checked" words.
+    if (r.status === 200 && r.j.ok && r.j.waiting) { pay.captureIssued = true; capKeep(true); }
     if (r.status === 200 && r.j.ok) { pay.q = r.j; if (r.j.paid) return payPaid(); if (r.j.waiting && !pay.waiting) payWatch(); } else { pay.q = null; pay.err = r.j.message || PAY.notNow; pay.signIn = r.status === 401 ? (r.j.signIn || payBase()) : ""; }
     payRedraw();
   }
@@ -822,10 +835,10 @@
       if (ev.source !== iframe.contentWindow || ev.origin !== frame.origin || !ev.data) return;
       const t = ev.data.t;
       if (t === "ready" && !sent) { sent = true; iframe.contentWindow.postMessage({ t: "open", opts: frame.opts }, frame.origin); }
-      else if (t === "paid") { pay.windowDone = true; payOverlayClose(); pay.note = PAY.checking; payRedraw(); const a = payAsk(); const r = await payCall("POST", "/pay/confirm", { ...a, orderId: frame.orderId, resp: ev.data.resp }, PAY.claim); if (r.j && r.j.paid) return payPaid(); pay.note = r.j.message || PAY.claim; payWatch(); payRedraw(); }
+      else if (t === "paid") { pay.windowDone = true; payOverlayClose(); pay.note = PAY.claim; payRedraw(); /* WO-07 CON-03: after a window, only the owner sentence */ const a = payAsk(); const r = await payCall("POST", "/pay/confirm", { ...a, orderId: frame.orderId, resp: ev.data.resp }, PAY.claim); if (r.j && r.j.paid) return payPaid(); pay.note = r.j.message || PAY.claim; payWatch(); payRedraw(); }
       // round 5 (PAY1-B4 C-M2): the payment window's own "failed" proves neither a payment nor no payment (this page cannot see the payment),
       // so the page shows the window words and checks the payment status.
-      else if (t === "failed") { pay.windowDone = true; payOverlayClose(); pay.note = PAY.windowFailed; payRedraw(); payWatch(); } // a failed window proves neither payment nor no payment: the page checks the status
+      else if (t === "failed") { pay.windowDone = true; payOverlayClose(); pay.note = PAY.claim; payRedraw(); /* WO-07 CON-03 */ payWatch(); } // a failed window proves neither payment nor no payment: the page checks the status
       else if (t === "dismissed") { payOverlayClose(); payRedraw(); }
     };
     window.addEventListener("message", payListener);
@@ -837,7 +850,9 @@
   function payWatch() {
     payStop(); pay.waiting = true; let n = 0;
     pay.timer = setInterval(async () => {
-      if (++n > 240) { payStop(); payRedraw(); return; }
+      // WO-07 CON-03 (23 Dec 2026): the watch ends after 20 minutes. It must not end silently on "Checking your payment": once a capture may have been made
+      // (a pay or buy call was sent, or a payment window finished) the page says so with the claim words; otherwise with the "could not be checked" words.
+      if (++n > 240) { payStop(); pay.note = pay.captureIssued || pay.windowDone ? PAY.claim : PAY.checkFailed; payRedraw(); return; }
       try { const i = await call("GET", `/api/z/${state.eid}/info`); if (i && i.unpaid === false) return payPaid(); } catch { /* the next look tries again */ }
       if (n % 3 === 0) await payCheckOnce();
     }, 5000);
@@ -861,12 +876,12 @@
   api.payCheckOnce = payCheckOnce;
   api.payStop = payStop;
   api.payClick = payClick; // exposed for the tests, as payCheckOnce is
-  async function payPaid() { payStop(); payOverlayClose(); await refreshDash(); state.info = { ...(state.info || {}), published: true, paid: true }; state.done[6] = true; state.view = "steps"; state.open = 6; draw(); }
+  async function payPaid() { capKeep(false); payStop(); payOverlayClose(); await refreshDash(); state.info = { ...(state.info || {}), published: true, paid: true }; state.done[6] = true; state.view = "steps"; state.open = 6; draw(); }
   async function payClick(which) {
     if (pay.busyBtn) return;
     // a new payment starts: windowDone is reset here. captureIssued is NOT reset: an earlier call may have captured, and the page keeps that for the session
     if (which === "pay" || which === "buy") pay.windowDone = false;
-    // the flag before this click: payCall sets it before the call is sent, and a refusal from PRE_CAPTURE_REFUSALS puts this value back
+    // the flag before this click: payCall sets it before the call is sent, and a refusal the console marks noCapture:true puts this value back
     const earlierCapture = pay.captureIssued;
     pay.busyBtn = which; pay.note = ""; payRedraw();
     const a = payAsk();
@@ -875,8 +890,9 @@
     pay.busyBtn = "";
     // a refusal from the list is taken to mean no capture in this click (Moneypenny premise), so this click does not set the flag. If an earlier call may have captured,
     // the refusal does not hide that: the note is the claim sentence (the poll shows it too, since the flag is still set).
-    const refusedBeforeCapture = (which === "pay" || which === "buy") && !!r.j && !r.j.ok && PRE_CAPTURE_REFUSALS.some(([s, e]) => r.status === s && r.j.error === e);
-    if (refusedBeforeCapture) pay.captureIssued = earlierCapture;
+    // WO-07 CON-01 (23 Dec 2026): noCapture:true is the console's own statement that it refused the click before the start call was sent (pay-core.ts \`before\`).
+    const refusedBeforeCapture = (which === "pay" || which === "buy") && !!r.j && !r.j.ok && r.j.noCapture === true;
+    if (refusedBeforeCapture) { pay.captureIssued = earlierCapture; capKeep(earlierCapture); }
     const noteOverride = refusedBeforeCapture && earlierCapture ? PAY.claim : null;
     if (which === "pay") {
       if (r.j && r.j.paid) return payPaid();
@@ -938,7 +954,7 @@
     if (pay.q.enough) row.append(el("button", { type: "button", class: "zf-go", id: "zf-payprimary", ...dis, onclick: () => payClick("pay") }, L.primary));
     else row.append(el("button", { type: "button", class: "zf-go", id: "zf-buynow", ...dis, onclick: () => payClick("buy") }, L.primary), " ", el("button", { type: "button", class: "zf-add", id: "zf-copypay", ...(pay.busyBtn ? { disabled: "" } : {}), onclick: () => payClick("link") }, "Copy payment link"));
     box.append(row);
-    if (pay.waiting) box.append(el("div", { class: "zf-warn", id: "zf-paywait", role: "status" }, PAY.waiting, pay.frame ? [" ", el("button", { type: "button", class: "zf-add", id: "zf-payopen", onclick: () => payOverlay(pay.frame) }, PAY.again)] : null));
+    if (pay.waiting) box.append(el("div", { class: "zf-warn", id: "zf-paywait", role: "status" }, pay.windowDone ? PAY.claim : PAY.waiting, pay.frame ? [" ", el("button", { type: "button", class: "zf-add", id: "zf-payopen", onclick: () => payOverlay(pay.frame) }, PAY.again)] : null));
     if (pay.link) box.append(el("label", { for: "zf-paylink", text: "Payment link" }), el("input", { type: "text", readonly: "", id: "zf-paylink", value: pay.link }));
     box.append(el("p", { class: "zf-msg", id: "zf-paynote", role: "status", text: pay.note }));
     if (!pay.q.enough) box.append(el("p", { class: "zf-small", id: "zf-payprint", text: PAY_PRINT }));

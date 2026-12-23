@@ -44,9 +44,8 @@ function expected(kind: Kind, code: string): string {
     if (NO_CREDIT_CODES.includes(code)) return MSG.startBlocked;
     return OWN[code] ?? NOTNOW;
   }
-  if (NO_CREDIT_CODES.includes(code)) return MSG.noCredit; // a capture route: the payment exists
-  if (kind === "start") return START_OWN.includes(code) ? OWN[code] : CLAIM;
-  return code === "already_paid" ? MSG.alreadyPaid : CLAIM; // window
+  // WO-07 CON-01, CON-02 (owner answer A on D-02): after a start call or a payment window, every code gets the owner sentence
+  return CLAIM;
 }
 
 // ---- the world: real console routes and real D1; Moneypenny is the forced answers (or the real client on a failing network) ----
@@ -156,11 +155,11 @@ test("R1 + R2: no read route shows the payment-claim sentence; no forbidden phra
   expect(offenders).toEqual([]);
 }, 240_000);
 
-test("R3: the 402 short answer keeps its status and code and shows its accurate words (only when Moneypenny says insufficient credits)", async () => {
+test("R3 (WO-07 CON-01): after the start call even a shortfall Moneypenny proves is the owner sentence; so is an answer with no reason", async () => {
   const a = await world();
   a.forced.set("POST /v1/game_pay/start", { status: 200, body: { ok: true, paid: false, status: "awaiting_payment", reason: "insufficient_credits" } });
   const ra = await a.call("POST", "/pay/pay", ASK);
-  expect([ra.status, ra.j.error, ra.j.message]).toEqual([402, "short", MSG.short]);
+  expect([ra.status, ra.j.message]).toEqual([503, CLAIM]);
   const b = await world();
   b.forced.set("POST /v1/game_pay/start", { status: 200, body: { ok: true, paid: false, status: "awaiting_payment" } });
   const rb = await b.call("POST", "/pay/pay", ASK); // no reason: not a shortfall we can prove, so the payment-claim words
@@ -210,11 +209,14 @@ test("ownership refusals: 403 always, with the accurate words (not in your accou
   const bad: string[] = [];
   for (const row of ROWS.filter((r) => ["quote", "pay", "buy", "link", "confirm", "check"].includes(r.name))) {
     for (const [label, o, want] of [["not_yours", { owner: false, item: "250" }, MSG.notYours], ["size_changed", { owner: true, item: "999" }, MSG.sizeChanged]] as const) {
+      // WO-07 CON-05: on confirm (a payment window finished) the organizer of an edited game gets the Moneypenny confirm call (pinned in tests/wo07-pay-audit.test.ts);
+      // anybody else gets 403 with the owner sentence
+      if (row.name === "confirm" && label === "size_changed") continue;
       const w = await world();
       w.setOwner(o as any);
       const r = await row.go(w);
       if (r.status !== 403) bad.push(`${row.name} / ${label}: status ${r.status}, want 403`);
-      if (r.j?.message !== want) bad.push(`${row.name} / ${label}: got "${String(r.j?.message).slice(0, 60)}"`);
+      if (r.j?.message !== (row.name === "confirm" ? CLAIM : want)) bad.push(`${row.name} / ${label}: got "${String(r.j?.message).slice(0, 60)}"`);
     }
   }
   expect(bad).toEqual([]);
