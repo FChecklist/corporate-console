@@ -42,8 +42,9 @@ test("every address in the sitemap is the canonical address of a page that says 
 
 test("lastmod is given only where it is true: What's new carries the date of the latest RELEASED entry (0.4.17), never the unreleased 0.4.18, and the other pages carry none", () => {
   const r = rows(rd(live, "sitemap.xml"));
-  expect(releases[0].version).toBe("0.5.2"); // 0.5.2 (23 Dec 2026) sits above the unreleased 0.5.1, 0.5.0, 0.4.19 and 0.4.18; all five are unstamped
+  expect(releases[0].version).toBe("0.5.4"); // 0.5.4 (24 Dec 2026) sits above the unreleased 0.5.2, 0.5.1, 0.5.0, 0.4.19 and 0.4.18; all six are unstamped
   expect(releases[0].releasedAt).toBeNull();
+  expect(releases[5].releasedAt).toBeNull();
   expect(releases[4].releasedAt).toBeNull();
   expect(releases[1].releasedAt).toBeNull();
   expect(releases[3].releasedAt).toBeNull();

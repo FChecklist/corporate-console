@@ -37,7 +37,7 @@ test("W1: no 'players' in visible console text", () => {
 test("V1: 0.4.16 sits under 0.4.18 (0.5.1 is the newest release now, 0.5.0 and 0.4.19 under it); package.json, CHANGELOG and the offline worker cache agree", () => {
   expect(JSON.parse(read("releases.json")).find((x: any) => x.version === "0.4.18").version).toBe("0.4.18");
   expect(JSON.parse(read("releases.json")).find((x: any) => x.version === "0.4.16").version).toBe("0.4.16");
-  expect(JSON.parse(read("package.json")).version).toBe("0.5.2");
+  expect(JSON.parse(read("package.json")).version).toBe("0.5.4");
   expect(read("CHANGELOG.md").indexOf("## 0.4.18 ")).toBeLessThan(read("CHANGELOG.md").indexOf("## 0.4.16 "));
   expect(read("public/sw.js")).toContain('const CACHE = "console-shell-v8"');
 });

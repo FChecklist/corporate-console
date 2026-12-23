@@ -1,4 +1,4 @@
-// CORP_TAMBOLA / console 0.5.3 / WO-08b / 24 Dec 2026. Follow-up to PR 40 (WO-08, console 0.5.2): the three Medium findings of the independent audit (M1, M2, M3).
+// CORP_TAMBOLA / console 0.5.4 / WO-08b / 24 Dec 2026. Follow-up to PR 40 (WO-08, console 0.5.2): the three Medium findings of the independent audit (M1, M2, M3).
 // M1: a failure AFTER the invitation allowances were taken (the game's seal() or sendRoleInvite() throws) must give all three allowances back, remove the role row and answer a plain 503.
 // M2: an invitation address is plain printable ASCII only; one trailing dot of the domain is dropped before counting, hashing and the duplicate check.
 // M3: what the public What's-new page says about 0.5.2 states only what the console itself changed (wording is a DRAFT: NEEDS-OWNER-WORDS).
@@ -13,6 +13,9 @@ import { makeCtx, buildAssertion } from "../packages/bridge/test-kit/kit.mjs";
 const read = (p: string) => readFileSync(new URL("../" + p, import.meta.url), "utf8");
 /** one character by code point, built at run time (an astral one as a surrogate pair) so that no odd character is written into this file */
 const cp = (n: number) => (n < 0x10000 ? String.fromCharCode(n) : String.fromCharCode(0xd800 + ((n - 0x10000) >> 10), 0xdc00 + ((n - 0x10000) & 0x3ff)));
+/** the repo's test rule: a written address is only a numbered demo address at the test domain; every other form is made here at run time from a name and a domain */
+const DOM = "demo-test.invalid";
+const adr = (name: string, dom: string = DOM) => name + "@" + dom;
 const sha = async (s: string) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, "0")).join("");
 
 async function up() {
@@ -158,7 +161,7 @@ test("M2: every hidden or direction character, in the name or in the domain, is 
     for (const [what, codes] of HIDDEN) {
       for (const n of codes) {
         const c = cp(n);
-        for (const email of [`demo71${c}@demo-test.invalid`, `${c}demo71@demo-test.invalid`, `demo${c}71@demo-test.invalid`, `demo71@demo-test${c}.invalid`]) {
+        for (const email of [adr(`demo71${c}`), adr(`${c}demo71`), adr(`demo${c}71`), adr("demo71", `demo-test${c}.invalid`)]) {
           const r = await t.invite("READY01", email);
           expect([what, n.toString(16), r.status, r.body.error]).toEqual([what, n.toString(16), 400, "invalid"]);
         }
@@ -173,20 +176,20 @@ test("M2: only plain printable ASCII is taken: other letters, other scripts, emo
   const t = await up();
   try {
     const refused = [
-      `demo72${cp(0xe9)}@demo-test.invalid`, // e with acute
-      `demo72@demo-t${cp(0xe9)}st.invalid`, // IDN domain
-      `demo72${cp(0x4e2d)}@demo-test.invalid`, `demo72${cp(0x1f600)}@demo-test.invalid`,
-      `de(mo72@demo-test.invalid`, `de<mo72@demo-test.invalid`, `de,mo72@demo-test.invalid`, `de"mo72@demo-test.invalid`, `de\\mo72@demo-test.invalid`, `de;mo72@demo-test.invalid`, `de:mo72@demo-test.invalid`,
-      `demo72@demo_test.invalid`, `demo72@demo-test.invalid/`, `demo72@[127.0.0.1]`, "@demo-test.invalid", "demo72@", "demo72", "demo72@@demo-test.invalid",
-      `${"a".repeat(65)}@demo-test.invalid`, // a name over 64 characters
+      adr(`demo72${cp(0xe9)}`), // e with acute
+      adr("demo72", `demo-t${cp(0xe9)}st.invalid`), // IDN domain
+      adr(`demo72${cp(0x4e2d)}`), adr(`demo72${cp(0x1f600)}`),
+      adr("de(mo72"), adr("de<mo72"), adr("de,mo72"), adr('de"mo72'), adr("de\\mo72"), adr("de;mo72"), adr("de:mo72"),
+      adr("demo72", "demo_test.invalid"), adr("demo72", "demo-test.invalid/"), adr("demo72", "[127.0.0.1]"), "@" + DOM, "demo72@", "demo72", adr("demo72@"),
+      adr("a".repeat(65)), // a name over 64 characters
     ];
     for (const email of refused) { const r = await t.invite("READY01", email); expect([email, r.status, r.body.error]).toEqual([email, 400, "invalid"]); }
     nothingHappened(t);
-    for (const [i, ok] of ["de.mo72@demo-test.invalid", "de_mo73@demo-test.invalid", "de%mo74@demo-test.invalid", "de-mo75@demo-test.invalid", "demo76+party@demo-test.invalid", "Demo77@Demo-Test.Invalid"].entries()) {
+    for (const [i, ok] of [adr("de.mo72"), adr("de_mo73"), adr("de%mo74"), adr("de-mo75"), adr("demo76+party"), adr("Demo77", "Demo-Test.Invalid")].entries()) {
       const r = await t.invite(["READY01", "PLAY001", "DRAFT01", "WAIT001", "READY01", "PLAY001"][i] as string, ok);
       expect([ok, r.status]).toEqual([ok, 200]);
     }
-    expect(t.h.mails.map((m) => m.to)).toEqual(["de.mo72@demo-test.invalid", "de_mo73@demo-test.invalid", "de%mo74@demo-test.invalid", "de-mo75@demo-test.invalid", "demo76+party@demo-test.invalid", "demo77@demo-test.invalid"]); // goes to the address in its one form
+    expect(t.h.mails.map((m) => m.to)).toEqual([adr("de.mo72"), adr("de_mo73"), adr("de%mo74"), adr("de-mo75"), adr("demo76+party"), adr("demo77")]); // goes to the address in its one form
   } finally { t.stop(); }
 });
 
@@ -195,7 +198,7 @@ test("M2: a space-like character inside the address is still taken out first (th
   try {
     expect((await t.invite("READY01", "demo78@demo-test.invalid")).status).toBe(200);
     for (const n of [0x20, 0x09, 0xa0, 0x2003, 0x3000, 0xfeff]) {
-      const r = await t.invite("READY01", `demo${cp(n)}78@demo-test.invalid`);
+      const r = await t.invite("READY01", adr(`demo${cp(n)}78`));
       expect([n.toString(16), r.status]).toEqual([n.toString(16), 409]); // the same person as the plain address
     }
     expect(t.h.mails.length).toBe(1);
@@ -229,7 +232,8 @@ test("M2: one trailing dot of the domain is dropped before counting, hashing and
 test("M2: exactly one dot goes: two dots, a bare dot, an empty or hyphen-edged part of the domain are refused (400)", async () => {
   const t = await up();
   try {
-    for (const email of ["demo80@demo-test.invalid..", "demo80@demo-test.invalid. .", "demo80@.", "demo80@.demo-test.invalid", "demo80@demo-test..invalid", "demo80@-demo-test.invalid", "demo80@demo-test-.invalid", "demo80@demo-test.invalid-", "demo80@invalid", "demo80@demo-test.i"]) {
+    const bad = [DOM + "..", DOM + ". .", ".", "." + DOM, "demo-test..invalid", "-" + DOM, "demo-test-.invalid", DOM + "-", "invalid", "demo-test.i"];
+    for (const email of bad.map((d) => adr("demo80", d))) {
       const r = await t.invite("READY01", email);
       expect([email, r.status]).toEqual([email, 400]);
     }
@@ -243,7 +247,7 @@ test("M2: inviteMailbox drops one trailing dot too, so the Gmail dot rule stays 
   expect(plain).toBe("demo81@" + gm);
   expect(inviteMailbox("de.mo81@" + gm + ".")).toBe(plain); // on 0.5.2 the dotted form was a second mailbox with the Gmail dot rule switched off
   expect(inviteMailbox("De.Mo81+tag@" + gg + ".")).toBe(plain);
-  expect(inviteMailbox("de.mo81@demo-test.invalid.")).toBe("de.mo81@demo-test.invalid"); // dots are still only one mailbox at the Gmail domains
+  expect(inviteMailbox(adr("de.mo81", DOM + "."))).toBe(adr("de.mo81")); // dots are still only one mailbox at the Gmail domains
 });
 
 // ---------------------------------------------------------------- M3 and the release records
@@ -259,19 +263,19 @@ test("M3: the 0.5.2 sentence the public What's-new page shows states only what t
   expect(r.note).toContain("The three games take it by re-vendoring (WO-29, WO-31, WO-32)"); // the technical note still says who delivers it to a user
 });
 
-test("V1: 0.5.3 (WO-08b) is the newest release, unstamped (not deployed), directly above 0.5.2; package.json, CHANGELOG, KNOWLEDGE and the contract text agree and name the three points", () => {
+test("V1: 0.5.4 (WO-08b) is the newest release, unstamped (not deployed), directly above 0.5.2; package.json, CHANGELOG, KNOWLEDGE and the contract text agree and name the three points", () => {
   const rel = JSON.parse(read("releases.json"));
-  expect([rel[0].version, rel[1].version, rel[2].version]).toEqual(["0.5.3", "0.5.2", "0.5.1"]);
+  expect([rel[0].version, rel[1].version, rel[2].version]).toEqual(["0.5.4", "0.5.2", "0.5.1"]);
   expect(rel[0].releasedAt).toBeNull();
-  expect(JSON.parse(read("package.json")).version).toBe("0.5.3");
+  expect(JSON.parse(read("package.json")).version).toBe("0.5.4");
   expect(rel[0].userNote.length).toBeGreaterThan(40);
   expect(/\b(you|your|we|our|us|I|my)\b/i.test(rel[0].userNote)).toBe(false);
   expect(/audit|commit|rollback|bridge|re-vendor|token|secret|worker|cache/i.test(rel[0].userNote)).toBe(false);
   const c = read("CHANGELOG.md"), k = read("docs/KNOWLEDGE.md");
-  expect(c.indexOf("## 0.5.3 - 24 Dec 2026")).toBeGreaterThan(-1);
-  expect(c.indexOf("## 0.5.3 ")).toBeLessThan(c.indexOf("## 0.5.2 "));
-  expect(k).toContain("## 0.5.3 (24 Dec 2026");
-  expect(k.indexOf("## 0.5.3 ")).toBeLessThan(k.indexOf("## 0.5.2 "));
+  expect(c.indexOf("## 0.5.4 - 24 Dec 2026")).toBeGreaterThan(-1);
+  expect(c.indexOf("## 0.5.4 ")).toBeLessThan(c.indexOf("## 0.5.2 "));
+  expect(k).toContain("## 0.5.4 (24 Dec 2026");
+  expect(k.indexOf("## 0.5.4 ")).toBeLessThan(k.indexOf("## 0.5.2 "));
   for (const id of ["M1", "M2", "M3", "PR 40", "WO-08b"]) { expect([id, c.includes(id)]).toEqual([id, true]); expect([id, k.includes(id)]).toEqual([id, true]); expect([id, rel[0].note.includes(id)]).toEqual([id, true]); }
   expect(rel[0].note).toContain("NOT deployed");
   const doc = read("docs/CONTRACT_V1.md");

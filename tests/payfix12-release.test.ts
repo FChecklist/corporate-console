@@ -43,16 +43,18 @@ test("round 14: the build's version, footer source (version.json) and sitemap da
   const latest = publicReleases(releases)[0];
   expect(latest.version).toBe("0.4.17"); // the head's 0.4.18 is unstamped: this head's build reports the last released version
   expect(latest.releasedAt).toBeTruthy();
-  expect(releases[0].version).toBe("0.5.2"); // 0.5.2 (WO-08, 23 Dec 2026) sits above the unstamped 0.5.1, 0.5.0, 0.4.19 and 0.4.18; all five are unstamped
+  expect(releases[0].version).toBe("0.5.4"); // 0.5.4 (WO-08b, 24 Dec 2026) sits above the unstamped 0.5.2, 0.5.1, 0.5.0, 0.4.19 and 0.4.18; all six are unstamped
   expect(releases[0].releasedAt).toBeNull();
-  expect(releases[1].version).toBe("0.5.1");
+  expect(releases[1].version).toBe("0.5.2");
   expect(releases[1].releasedAt).toBeNull();
-  expect(releases[2].version).toBe("0.5.0");
+  expect(releases[2].version).toBe("0.5.1");
   expect(releases[2].releasedAt).toBeNull();
-  expect(releases[3].version).toBe("0.4.19");
+  expect(releases[3].version).toBe("0.5.0");
   expect(releases[3].releasedAt).toBeNull();
-  expect(releases[4].version).toBe("0.4.18");
+  expect(releases[4].version).toBe("0.4.19");
   expect(releases[4].releasedAt).toBeNull();
+  expect(releases[5].version).toBe("0.4.18");
+  expect(releases[5].releasedAt).toBeNull();
   const build = readFileSync(join(root, "build.mjs"), "utf8");
   expect(build).toContain("const lastReleased = publicReleases(releases)[0];");
   expect(build).toContain("publicReleases(existsSync(join(ROOT, \"releases.json\"))");
