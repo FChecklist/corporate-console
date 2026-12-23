@@ -817,7 +817,10 @@
     // WO-07 CON-04 (23 Dec 2026): a quote that says an order is waiting for payment means a payment window may already have been used (another tab, a reload),
     // so this page treats a capture as possible: a failed status look then shows the claim words, never the "could not be checked" words.
     if (r.status === 200 && r.j.ok && r.j.waiting) { pay.captureIssued = true; capKeep(true); }
-    if (r.status === 200 && r.j.ok) { pay.q = r.j; if (r.j.paid) return payPaid(); if (r.j.waiting && !pay.waiting) payWatch(); } else { pay.q = null; pay.err = r.j.message || PAY.notNow; pay.signIn = r.status === 401 ? (r.j.signIn || payBase()) : ""; }
+    // WO-07 R2-MAJ-1 (23 Dec 2026): once a capture may have been made (a pay, buy or confirm call was sent, a window finished, or the kept flag after a reload),
+    // a failed or "review" quote must not replace the owner sentence with "not available just now": the no-quote screen then shows the owner sentence.
+    const mayHaveCaptured = pay.captureIssued || pay.windowDone;
+    if (r.status === 200 && r.j.ok) { pay.q = r.j; if (r.j.paid) return payPaid(); if (r.j.waiting && !pay.waiting) payWatch(); } else { pay.q = null; pay.err = mayHaveCaptured ? PAY.claim : r.j.message || PAY.notNow; pay.signIn = r.status === 401 ? (r.j.signIn || payBase()) : ""; }
     payRedraw();
   }
   /** The secure payment window opens ON TOP of this page (a frame), so nobody leaves the console. `frame` is the console's answer ({url, origin, opts, orderId}). The window says when it is ready, we hand it the order, and it hands back what happened. */

@@ -431,7 +431,8 @@ export async function handlePay(req: Request, env: Env, now: number, deps: PayDe
       if (s.body.paid === true || s.body.status === "paid") { const left = await settle(env, doFetch, now, db, a.game, a.eid, s.body.item); return reply(left ?? json(200, { ok: true, paid: true })); }
       // WO-07 CON-01: the start call was sent, so every unpaid answer (price moved, credits short, anything else) is the owner sentence.
       // The game page then asks for a new quote at once (zc-flow.js payClick sets pay.loaded = false after any unpaid pay or buy answer),
-      // so a moved price or a shortfall shows in fresh figures and buttons, with the owner sentence kept as the note.
+      // so a moved price or a shortfall shows in fresh figures and buttons, with the owner sentence kept as the note; if that quote fails,
+      // the page shows the owner sentence in its place (zc-flow.js payLoad, R2-MAJ-1).
       if (path === "/pay/pay") return reply(afterCapture("claim"));
       const frame = frameOf(env, s.body.order, me.email);
       return reply(frame ? json(200, { ok: true, frame }) : afterCapture("claim")); // start ran: it may have captured

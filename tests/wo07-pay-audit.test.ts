@@ -206,6 +206,34 @@ test("MED-1: after any unpaid answer to pay or buy the page asks for a new quote
     } finally { t.stop(); }
   }
 });
+test("R2-MAJ-1: after an unpaid pay or buy answer the follow-up quote fails (503, a page that is not JSON, 409 review): the screen still shows the owner sentence", async () => {
+  const FAILS: Array<[string, () => any]> = [
+    ["503", () => ({ status: 503, body: { ok: false, error: "busy", message: MSG.notNow } })],
+    ["not JSON", () => ({ status: 502, body: null })],
+    ["409 review", () => ({ status: 409, body: { ok: false, error: "review", message: MSG.statusUnknown } })],
+  ];
+  for (const [which, q, route] of [["pay", Q_ENOUGH, "POST /pay/pay"], ["buy", Q_SHORT, "POST /pay/buy"]] as const) {
+    for (const [label, second] of FAILS) {
+      let n = 0;
+      const t = boot({ "GET /pay/quote": () => (++n === 1 ? { status: 200, body: q } : second()), [route]: () => ({ status: 503, body: { ok: false, error: "busy", message: CLAIM } }) });
+      try {
+        await tick();
+        await t.F.payClick(which); await tick(); await tick();
+        expect([which, label, n]).toEqual([which, label, 2]);
+        const s = t.text();
+        expect([which, label, s.includes(CLAIM)]).toEqual([which, label, true]);
+        expect([which, label, s.includes(MSG.notNow), s.includes(MSG.statusUnknown)]).toEqual([which, label, false, false]);
+      } finally { t.stop(); }
+    }
+  }
+});
+test("R2-MAJ-1: a reload with the kept flag and a failing quote shows the owner sentence; without the flag the usual words", async () => {
+  const fail = { "GET /pay/quote": () => ({ status: 503, body: { ok: false, error: "busy", message: MSG.notNow } }) };
+  const t = boot(fail, { stored: { "zf-cap:WAIT001": "1" } });
+  try { await tick(); expect(t.d.getElementById("zf-payerr").textContent).toBe(CLAIM); } finally { t.stop(); }
+  const t2 = boot(fail);
+  try { await tick(); expect(t2.d.getElementById("zf-payerr").textContent).toBe(MSG.notNow); } finally { t2.stop(); }
+});
 test("MED-2: the payee presses Pay and the answer is paid-but-not-told (pending): the owner sentence, no amount, no Pay button, and the page keeps checking", () => {
   const open = { ok: true, covered: false, gameName: "Corporate Bingo", due: { currency: "INR", amountMinor: 349900 } };
   const pending = { ok: true, covered: true, paid: false, pending: true, gameName: "Corporate Bingo" };
