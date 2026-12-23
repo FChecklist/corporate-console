@@ -1,0 +1,1 @@
+{"id":"d23-erase-keeps-roles","repo":".","file":"packages/bridge/src/bridge.ts","find":"const gone = (await db.prepare(\"DELETE FROM game_role WHERE eid=?\").bind(eid).run()).meta.changes;","replace":"const gone = 1;","test":"tests/bridge-d23.test.ts","note":"the Host and Co-host e-mail rows would stay after the game is erased"}

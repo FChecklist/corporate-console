@@ -1,0 +1,1 @@
+{"id":"d23-pay-flag-ignored","repo":".","file":"packages/bridge/src/bridge.ts","find":"if (!ad.payInfo || ad.payFlag?.(env) !== \"1\") return err(404,","replace":"if (!ad.payInfo) return err(404,","test":"tests/bridge-d23.test.ts","note":"the payable route would answer with the game pay switch off"}

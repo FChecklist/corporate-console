@@ -1,0 +1,1 @@
+{"id":"d23-no-recipient-cap","repo":".","file":"packages/bridge/src/bridge.ts","find":"if (n > max) { await giveBack(); return err(429, \"rate_limited\", msg); }","replace":"if (false) { await giveBack(); return err(429, \"rate_limited\", msg); }","test":"tests/bridge-d23.test.ts","note":"the daily, per-game and per-recipient invitation allowances would never refuse"}

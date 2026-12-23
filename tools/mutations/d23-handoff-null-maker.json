@@ -1,0 +1,1 @@
+{"id":"d23-handoff-null-maker","repo":".","file":"packages/bridge/src/bridge.ts","find":"if (!a.createdBy || !/^[cr]:./.test(a.createdBy) || a.createdBy === \"c:\" + a.org) return err(403,","replace":"if (false) return err(403,","test":"tests/bridge-d23.test.ts","note":"a key with no console maker could make hand-off links again"}

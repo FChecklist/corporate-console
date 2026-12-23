@@ -35,7 +35,8 @@ export async function makeHost(o: { origin?: string; nowMs?: number; pubkeys?: "
   const kp = await makeKeyPair();
   const clock = { ms: o.nowMs ?? Date.UTC(2026, 9, 28, 6, 0, 0) };
   const origin = o.origin ?? "http://game.test";
-  const env: any = { DB: db, PUBLIC_ORIGIN: origin, ORGANIZER_SECRET: "platform-secret", CONSOLE_PUBKEYS: o.pubkeys === "off" ? undefined : "k1:" + kp.publicB64u };
+  // PAY_VIA_CONSOLE "1" here is the MINIATURE test game only (so the pay tests reach /payable and /paid); no live game or console switch is set by it. tests/bridge-d23.test.ts turns it off.
+  const env: any = { DB: db, PUBLIC_ORIGIN: origin, ORGANIZER_SECRET: "platform-secret", CONSOLE_PUBKEYS: o.pubkeys === "off" ? undefined : "k1:" + kp.publicB64u, PAY_VIA_CONSOLE: "1" };
   const mails: Host["mails"] = [];
   const keyHash = (k: string) => sha("key|" + k);
   const adapter: Adapter<any> = {
@@ -93,6 +94,7 @@ export async function makeHost(o: { origin?: string; nowMs?: number; pubkeys?: "
     capabilities: async () => ({ sizes: [{ pack: 10, inrMinor: 0, usdMinor: 0, free: true }, ...[100, 250, 500, 750, 1000, 2500, 5000, 10000].map((p) => ({ pack: p, inrMinor: p * 1000, usdMinor: null, free: false }))], freeDemoCap: 10, currencies: ["INR"], features: { roles: true, log: false, upgrade: false, preview: true, trail: false, invited: true }, limits: { drafts: 10 }, options: {} }),
     sendRoleInvite: async (e, m) => { mails.push({ to: m.to, eid: m.eid, role: m.role }); },
     seal: async (e, t) => "sealed:" + btoa(t), unseal: async (e, s) => atob(s.replace("sealed:", "")),
+    payFlag: (e) => e.PAY_VIA_CONSOLE,
     previewUrl: async (e, p) => ({ url: `${origin}/screenview/${p.eid}?t=${hex(30)}`, expiresMs: p.nowMs + 15 * 60_000 }),
   };
   const people = { alice: await sha("email|demo5@demo-test.invalid"), bob: await sha("email|demo8@demo-test.invalid"), carol: await sha("email|demo9@demo-test.invalid") };
