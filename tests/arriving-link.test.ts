@@ -40,7 +40,7 @@ test("a demo link for a hidden game offers no way to start it; an ordinary pick 
   const o = fresh();
   await renderCreate(o, { api, names, colors: {}, games }, { pick: "tictactoe", free: true });
   expect(o.querySelector("[data-free-for]")).toBe(null);
-  expect(o.querySelector('[data-coming-soon="tictactoe"]')).not.toBe(null);
+  expect(o.querySelector('[data-not-offered="tictactoe"]')).not.toBe(null); // 0.4.19: a calm "not offered here" line, never "coming soon" (rule C7)
   const o2 = fresh();
   await renderCreate(o2, { api, names, colors: {}, games }, { pick: "bingo" });
   expect((document.activeElement as any).value).toBe("bingo");
