@@ -122,6 +122,8 @@ test("R3 (client): the claim is used only on capture-issued calls (pay and buy, 
     ["zc-flow.js", /pay\.note = pay\.captureIssued \|\| pay\.windowDone \? PAY\.claim : PAY\.checkFailed;/], // the watch ends (CON-03)
     ["pay-link.js", /windowDone = true; \$\("msg"\)\.textContent = CLAIM;/], // payee window paid or failed
     ["pay-link.js", /r\.j\.pending === true\) \{ \$\("msg"\)\.textContent = CLAIM; watch\(\);/], // payee look: paid, game not told yet
+    // WO-07 R2-MAJ-1: a failed or review quote once a capture may have been made (captureIssued, windowDone, or the kept flag)
+    ["zc-flow.js", /pay\.err = mayHaveCaptured \? PAY\.claim : r\.j\.message \|\| PAY\.notNow;/],
     ["pay-link.js", /s\.j\.pending === true\) \{ \$\("due"\)\.textContent = ""; go\.hidden = true; \$\("msg"\)\.textContent = CLAIM; watch\(\);/], // payee Pay answered pending (WO-07 MED-2)
   ];
   for (const [file, re] of USES) {
