@@ -1,0 +1,1 @@
+{"id": "c0419-signin-line-old", "repo": ".", "file": "public/screens/signin.js", "find": "\"By continuing, you agree to the \"", "replace": "\"Read the \"", "test": "tests/release-0-4-19.test.ts", "note": "the sign-in line is the old Read the ... wording, not the approved sentence"}
