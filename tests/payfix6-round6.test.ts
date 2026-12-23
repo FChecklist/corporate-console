@@ -16,10 +16,10 @@ const body = async (r: Response) => (await r.json()) as { ok: boolean; error: st
 
 const REFUSALS = ["payer_mismatch", "price_changed", "already_paid", "game_ref_used", "account_frozen", "no_item", "no_pack_covers", "link_expired", "no_link", "order_mismatch", "rail_unavailable", "some_unknown_code"];
 
-test("CC-M1 (round 10): after a payment window every refusal gets the payment-claim words, except the help words and 'already paid'", async () => {
+test("CC-M1 (WO-07 CON-02): after a payment window every refusal gets the owner sentence (no help words, no 'already paid')", async () => {
   for (const code of REFUSALS) {
     const b = await body(softError(code, "window"));
-    const want = code === "payer_mismatch" || code === "order_mismatch" ? NO_CREDIT : code === "already_paid" ? MSG.alreadyPaid : CLAIM;
+    const want = CLAIM; void NO_CREDIT;
     expect({ code, message: b.message }).toEqual({ code, message: want });
   }
 });
@@ -31,8 +31,8 @@ test("CC-M1 (round 10): the claim says money may have been taken, not to pay aga
   expect(CLAIM).not.toMatch(/\bI\b|\bmy\b|\bwe\b/);
 });
 
-test("round 10: a read route (no capture) gives accurate words, never the claim; a proven start refusal keeps its own words", async () => {
-  expect((await body(softError("price_changed", "start"))).message).toBe("The price of this game has just changed. Please check the new amount.");
+test("round 10: a read route (no capture) gives accurate words, never the claim; after a start call (WO-07 CON-01) only the owner sentence", async () => {
+  expect((await body(softError("price_changed", "start"))).message).toBe(CLAIM);
   expect((await body(softError("payer_mismatch", "read"))).message).toBe("This payment cannot start just now. Please ask for help.");
   expect((await body(softError("link_expired", "read"))).message).toBe("This payment link is not valid any more.");
   expect((await body(softError("some_unknown_code", "read"))).message).toBe(NOT_NOW);

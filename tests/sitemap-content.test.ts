@@ -42,13 +42,15 @@ test("every address in the sitemap is the canonical address of a page that says 
 
 test("lastmod is given only where it is true: What's new carries the date of the latest RELEASED entry (0.4.17), never the unreleased 0.4.18, and the other pages carry none", () => {
   const r = rows(rd(live, "sitemap.xml"));
-  expect(releases[0].version).toBe("0.5.4"); // 0.5.4 (24 Dec 2026) sits above the unreleased 0.5.2, 0.5.1, 0.5.0, 0.4.19 and 0.4.18; all six are unstamped
+  expect(releases[0].version).toBe("0.5.4"); // 0.5.4 (WO-08b, 24 Dec 2026) sits above it: the usual shift
   expect(releases[0].releasedAt).toBeNull();
-  expect(releases[5].releasedAt).toBeNull();
-  expect(releases[4].releasedAt).toBeNull();
+  expect(releases[1].version).toBe("0.5.3"); // 0.5.3 (WO-07, 23 Dec 2026) sits above it too
   expect(releases[1].releasedAt).toBeNull();
-  expect(releases[3].releasedAt).toBeNull();
-  expect(releases[2].releasedAt).toBeNull(); // stamped at deploy (tools/deploy/stamp-release.mjs); no date is invented here
+  expect(releases[6].releasedAt).toBeNull();
+  expect(releases[5].releasedAt).toBeNull(); // 0.5.2 (23 Dec 2026) and every entry down to 0.4.18 are unstamped
+  expect(releases[2].releasedAt).toBeNull();
+  expect(releases[4].releasedAt).toBeNull();
+  expect(releases[3].releasedAt).toBeNull(); // stamped at deploy (tools/deploy/stamp-release.mjs); no date is invented here
   expect(r.find((x) => x.loc.endsWith("/changes"))!.lastmod).toBe("2026-12-12"); // round 14: the latest released entry (0.4.17), not 0.4.18
   expect(r.filter((x) => !x.loc.endsWith("/changes")).every((x) => x.lastmod === undefined)).toBe(true);
 });

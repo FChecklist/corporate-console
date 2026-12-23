@@ -40,13 +40,13 @@ const CLAIM = /Your payment could not be confirmed\. Please do not pay again\./;
 const FAILED_CHECK: Reply = { status: 500, raw: "<html>Bad gateway</html>" };
 const UNCERTAIN: Reply = { status: 502, raw: "<html>Bad gateway</html>" };
 
-// The five pairs of PRE_CAPTURE_REFUSALS, with a server answer for each (error codes from pay-core.ts ownWords).
+// WO-07 CON-01: a refusal puts the flag back only when the console says noCapture:true (it refused before the start call was sent). These five answers carry it.
 const PAIRS: Array<[string, Reply]> = [
-  ["short (402)", { status: 402, body: { ok: false, error: "short", message: "You need a few more credits for this game." } }],
-  ["no_item (404)", { status: 404, body: { ok: false, error: "no_item", message: "This game size is not on the price list yet." } }],
-  ["no_pack (404)", { status: 404, body: { ok: false, error: "no_pack", message: "No credit pack covers this game yet." } }],
-  ["price_changed (409)", { status: 409, body: { ok: false, error: "price_changed", message: "The price of this game has just changed." } }],
-  ["refused (409)", { status: 409, body: { ok: false, error: "refused", message: "This game could not be paid just now." } }],
+  ["short (402)", { status: 402, body: { ok: false, noCapture: true, error: "short", message: "You need a few more credits for this game." } }],
+  ["no_item (404)", { status: 404, body: { ok: false, noCapture: true, error: "no_item", message: "This game size is not on the price list yet." } }],
+  ["no_pack (404)", { status: 404, body: { ok: false, noCapture: true, error: "no_pack", message: "No credit pack covers this game yet." } }],
+  ["price_changed (409)", { status: 409, body: { ok: false, noCapture: true, error: "price_changed", message: "The price of this game has just changed." } }],
+  ["refused (409)", { status: 409, body: { ok: false, noCapture: true, error: "refused", message: "This game could not be paid just now." } }],
 ];
 const NOT_LISTED_PAID: Reply = { status: 409, body: { ok: false, error: "paid", message: "This game is already paid for." } };
 
@@ -146,22 +146,21 @@ test("pay with an unknown outcome (non-JSON 502) keeps the flag, so the failed p
   } finally { t.stop(); }
 });
 
-// 6. Guard: the list holds none of the afterCapture answers (review, help, busy). It does not check the start-route answers (sent after captureSent=true).
-test("guard: the list holds none of the afterCapture answers (review, help, busy)", () => {
-  const listText = src.match(/const PRE_CAPTURE_REFUSALS = (\[\[.*?\]\]);/);
-  expect(listText).not.toBeNull();
-  const list = JSON.parse((listText as RegExpMatchArray)[1]) as Array<[number, string]>;
-  expect(list.length).toBe(5);
-  const pc = readFileSync(join(import.meta.dir, "../functions/_lib/pay-core.ts"), "utf8");
-  const start = pc.indexOf("export function afterCapture"), end = pc.indexOf("/** Codes after which");
-  expect(start).toBeGreaterThan(-1);
-  expect(end).toBeGreaterThan(start);
-  const after = [...pc.slice(start, end).matchAll(/fail\(status \?\? (\d+), "(\w+)"/g)].map((m) => [Number(m[1]), m[2]] as [number, string]);
-  expect(after.length).toBe(3); // review, help, busy
-  for (const [status, code] of after) {
-    expect(list.some(([s, e]) => s === status && e === code)).toBe(false);
-    expect(list.some(([, e]) => e === code)).toBe(false);
-  }
-  // the 202 pending answer of afterCapture is not a refusal in the list
-  expect(list.some(([s]) => s === 202)).toBe(false);
+// 6. WO-07 CON-01 guard: the old list of "refusals before capture" is gone; the same answers WITHOUT noCapture (as the console sends them after a start call) keep the flag set.
+test("guard (WO-07 CON-01): no PRE_CAPTURE_REFUSALS list; only noCapture:true puts the flag back", () => {
+  expect(src).not.toMatch(/const PRE_CAPTURE_REFUSALS = \[\[/);
+  expect(src).toContain("const refusedBeforeCapture = (which === \"pay\" || which === \"buy\") && !!r.j && !r.j.ok && r.j.noCapture === true;");
 });
+for (const [name, refusal] of PAIRS) {
+  test(`WO-07 CON-01: the same refusal without noCapture (${name}) keeps the flag set and a failed poll shows the claim`, async () => {
+    const { noCapture, ...bodyNo } = refusal.body; void noCapture;
+    const t = boot({ "GET /pay/quote": { status: 200, body: Q_ENOUGH }, "POST /pay/pay": { status: refusal.status, body: bodyNo }, "POST /pay/check": FAILED_CHECK });
+    try {
+      await tick();
+      await t.F.payClick("pay"); await tick();
+      expect(t.F.pay.captureIssued).toBe(true);
+      await t.F.payCheckOnce(); await tick();
+      expect(t.text()).toMatch(CLAIM);
+    } finally { t.stop(); }
+  });
+}

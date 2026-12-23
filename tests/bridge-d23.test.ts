@@ -253,18 +253,20 @@ test("host e-mail rows go with the game: eraseRoles deletes the game's role rows
 
 import { readFileSync } from "node:fs";
 const read = (p: string) => readFileSync(new URL("../" + p, import.meta.url), "utf8");
-test("V1: 0.5.2 sits under the newest release 0.5.4, unstamped (not deployed), above 0.5.1; package.json, CHANGELOG and KNOWLEDGE agree and name the D-23 point ids", () => {
+test("V1: 0.5.2 sits under 0.5.3 and the newest release 0.5.4, unstamped (not deployed), above 0.5.1; package.json, CHANGELOG and KNOWLEDGE agree and name the D-23 point ids", () => {
   const rel = JSON.parse(read("releases.json"));
-  expect(rel[0].version).toBe("0.5.4"); // 0.5.4 (WO-08b, 24 Dec 2026) sits above it: the usual shift
-  expect(rel[1].version).toBe("0.5.2");
-  expect(rel[1].releasedAt).toBeNull();
-  expect(rel[2].version).toBe("0.5.1");
-  expect(/\b(we|our|us|I|my)\b/.test(rel[1].userNote)).toBe(false); // its sentence was reworded in 0.5.4 (M3, tests/bridge-wo08b.test.ts): third person, no promise to "you"
-  expect(JSON.parse(read("package.json")).version).toBe("0.5.4");
+  expect(rel[0].version).toBe("0.5.4"); // 0.5.4 (WO-08b, 24 Dec 2026) and 0.5.3 (WO-07, 23 Dec 2026) sit above it: the usual shift
+  expect(rel[0].releasedAt).toBeNull();
+  expect(rel[1].version).toBe("0.5.3");
+  expect(rel[2].version).toBe("0.5.2");
+  expect(rel[2].releasedAt).toBeNull();
+  expect(rel[3].version).toBe("0.5.1");
+  expect(/\b(we|our|us|I|my)\b/.test(rel[2].userNote)).toBe(false); // its sentence was reworded in 0.5.4 (M3, tests/bridge-wo08b.test.ts): third person, no promise to "you"
+  expect(JSON.parse(read("package.json")).version).toBe("0.5.4"); // WO-08b 0.5.4 is the newest
   const c = read("CHANGELOG.md"), k = read("docs/KNOWLEDGE.md");
   expect(c.indexOf("## 0.5.2 - 23 Dec 2026")).toBeGreaterThan(-1);
   expect(c.indexOf("## 0.5.2 ")).toBeLessThan(c.indexOf("## 0.5.1 "));
   expect(k).toContain("## 0.5.2 (23 Dec 2026");
   expect(k.indexOf("## 0.5.2 ")).toBeLessThan(k.indexOf("## 0.5.1 "));
-  for (const id of ["REG-S0920", "REG-S0967", "REG-S1019", "REG-S1158"]) { expect([id, c.includes(id)]).toEqual([id, true]); expect([id, k.includes(id)]).toEqual([id, true]); expect([id, rel[1].note.includes(id)]).toEqual([id, true]); }
+  for (const id of ["REG-S0920", "REG-S0967", "REG-S1019", "REG-S1158"]) { expect([id, c.includes(id)]).toEqual([id, true]); expect([id, k.includes(id)]).toEqual([id, true]); expect([id, rel[2].note.includes(id)]).toEqual([id, true]); }
 });

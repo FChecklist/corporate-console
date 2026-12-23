@@ -263,9 +263,9 @@ test("M3: the 0.5.2 sentence the public What's-new page shows states only what t
   expect(r.note).toContain("The three games take it by re-vendoring (WO-29, WO-31, WO-32)"); // the technical note still says who delivers it to a user
 });
 
-test("V1: 0.5.4 (WO-08b) is the newest release, unstamped (not deployed), directly above 0.5.2; package.json, CHANGELOG, KNOWLEDGE and the contract text agree and name the three points", () => {
+test("V1: 0.5.4 (WO-08b) is the newest release, unstamped (not deployed), directly above 0.5.3 (WO-07); package.json, CHANGELOG, KNOWLEDGE and the contract text agree and name the three points", () => {
   const rel = JSON.parse(read("releases.json"));
-  expect([rel[0].version, rel[1].version, rel[2].version]).toEqual(["0.5.4", "0.5.2", "0.5.1"]);
+  expect([rel[0].version, rel[1].version, rel[2].version]).toEqual(["0.5.4", "0.5.3", "0.5.2"]); // 0.5.3 is WO-07 (PR 42)
   expect(rel[0].releasedAt).toBeNull();
   expect(JSON.parse(read("package.json")).version).toBe("0.5.4");
   expect(rel[0].userNote.length).toBeGreaterThan(40);

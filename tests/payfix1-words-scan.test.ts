@@ -111,11 +111,20 @@ test("R3 (client): the claim is used only on capture-issued calls (pay and buy, 
     ["zc-flow.js", /failWords = pay\.captureIssued \|\| pay\.windowDone \? PAY\.claim : PAY\.checkFailed;/], // the status poll: the claim only after a finished window (see R7)
     ["zc-flow.js", /payCall\("POST", "\/pay\/confirm", \{ \.\.\.a, orderId: frame\.orderId, resp: ev\.data\.resp \}, PAY\.claim\)/], // the payment window finished: confirm
     ["zc-flow.js", /pay\.note = (noteOverride \|\| )?r\.j\.message \|\| PAY\.claim; \/\/ pay can capture credits/], // pay: the start call was sent
-    ["zc-flow.js", /else pay\.note = (noteOverride \|\| )?r\.j\.message \|\| PAY\.claim; \/\/ buy can capture credits too/], // buy: the start call was sent
+    ["zc-flow.js", /else \{ pay\.note = (noteOverride \|\| )?r\.j\.message \|\| PAY\.claim; pay\.loaded = false; \} \/\/ buy can capture credits too/], // buy: the start call was sent (WO-07 MED-1: then a new quote)
     ["zc-flow.js", /const noteOverride = refusedBeforeCapture && earlierCapture \? PAY\.claim : null;/], // a refused click with an earlier capture: the claim (the flag was set before the click)
     ["zc-flow.js", /which === "link" \? PAY\.notNow : PAY\.claim\);/], // pay and buy calls failing: claim; the link call: no-claim words
     ["pay-link.js", /call\("POST", "\/pay\/link\/confirm", \{ t, orderId: frame\.orderId, resp: ev\.data\.resp \}, CLAIM\)/], // payee confirm after a window
     ["pay-link.js", /\(r\.j && r\.j\.message\) \|\| CLAIM; watch\(\);/], // payee confirm answer fallback
+    // WO-07 CON-03, CON-06 (23 Dec 2026): after a payment window finished, only the owner sentence; a paid-but-not-told payee look
+    ["zc-flow.js", /pay\.windowDone = true; payOverlayClose\(\); pay\.note = PAY\.claim; payRedraw\(\);/], // window paid or failed
+    ["zc-flow.js", /pay\.windowDone \? PAY\.claim : PAY\.waiting/], // the waiting banner after a window
+    ["zc-flow.js", /pay\.note = pay\.captureIssued \|\| pay\.windowDone \? PAY\.claim : PAY\.checkFailed;/], // the watch ends (CON-03)
+    ["pay-link.js", /windowDone = true; \$\("msg"\)\.textContent = CLAIM;/], // payee window paid or failed
+    ["pay-link.js", /r\.j\.pending === true\) \{ \$\("msg"\)\.textContent = CLAIM; watch\(\);/], // payee look: paid, game not told yet
+    // WO-07 R2-MAJ-1: a failed or review quote once a capture may have been made (captureIssued, windowDone, or the kept flag)
+    ["zc-flow.js", /pay\.err = mayHaveCaptured \? PAY\.claim : r\.j\.message \|\| PAY\.notNow;/],
+    ["pay-link.js", /s\.j\.pending === true\) \{ \$\("due"\)\.textContent = ""; go\.hidden = true; \$\("msg"\)\.textContent = CLAIM; watch\(\);/], // payee Pay answered pending (WO-07 MED-2)
   ];
   for (const [file, re] of USES) {
     const src = read(file.endsWith("zc-flow.js") ? "packages/game-pack/zc-flow.js" : "public/pay-link.js");
@@ -146,7 +155,8 @@ test("R7: the payment-status poll (zc-flow payCheckOnce) uses the claim only whe
   // round 15: the poll never takes the server's message (a server reply carrying the claim must not reach the payer before the window finished)
   expect(body.includes("r.j.message")).toBe(false);
   // round 15 (A15): captureIssued is set once, in payCall, for a call that may capture money (pay, buy, confirm); the poll reads it
-  expect(zc.split("\n").filter((l) => l.includes("captureIssued = true")).length).toBe(1);
+  // WO-07 CON-04: plus a quote that says an order is waiting, and the flag kept for this game in the browser (a reload, a new tab)
+  expect(zc.split("\n").filter((l) => l.includes("captureIssued = true")).length).toBe(3);
   // the window flag is set only by the window's own events (paid, failed), never by a poll, quote or start answer
   const flags = zc.split("\n").map((l, i) => ({ l, i: i + 1 })).filter(({ l }) => l.includes("windowDone = true"));
   expect(flags.map(({ l }) => l.match(/t === "(\w+)"/)?.[1])).toEqual(["paid", "failed"]);

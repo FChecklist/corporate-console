@@ -5,7 +5,6 @@ const $ = (id) => document.getElementById(id);
 // PAY-FIX-1 (round 3, B2 CON-M1): a failed confirm (after a payment window) shows the claim words. Same words as the server (pay-core.ts MSG.claim).
 const CLAIM = "Your payment could not be confirmed. Please do not pay again. If money was taken and no credits appear, contact support and say which game.";
 const NOTNOW = "Payment is not available just now. The game stays as it is.";
-const WINDOW_FAILED = "The payment window reported a problem. This page is checking the payment status.";
 // round 6 (PAY1-B5 CC-M2): the call has the same 30-second limit as the game pack payCall (zc-flow.js), so a hung request ends with failText.
 // failText: the words shown when the request does not reach the server. Confirm calls pass CLAIM (a payment may have been taken).
 // round 8 (A7 C-M1 class): the payee's order is not known until the server answers; a failed look or start shows the no-claim words, a failed confirm the claim words.
@@ -17,7 +16,7 @@ const call = async (method, path, body, failText = NOTNOW) => {
 const money = (d) => d.currency === "USD" ? "US$ " + (d.amountMinor / 100).toFixed(2) : (() => { const r = d.amountMinor / 100; return "₹" + r.toLocaleString("en-IN", { minimumFractionDigits: r % 1 ? 2 : 0, maximumFractionDigits: 2 }); })();
 // round 7: a pending answer shows the claim words (pay-core.ts MSG.claim). Not "on its way": a pending answer is not a success.
 // the secure payment window opens on top of this page (a frame): nobody leaves the console. When the money arrives this page says so by itself.
-let timer = null, listener = null;
+let timer = null, listener = null, windowDone = false;
 const closeFrame = () => { const o = $("overlay"); if (o) o.remove(); if (listener) { window.removeEventListener("message", listener); listener = null; } };
 const paidNow = () => { if (timer) clearInterval(timer); closeFrame(); $("go")?.remove(); $("mailrow")?.remove(); $("due").textContent = ""; $("title").textContent = "Paid"; $("msg").textContent = "Thank you. The game is paid and ready."; };
 const POLL_MS = 20000; // the console limits each address to a few hundred looks an hour: an open tab must stay far below that (a test checks)
@@ -38,12 +37,12 @@ const openFrame = (frame) => {
     const m = ev.data.t;
     if (m === "ready" && !sent) { sent = true; f.contentWindow.postMessage({ t: "open", opts: frame.opts }, frame.origin); }
     else if (m === "paid") {
-      closeFrame(); $("msg").textContent = "Checking your payment. This page updates by itself.";
+      closeFrame(); windowDone = true; $("msg").textContent = CLAIM; // WO-07 CON-03: after a payment window, only the owner sentence
       const r = await call("POST", "/pay/link/confirm", { t, orderId: frame.orderId, resp: ev.data.resp }, CLAIM);
       if (r.j && r.j.paid) return paidNow();
       // round 6 (CC-M2): a failed confirm with no message gets the unclear words; a successful answer that is not paid yet gets the pending words.
       $("msg").textContent = (r.j && r.j.message) || CLAIM; watch();
-    } else if (m === "failed") { closeFrame(); $("msg").textContent = WINDOW_FAILED; watch(); } // a failed window does not show whether a payment was made, so the page checks the status (round 5, C-M2)
+    } else if (m === "failed") { closeFrame(); windowDone = true; $("msg").textContent = CLAIM; watch(); } // WO-07 CON-03: the owner sentence; the page still checks the status // a failed window does not show whether a payment was made, so the page checks the status (round 5, C-M2)
     else if (m === "dismissed") closeFrame();
   };
   window.addEventListener("message", listener);
@@ -52,6 +51,7 @@ const openFrame = (frame) => {
   const r = await call("GET", "/pay/link/info?t=" + encodeURIComponent(t));
   if (!r.j.ok) { $("msg").textContent = r.j.message || NOTNOW; $("helpnext").hidden = false; /* round 16: the help line appears only after the page's own look failed */ const rt = $("retry"); rt.hidden = false; rt.addEventListener("click", () => location.reload()); return; }
   $("title").textContent = "Pay for " + (r.j.gameName || "a game");
+  if (r.j.covered && r.j.pending === true) { $("msg").textContent = CLAIM; watch(); return; } // WO-07 CON-06: Moneypenny says paid but the game is not told yet: never "paid and ready"; the page keeps checking
   if (r.j.covered && r.j.paid === true) { $("title").textContent = "Paid"; $("msg").textContent = "This game is already paid for. Thank you."; return; }
   if (r.j.covered) { $("msg").textContent = "Nothing is due on this link yet. Please ask the organizer to press Pay in their console."; return; } // 0.4.14: covered but not paid (the answer says nothing_due): never "already paid for"
   $("msg").textContent = "The organizer asked you to pay for this game. The game starts as soon as the payment is done.";
@@ -68,6 +68,7 @@ const openFrame = (frame) => {
     const s = await call("POST", "/pay/link/start", { t, email });
     go.disabled = false;
     if (s.j.ok && s.j.frame) { last = s.j.frame; $("msg").textContent = "Your secure payment window is open. This page updates by itself when the payment arrives."; openFrame(last); watch(); go.textContent = "Open the payment window again"; return; }
+    if (s.j.ok && s.j.covered && s.j.pending === true) { $("due").textContent = ""; go.hidden = true; $("msg").textContent = CLAIM; watch(); return; } // WO-07 MED-2: paid at Moneypenny, game not told yet: the owner sentence, no amount, no button, keep checking
     if (s.j.ok && s.j.covered) { if (s.j.paid === true) return paidNow(); $("msg").textContent = "Nothing is due on this link yet. Please ask the organizer to press Pay in their console."; return; } // 0.4.14: covered but not paid is never "Paid"
     $("msg").textContent = s.j.message || NOTNOW;
   };
