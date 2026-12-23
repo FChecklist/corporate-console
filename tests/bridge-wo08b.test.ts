@@ -3,7 +3,7 @@
 // M2: an invitation address is plain printable ASCII only; one trailing dot of the domain is dropped before counting, hashing and the duplicate check.
 // M3: what the public What's-new page says about 0.5.2 states only what the console itself changed (wording is a DRAFT: NEEDS-OWNER-WORDS).
 // Every test here fails on the bridge of 0.5.2 (commit c6db367f4f) and passes on this one. No special character is written into this file: they are built with String.fromCharCode.
-// FALSIFIED BY: wo08b-seal-throw-keeps-counts, wo08b-send-throw-keeps-row, wo08b-ascii-check-off, wo08b-trailing-dot-kept
+// FALSIFIED BY: wo08b-seal-throw-keeps-counts, wo08b-send-throw-keeps-row, wo08b-error-text-leaks, wo08b-ascii-check-off, wo08b-trailing-dot-kept, wo08b-mailbox-dot-kept
 import { test, expect } from "bun:test";
 import { readFileSync } from "node:fs";
 import { handleConsole, inviteMailbox } from "../packages/bridge/src/bridge";

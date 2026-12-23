@@ -1,0 +1,1 @@
+{"id": "wo08b-trailing-dot-kept", "repo": ".", "file": "packages/bridge/src/bridge.ts", "find": "if (domain.endsWith(\".\")) domain = domain.slice(0, -1); // exactly one", "replace": "// (the trailing dot is kept)", "test": "tests/bridge-wo08b.test.ts", "note": "a domain with a trailing dot would no longer be read as the same address"}

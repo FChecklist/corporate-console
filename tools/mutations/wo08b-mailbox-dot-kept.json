@@ -1,0 +1,1 @@
+{"id": "wo08b-mailbox-dot-kept", "repo": ".", "file": "packages/bridge/src/bridge.ts", "find": "  if (d.endsWith(\".\")) d = d.slice(0, -1);\n  u = u.split(\"+\")[0] as string;", "replace": "  u = u.split(\"+\")[0] as string;", "test": "tests/bridge-wo08b.test.ts", "note": "a dotted Gmail domain would switch the Gmail dot rule off for the per-mailbox allowance again"}

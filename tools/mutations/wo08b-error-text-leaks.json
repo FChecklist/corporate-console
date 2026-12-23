@@ -1,0 +1,1 @@
+{"id": "wo08b-error-text-leaks", "repo": ".", "file": "packages/bridge/src/bridge.ts", "find": "      } catch {\n        await undoInvite();", "replace": "      } catch (e: any) {\n        await undoInvite(); return err(503, \"unavailable\", String(e?.stack ?? e));", "test": "tests/bridge-wo08b.test.ts", "note": "the game's own error text (stack, secret) would reach the person"}
