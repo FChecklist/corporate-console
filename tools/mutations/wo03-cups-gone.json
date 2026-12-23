@@ -1,0 +1,1 @@
+{"id": "wo03-cups-gone", "repo": ".", "file": "packages/game-pack/zc-flow.js", "find": "const CUP_SIZES = [100, 250, 500]", "replace": "const CUP_SIZES = []", "test": "tests/wording-wo03.test.ts", "note": "no cups: only the long list of sizes"}

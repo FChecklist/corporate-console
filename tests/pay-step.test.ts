@@ -148,7 +148,7 @@ test("CONSOLE VOICE: every sentence of the pay step is 'you', polite, simple; no
 test("PRIVACY NOTE says only what is true today: designed to follow the laws, IDs deleted within 24 hours; it does NOT promise a PDF e-mail", () => {
   const F: any = bare();
   const p = F.ZFLOW.PAY.privacy;
-  expect(p).toBe("No personal details needed. Participant details are deleted within 24 hours of the game. Winners and the result record are kept 365 days. Billing records are kept as the law requires. These games are designed to follow US privacy laws, the EU GDPR and India's DPDP.");
+  expect(p).toBe("No personal details needed. Participant details are auto-deleted within 24 hours of the game. Winners and the result record are kept 365 days. Billing records are kept as the law requires. These games are designed to follow US privacy laws, the EU GDPR and India's DPDP.");
   expect(p).not.toMatch(/pdf|e-?mail|comply|complies|compliant|guarantee/i);
 });
 

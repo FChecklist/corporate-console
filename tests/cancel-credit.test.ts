@@ -17,7 +17,7 @@ import { sealText, sha256hex, type Env } from "../functions/_lib/auth-core";
 const CONSOLE = "https://console.test";
 const MIGRATIONS = readdirSync(new URL("../migrations/", import.meta.url)).filter((f) => f.endsWith(".sql")).sort().map((f) => "migrations/" + f);
 const SID = "a".repeat(64);
-const OWNER = "If you cancel a paid game before it starts, your payment comes back as Moneypenny Credits, valid for 365 days. Unused credits end at the end of the 365th day.";
+const OWNER = "A cancelled or unused amount stays with the game as credit for 365 days; a wrong or double charge is refunded in full.";
 const ASK = { game: "bingo", eid: "WAIT001", item: "250", price: 5000 };
 
 async function world() {

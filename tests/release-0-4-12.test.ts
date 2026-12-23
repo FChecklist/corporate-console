@@ -185,7 +185,7 @@ test("V1: version 0.4.12 is the newest release (clubbed with 0.4.11), dated 6 De
   expect(r.note).toContain("Not deployed");
   expect(r.userNote).toMatch(/\byou\b/i);
   expect(/\b(we|our|us)\b/i.test(r.userNote)).toBe(false);
-  expect(JSON.parse(read("package.json")).version).toBe(releases.find((x: any) => x.version === "0.5.0").version); // 0.4.13 now
+  expect(JSON.parse(read("package.json")).version).toBe(releases.find((x: any) => x.version === "0.5.1").version); // 0.4.13 now
   const c = read("CHANGELOG.md");
   expect(c.indexOf("## 0.4.12 ")).toBeGreaterThan(-1);
   expect(c.indexOf("## 0.4.12 ")).toBeLessThan(c.indexOf("## 0.4.11 ")); // both entries kept, 0.4.12 on top
@@ -318,7 +318,7 @@ test("B1b: Billing shows To pay first with Pay on the same row, a status word an
   const paid = o.querySelector("details.donebox");
   expect(paid.hasAttribute("open")).toBe(false);
   expect(paid.querySelector("#bill-paid")).toBeTruthy();
-  expect(o.querySelector(".lead").textContent).toContain("Moneypenny Credits, valid for 365 days");
+  expect(o.querySelector(".lead").textContent).toContain("stays with the game as credit for 365 days"); // 0.5.1: the one refund sentence (owner decision D-06, 23 Dec 2026)
   expect(o.querySelector("#bill-payee").textContent).toContain("IT Services by Rajat Agarwal through Razorpay");
 });
 

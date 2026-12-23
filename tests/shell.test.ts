@@ -57,7 +57,7 @@ test("the menu is exactly Home, My games, Create New, Billing, Account (no game 
 
 test("the privacy strip has the five phrases of the owner's brief", () => {
   const text = copy.privacy.phrases.join(" ");
-  for (const p of ["Participant details are deleted within 24 hours of the game", "DPDP Act", "GDPR", "US privacy law", "global data policy", "close-group online games"]) expect([p, text.includes(p)]).toEqual([p, true]);
+  for (const p of ["Participant details are auto-deleted within 24 hours of the game", "DPDP Act", "GDPR", "US privacy law", "global data policy", "close-group online games"]) expect([p, text.includes(p)]).toEqual([p, true]);
   expect(/billing records/i.test(copy.privacy.more)).toBe(true); // 0.4.6: the owner's words for what is kept (suite rules v1.2)
   expect(/invoice[^.]*delet/i.test(text + copy.privacy.more)).toBe(false); // never claims invoices are deleted
 });

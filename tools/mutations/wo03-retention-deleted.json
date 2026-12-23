@@ -1,0 +1,1 @@
+{"id": "wo03-retention-deleted", "repo": ".", "file": "functions/_lib/retention.ts", "find": "Participant details are auto-deleted within 24 hours", "replace": "Participant details are deleted within 24 hours", "test": "tests/wording-wo03.test.ts", "note": "the timer sentence says deleted, not auto-deleted"}

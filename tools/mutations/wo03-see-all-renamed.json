@@ -1,0 +1,1 @@
+{"id": "wo03-see-all-renamed", "repo": ".", "file": "packages/game-pack/zc-flow.js", "find": "SEE_ALL_SIZES = \"See all sizes\"", "replace": "SEE_ALL_SIZES = \"See more sizes\"", "test": "tests/wording-wo03.test.ts", "note": "the button says See more sizes again"}

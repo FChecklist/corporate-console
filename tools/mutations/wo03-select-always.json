@@ -1,0 +1,1 @@
+{"id": "wo03-select-always", "repo": ".", "file": "packages/game-pack/zc-flow.js", "find": "    if (showAll) box.append(sel);", "replace": "    box.append(sel); if (false)", "test": "tests/wording-wo03.test.ts", "note": "the full list is always shown, nothing is behind See all sizes"}

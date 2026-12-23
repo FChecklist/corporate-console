@@ -7,7 +7,7 @@
   /** What this game says about itself (zc-flow-game.js). Nothing here is a game rule: the prize list comes from the game's own table (ZG.PRIZE_HOUSES). */
   const G = Object.assign({ brand: "Corporate Games", tickets: [1, 2], bumper: false, boardMax: 90, boardCols: 10, boardTitle: "GAME", sample: true, board: true, claims: true, handover: true, presence: false, feed: false, rehearsal: false, control: false, lucky: false, idKind: false, callSeconds: 12, popular: [], recommended: [], payGame: "", consoleOrigin: "" }, (typeof window !== "undefined" && window.ZFLOW_GAME) || {});
   const COPY = {
-    top: "No personal details needed. Participant details are deleted within 24 hours of the game. Winners and the result record are kept 365 days. Billing records are kept as the law requires.",
+    top: "No personal details needed. Participant details are auto-deleted within 24 hours of the game. Winners and the result record are kept 365 days. Billing records are kept as the law requires.",
     dash: "Game dashboard",
     dashLocked: "Opens after you publish",
     next: "Next",
@@ -88,6 +88,8 @@
   ];
   const FALLBACK_PACKS = [{ upTo: 100 }, { upTo: 250 }, { upTo: 500 }, { upTo: 1000 }]; // sizes only: when the game cannot say its sizes, no price number of our own is shown (every number comes from the game and Moneypenny)
   const money = (n) => "₹" + Number(n).toLocaleString("en-IN");
+  /** The three cups of the size step and their words (owner decision D-07, answer A, 23 Dec 2026). */
+  const CUP_SIZES = [100, 250, 500], MOST_CHOSEN = 250, MOST_CHOSEN_WORD = "Most chosen", SEE_ALL_SIZES = "See all sizes";
   /** The size choices, from the game's real pack ladder (smallest first). */
   const packChoices = (packs) => (Array.isArray(packs) && packs.length ? packs : FALLBACK_PACKS).filter((k) => Number(k.upTo) > 0).map((k) => ({ upTo: Number(k.upTo), inr: Number(k.inr) || 0, label: "Up to " + k.upTo + " participants" + (k.inr ? " · " + money(k.inr) : "") })).sort((a, b) => a.upTo - b.upTo);
   /** What the system saves for a card: only people the organizer lets in take part; family cards allow 4 more people each. */
@@ -218,7 +220,7 @@
   const PAY = {
     title: "Game only starts when you pay",
     notes: "You don't have to buy software or a subscription or download anything. You only pay per game. Simple and easy.",
-    privacy: "No personal details needed. Participant details are deleted within 24 hours of the game. Winners and the result record are kept 365 days. Billing records are kept as the law requires. These games are designed to follow US privacy laws, the EU GDPR and India's DPDP.",
+    privacy: "No personal details needed. Participant details are auto-deleted within 24 hours of the game. Winners and the result record are kept 365 days. Billing records are kept as the law requires. These games are designed to follow US privacy laws, the EU GDPR and India's DPDP.",
     close: "Close",
     frame: "Secure payment",
     again: "Open the payment window again",
@@ -271,7 +273,7 @@
   const waitLabel = (w) => [w.ticket != null ? "Ticket " + w.ticket : "", w.name || w.firstName || "", cleanEmployeeId(w.empId || w.employeeId), w.email || "", w.last4 ? "ends " + w.last4 : ""].filter(Boolean).join(" \u00b7 ") || "A participant";
   /** Tickets claimed: real claims only (practice rows are left out). */
   const claimedCount = (claims) => (Array.isArray(claims) ? claims.filter((c) => !c.bogey).length : 0);
-  const REPORT_NOTE = "After the game, download your game report within 24 hours. Participant details are deleted within 24 hours of the game. Winners and the result record are kept 365 days. Billing records are kept as the law requires.";
+  const REPORT_NOTE = "After the game, download your game report within 24 hours. Participant details are auto-deleted within 24 hours of the game. Winners and the result record are kept 365 days. Billing records are kept as the law requires.";
   /* ---- Game ID and the eleven statuses (pure) ---- */
   const STATUSES = {
     draft: { label: "Draft", tone: "grey" },
@@ -305,9 +307,9 @@
     live: "Your game is live now. Your participants are playing.",
     paused: "Your game is paused. It continues when it is resumed.",
     completed: "Thank you for playing! The report was also sent to your email. Download it within 24 hours.",
-    cancelled: "This game was cancelled. If you cancel a paid game before it starts, your payment comes back as Moneypenny Credits, valid for 365 days. Unused credits end at the end of the 365th day. You can make a copy of it any time.",
+    cancelled: "This game was cancelled. A cancelled or unused amount stays with the game as credit for 365 days; a wrong or double charge is refunded in full. You can make a copy of it any time.",
     refund: "This game was cancelled and a refund was requested. Please keep the Game ID for any question.",
-    deleted: "The details of this game's participants have been deleted. The Game ID, the winners and the result record stay for 365 days, and billing records stay as the law requires.",
+    deleted: "The details of this game's participants have been auto-deleted. The Game ID, the winners and the result record stay for 365 days, and billing records stay as the law requires.",
   };
   const BANNER_KIND = { draft: "off", pending: "unpaid", paid: "paid", free: "paid", overdue: "overdue", live: "live", paused: "paused", completed: "done", cancelled: "off", refund: "paused", deleted: "off" };
   /** The one banner of a status. Pending and paid keep the owner's exact words (bannerOf); a free game reads like a paid one. */
@@ -384,7 +386,7 @@
     const cards = api && Array.isArray(api.cards) ? api.cards : [1, 2, 3].map((n) => ({ n, state: "locked", reason: REHEARSAL_LOCKED }));
     return cards.map((c) => ({ n: c.n, state: c.state, id: c.id || "", reason: c.state === "locked" ? c.reason || REHEARSAL_LOCKED : "", dateMs: c.dateMs || 0 }));
   }
-  const COMPLETED_NOTE = "Participant details are deleted within 24 hours of the game. Winners and the result record are kept 365 days. Billing records are kept as the law requires.";
+  const COMPLETED_NOTE = "Participant details are auto-deleted within 24 hours of the game. Winners and the result record are kept 365 days. Billing records are kept as the law requires.";
   /** The Lucky draw as the game stores it: one break of kind "lucky" (it takes a break place and never picks the organizer, Hosts or Co-hosts). */
   const luckyBreaks = () => (G.lucky && prizes.lucky.on ? [{ kind: "lucky", title: prizeLine(prizes.lucky.gift, prizes.lucky.other, prizes.lucky.worth, prizes.cur) || "Lucky draw", winners: Number(prizes.lucky.n) || 1 }] : []);
   const registry = {}; // step number -> function(el, ctx) that draws the step body (each step adds its own)
@@ -527,9 +529,20 @@
     box.append(cards);
     box.append(el("p", { class: "zf-small", id: "zf-how", text: "Everybody waits for you. You let each person in from the Game dashboard." }));
     box.append(el("h3", { text: "How big is your game?" }));
+    // Owner decision D-07 (answer A, 23 Dec 2026): three cups first (100, 250 and 500 people, 250 marked "Most chosen"); every other size is behind "See all sizes".
+    // Only the sizes the game itself offers are shown as cups; the prices still come from the game (k.label), none is held here.
+    const cups = choices.filter((k) => CUP_SIZES.includes(k.upTo));
+    const showAll = who.allSizes || !cups.length || !CUP_SIZES.includes(who.upTo); // a size chosen from the full list stays visible there
+    if (cups.length) {
+      const cupRow = el("div", { class: "zf-cards", role: "radiogroup", "aria-label": "Size of your game", id: "zf-cups" });
+      for (const k of cups) cupRow.append(el("button", { type: "button", role: "radio", class: "zf-card" + (who.upTo === k.upTo ? " on" : ""), "aria-checked": String(who.upTo === k.upTo), "data-cup": String(k.upTo), onclick: () => { who.upTo = k.upTo; draw(); } },
+        el("b", { text: k.label }), k.upTo === MOST_CHOSEN ? el("span", { class: "zf-tag", text: MOST_CHOSEN_WORD }) : null));
+      box.append(cupRow);
+    }
     const sel = el("select", { id: "zf-size", "aria-label": "Size of your game", onchange: (e) => { who.upTo = Number(e.target.value); draw(); } });
     for (const k of choices) sel.append(el("option", { value: String(k.upTo), ...(who.upTo === k.upTo ? { selected: "" } : {}) }, k.label));
-    box.append(sel);
+    if (showAll) box.append(sel);
+    else box.append(el("p", {}, el("button", { type: "button", class: "zf-link", id: "zf-allsizes", onclick: () => { who.allSizes = true; draw(); } }, SEE_ALL_SIZES)));
     if (G.idKind) {
       box.append(el("h3", { text: "Which ID?" }), el("p", { class: "zf-small", text: "Your people are known to the system by one ID. Choose the one your list has." }));
       const ids = el("div", { class: "zf-chips", role: "radiogroup", "aria-label": "Which ID", id: "zf-idkind" });
