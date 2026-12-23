@@ -1,0 +1,1 @@
+{"id": "wo08b-seal-throw-keeps-counts", "repo": ".", "file": "packages/bridge/src/bridge.ts", "find": "await undoInvite(); // the answer carries nothing", "replace": "if (madeRole) await undoInvite(); // the answer carries nothing", "test": "tests/bridge-wo08b.test.ts", "note": "a throw before the role row is written (the game's seal) would leave the three allowances used"}

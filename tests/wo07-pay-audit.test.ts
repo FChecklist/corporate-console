@@ -339,13 +339,13 @@ function boot(script: Record<string, (init: any) => any>, o: { descriptor?: stri
 }
 const FRAME = { url: "https://window.example/payframe/", origin: "https://window.example", opts: { key: "k", order_id: "order_o1", amount: 1, currency: "INR" }, orderId: "o1" };
 const quoteOk = (q: any) => ({ "GET /pay/quote": () => ({ status: 200, body: q }) });
-test("V1: 0.5.3 is the newest release, unstamped (not deployed), above 0.5.2; package.json, CHANGELOG and KNOWLEDGE agree and name the point ids", () => {
+test("V1: 0.5.3 sits under the newest release 0.5.4 (WO-08b), unstamped (not deployed), above 0.5.2; package.json, CHANGELOG and KNOWLEDGE agree and name the point ids", () => {
   const rel = JSON.parse(read("releases.json"));
-  expect([rel[0].version, rel[0].releasedAt, rel[1].version]).toEqual(["0.5.3", null, "0.5.2"]);
-  expect(JSON.parse(read("package.json")).version).toBe("0.5.3");
+  expect([rel[0].version, rel[1].version, rel[1].releasedAt, rel[2].version]).toEqual(["0.5.4", "0.5.3", null, "0.5.2"]);
+  expect(JSON.parse(read("package.json")).version).toBe("0.5.4");
   const c = read("CHANGELOG.md"), k = read("docs/KNOWLEDGE.md");
   expect(c.indexOf("## 0.5.3 - 23 Dec 2026")).toBeGreaterThan(-1); expect(c.indexOf("## 0.5.3 ")).toBeLessThan(c.indexOf("## 0.5.2 "));
   expect(k.indexOf("## 0.5.3 (23 Dec 2026")).toBeGreaterThan(-1); expect(k.indexOf("## 0.5.3 ")).toBeLessThan(k.indexOf("## 0.5.2 "));
-  for (let n = 1; n <= 8; n++) { expect(c).toContain("AUD-CON-0" + n); expect(rel[0].note).toContain("AUD-CON-0" + n); }
-  expect(/\b(we|our|us|I|my)\b/.test(rel[0].userNote)).toBe(false);
+  for (let n = 1; n <= 8; n++) { expect(c).toContain("AUD-CON-0" + n); expect(rel[1].note).toContain("AUD-CON-0" + n); }
+  expect(/\b(we|our|us|I|my)\b/.test(rel[1].userNote)).toBe(false);
 });

@@ -10,7 +10,7 @@ import { parseKeyList, verifyAssertion, type Act, type Payload } from "./asserti
 import { ensureBridgeSchema } from "./schema";
 
 export const BRIDGE_VERSION = 1; // the contract number (contract/VERSION)
-export const BRIDGE_SCHEMA_NUMBER = 3; // the build of the bridge itself; the Versions page warns when a game is behind. 3 = D-23 (23 Dec 2026): invitation allowances (table console_invite_count), hand-off checks, pay flag gate, eraseRoles
+export const BRIDGE_SCHEMA_NUMBER = 3; // the build of the bridge itself; the Versions page warns when a game is behind. 3 = D-23 (23 Dec 2026): invitation allowances (table console_invite_count), hand-off checks, pay flag gate, eraseRoles. WO-08b (24 Dec 2026) changes inside build 3, which no game has taken yet: a failed invitation is taken back completely; invitation addresses are plain ASCII with one trailing dot dropped
 export const KEY_LIFE_MS = 2 * 3600_000;
 export const HANDOFF_KEY_MS = 16 * 3600_000;
 export const HANDOFF_LINK_MS = 60_000;
@@ -47,6 +47,8 @@ export interface Adapter<Env = any> {
   live(env: Env): Promise<{ playing: number; startingWithin60: number; tournamentsRunning?: number; story?: string; counts?: { joined?: number; waiting?: number; done?: number; total?: number } }>;
   capabilities(env: Env): Promise<{ sizes: any[]; freeDemoCap: number; currencies: string[]; features: Record<string, boolean>; limits: { drafts: number }; options?: Record<string, unknown> }>;
   // mail and sealing
+  /** WO-08b: seal() and sendRoleInvite() may throw (a mail outage, a missing key): the bridge then takes the whole invitation back (role row removed, all allowances given back) and answers 503 "unavailable"; nothing of the thrown error is passed on. */
+  // RULE (WO-08b audit M2): sendRoleInvite must throw ONLY when the mail was NOT handed to the mail provider; after a successful hand-over it must not throw (catch a late time-out or a failed log write inside the game). The bridge's give-back after a throw (op invite in handleConsole) is safe only under this rule. WO-29, WO-31 and WO-32 must check each game's function against it.
   sendRoleInvite(env: Env, o: { to: string; eid: string; role: "host" | "cohost"; gameName: string }): Promise<void>;
   seal(env: Env, text: string): Promise<string>;
   unseal(env: Env, sealed: string): Promise<string>;
@@ -72,12 +74,30 @@ const limitsOf = (o: Partial<InviteLimits> | undefined): InviteLimits => {
   for (const k of Object.keys(out) as (keyof InviteLimits)[]) { const v = o?.[k]; if (Number.isInteger(v) && (v as number) >= 1 && (v as number) <= 1000) out[k] = v as number; } // a bad value never opens the gate wider than a real number
   return out;
 };
-/** Characters that do not show on screen and that normEmail does not remove (zero-width space, joiners, word joiner, next-line). An invitation address that holds one is refused: the mail would go to an address that only LOOKS like the one shown. */
-const INVISIBLE_RE = /[\u0085​-‍⁠᠎]/;
-/** The mailbox as the per-recipient allowance sees it: no +tag, and for Gmail no dots and googlemail = gmail, so the aliases of one mailbox share one allowance. Used for the counter only; the invitation itself goes to the address as typed. */
+/** WO-08b (audit M2 of PR 40): the ONE form an invitation address may take. The address is read the way every address in the console is read (normEmail: full-width look-alikes become plain, spaces go, lower case),
+ *  then exactly ONE trailing dot of the domain is dropped ("demo1@demo-test.invalid." is the same mailbox as "demo1@demo-test.invalid"), then it must be plain printable ASCII and nothing else:
+ *  the name part holds letters, digits and . _ % + - (1 to 64 characters); the domain holds letters, digits and hyphens in parts split by single dots (no empty part, no part that starts or ends with a hyphen, a last part of at least 2 characters).
+ *  Anything else (a hidden or direction character, a soft hyphen, a variation selector, a tag or filler character, a control character, a letter of another script, a second dot at the end) answers null: the mail would go to an address that only LOOKS like the one shown,
+ *  and it would count as a different address with its own allowance and its own duplicate check. The answer is the one form that is counted, hashed, compared, sealed and mailed. */
+const INVITE_NAME_RE = /^[a-z0-9._%+-]{1,64}$/;
+const INVITE_DOMAIN_RE = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9][a-z0-9-]{0,61}[a-z0-9]$/;
+export function inviteAddress(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  const e = normEmail(raw);
+  const at = e.indexOf("@");
+  if (e.length > 400 || at < 1 || at !== e.lastIndexOf("@")) return null;
+  const name = e.slice(0, at);
+  let domain = e.slice(at + 1);
+  if (domain.endsWith(".")) domain = domain.slice(0, -1); // exactly one: a second dot is left in place and refused below
+  if (domain.length > 255 || !INVITE_NAME_RE.test(name) || !INVITE_DOMAIN_RE.test(domain)) return null;
+  return name + "@" + domain;
+}
+/** The mailbox as the per-recipient allowance sees it: no +tag, and for Gmail no dots and googlemail = gmail, so the aliases of one mailbox share one allowance. Used for the counter only; the invitation itself goes to the address in its one form (inviteAddress).
+ *  WO-08b: one trailing dot of the domain is dropped here too, so a dotted domain can never switch the Gmail rule off. */
 export function inviteMailbox(email: string): string {
   const k = normEmail(email); const at = k.lastIndexOf("@"); if (at < 1) return k;
   let u = k.slice(0, at), d = k.slice(at + 1);
+  if (d.endsWith(".")) d = d.slice(0, -1);
   u = u.split("+")[0] as string;
   if (d === "googlemail.com") d = "gmail.com";
   if (d === "gmail.com") u = u.replace(/\./g, "");
@@ -227,36 +247,52 @@ export async function handleConsole<Env>(ad: Adapter<Env>, req: Request, env: En
       const s = await step("role-add", eid); if ("res" in s) return s.res;
       const who = await ad.organizerOf(env, s.pl.sub);
       if (!who || who.org !== a.org) return err(403, "forbidden", "That confirmation belongs to someone else.");
-      if (!["host", "cohost"].includes(body.role) || typeof body.email !== "string" || !EMAIL_RE.test(normEmail(body.email)) || INVISIBLE_RE.test(body.email.normalize("NFKC"))) return err(400, "invalid", "Please give a role and a valid e-mail address."); // D-23: a hidden character would make a second "different" address for the same mailbox
+      const email = typeof body.email === "string" ? inviteAddress(body.email) : null; // D-23 / WO-08b: plain printable ASCII only, one trailing dot of the domain dropped (see inviteAddress); a hidden character would make a second "different" address for the same mailbox
+      if (!["host", "cohost"].includes(body.role) || !email) return err(400, "invalid", "Please give a role and a valid e-mail address.");
       if (e.ended) return err(409, "too_late", "That game is over.");
-      const email = normEmail(body.email), eh = await emailHashOf(email);
+      const eh = await emailHashOf(email);
       if (await db.prepare("SELECT 1 x FROM game_role WHERE eid=? AND email_hash=? AND state IN ('invited','accepted')").bind(eid, eh).first()) return err(409, "conflict", "That person is already on this game.");
       // D-23 allowances. They are taken only HERE: after the Organizer key, the game of that account, the step-up proof (now used up), the role and the address were all checked,
       // so a stranger's or a broken request can never use up or lock out someone else's allowance. Each one is taken with one atomic statement, so requests sent at the same moment cannot all pass.
       const L = limitsOf(ad.inviteLimits?.(env)), day = dayOf(nowMs), role: "host" | "cohost" = body.role;
       await db.prepare("DELETE FROM console_invite_count WHERE day IS NOT NULL AND day<?").bind(day).run(); // yesterday's daily counters are no longer needed
       const taken: string[] = [];
-      const giveBack = async () => { for (const k of taken) await bumpInvite(db, k, null, -1); };
-      const allowances: Array<[string, string | null, number, string]> = [
-        ["g/" + eid, null, L.perGame, "This game has sent as many invitations as it may."],
-        ["o/" + day + "/" + a.org, day, L.perOrganizerDay, "You have sent as many invitations as are allowed today. Please try again tomorrow."],
-        ["r/" + day + "/" + (await sha256hex("email|" + inviteMailbox(email))), day, L.perRecipientDay, "That e-mail address has been invited as many times as are allowed today. Please try again tomorrow."],
-      ];
-      for (const [k, d, max, msg] of allowances) {
-        const n = await bumpInvite(db, k, d, 1); taken.push(k);
-        if (n > max) { await giveBack(); return err(429, "rate_limited", msg); }
-      }
-      const roleId = randHex(5);
-      // one statement: no second live row for the same person, and no more live Hosts (or Co-hosts) than allowed, even when two invitations arrive together
-      const ins = await db.prepare("INSERT INTO game_role(role_id,eid,role,email_hash,email_sealed,state,invited_ms,invited_by) SELECT ?,?,?,?,?,'invited',?,? WHERE NOT EXISTS (SELECT 1 FROM game_role WHERE eid=? AND email_hash=? AND state IN ('invited','accepted')) AND (SELECT COUNT(*) FROM game_role WHERE eid=? AND role=? AND state IN ('invited','accepted'))<?")
-        .bind(roleId, eid, role, eh, await ad.seal(env, email), nowMs, a.org, eid, eh, eid, role, L.activePerRole).run();
-      if (ins.meta.changes !== 1) {
+      /** gives every allowance taken so far back, once: a key is taken off the list before it is given back, so a second call never gives one back twice. It never throws: an allowance that cannot be given back stays used (the safe side). */
+      const giveBack = async () => { while (taken.length) { const k = taken.pop() as string; try { await bumpInvite(db, k, null, -1); } catch { /* stays used */ } } };
+      let madeRole: string | null = null; // the role row of THIS invitation, named just before it is written
+      /** WO-08b (audit M1 of PR 40): any failure after the allowances were taken (the game's seal or its mail throws) takes this invitation back completely: its role row goes (so a retry for the same address is possible), then all allowances.
+       *  If the role row cannot be removed it stays and so do the allowances (the row is an invitation that exists); it never throws. */
+      const undoInvite = async () => {
+        if (madeRole) { try { await db.prepare("DELETE FROM game_role WHERE role_id=? AND eid=? AND state='invited'").bind(madeRole, eid).run(); } catch { return; } }
         await giveBack();
-        if (await db.prepare("SELECT 1 x FROM game_role WHERE eid=? AND email_hash=? AND state IN ('invited','accepted')").bind(eid, eh).first()) return err(409, "conflict", "That person is already on this game.");
-        return err(429, "rate_limited", `This game already has ${L.activePerRole} ${role === "cohost" ? "Co-hosts" : "Hosts"}. Remove one first.`);
+      };
+      try {
+        const allowances: Array<[string, string | null, number, string]> = [
+          ["g/" + eid, null, L.perGame, "This game has sent as many invitations as it may."],
+          ["o/" + day + "/" + a.org, day, L.perOrganizerDay, "You have sent as many invitations as are allowed today. Please try again tomorrow."],
+          ["r/" + day + "/" + (await sha256hex("email|" + inviteMailbox(email))), day, L.perRecipientDay, "That e-mail address has been invited as many times as are allowed today. Please try again tomorrow."],
+        ];
+        for (const [k, d, max, msg] of allowances) {
+          const n = await bumpInvite(db, k, d, 1); taken.push(k);
+          if (n > max) { await giveBack(); return err(429, "rate_limited", msg); }
+        }
+        const roleId = randHex(5), sealed = await ad.seal(env, email);
+        madeRole = roleId; // from here on a failure removes the row too (a delete of a row that was never written does nothing)
+        // one statement: no second live row for the same person, and no more live Hosts (or Co-hosts) than allowed, even when two invitations arrive together
+        const ins = await db.prepare("INSERT INTO game_role(role_id,eid,role,email_hash,email_sealed,state,invited_ms,invited_by) SELECT ?,?,?,?,?,'invited',?,? WHERE NOT EXISTS (SELECT 1 FROM game_role WHERE eid=? AND email_hash=? AND state IN ('invited','accepted')) AND (SELECT COUNT(*) FROM game_role WHERE eid=? AND role=? AND state IN ('invited','accepted'))<?")
+          .bind(roleId, eid, role, eh, sealed, nowMs, a.org, eid, eh, eid, role, L.activePerRole).run();
+        if (ins.meta.changes !== 1) {
+          await giveBack();
+          if (await db.prepare("SELECT 1 x FROM game_role WHERE eid=? AND email_hash=? AND state IN ('invited','accepted')").bind(eid, eh).first()) return err(409, "conflict", "That person is already on this game.");
+          return err(429, "rate_limited", `This game already has ${L.activePerRole} ${role === "cohost" ? "Co-hosts" : "Hosts"}. Remove one first.`);
+        }
+        // RULE (WO-08b audit M2): a throw from sendRoleInvite is read as "no mail left", so the catch below removes the row and gives all three allowances back. The game's function must therefore never throw after the mail was handed to the provider (see the Adapter comment and docs/CONTRACT_V1.md 8(e)).
+        await ad.sendRoleInvite(env, { to: email, eid, role: body.role, gameName: e.name }); // goes ONLY to the address in its one form
+        return ok({ roleId });
+      } catch {
+        await undoInvite(); // the answer carries nothing of the game's own error (no stack, no detail, no secret)
+        return err(503, "unavailable", "The invitation could not be sent just now, and it did not count against your limits. Please try again in a moment.");
       }
-      await ad.sendRoleInvite(env, { to: email, eid, role: body.role, gameName: e.name }); // goes ONLY to the typed address
-      return ok({ roleId });
     }
     if (body.op === "remove") {
       const s = await step("role-remove", eid); if ("res" in s) return s.res;

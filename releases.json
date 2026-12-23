@@ -1,5 +1,11 @@
 [
  {
+  "version": "0.5.4",
+  "releasedAt": null,
+  "note": "console 0.5.4 (24 Dec 2026, work order WO-08b, the follow-up to PR 40 / console 0.5.2 for the three Medium findings M1, M2 and M3 of its independent audit; NOT deployed; releasedAt is null until tools/deploy/stamp-release.mjs sets it at deploy; sits on top of the unreleased 0.5.3 (WO-07, PR 42), then 0.5.2). Shared game code (bridge build number stays 3: no game has taken build 3 yet). M1: a failure after the three invitation allowances were taken (the game's seal or sendRoleInvite throws) now removes the role row of that invitation, gives all three allowances back and answers 503 unavailable with one plain sentence, so a mail outage can no longer use up a game's invitations or close a mailbox for the day and the same invitation can be tried again. M2: an invitation address is plain printable ASCII only (letters, digits and . _ % + - in the name; letters, digits, hyphens and dots in the domain); every hidden, direction, filler, tag or control character is refused with the existing 400, and exactly one trailing dot of the domain is dropped before counting, hashing and the duplicate check. M3: the one public sentence of 0.5.2 now says only what the console itself changed (DRAFT, NEEDS-OWNER-WORDS); the games still take the bridge by re-vendoring (WO-29, WO-31, WO-32). No payment logic, price or switch changed.",
+  "userNote": "The checks the games share for inviting Hosts and Co-hosts now take back a failed invitation cleanly and accept only plain e-mail addresses, ready for the games to take up."
+ },
+ {
   "version": "0.5.3",
   "releasedAt": null,
   "note": "console 0.5.3 (23 Dec 2026, work order WO-07, owner decision-pack answers A for D-02 and D-10; NOT deployed; releasedAt is null until tools/deploy/stamp-release.mjs sets it at deploy). Point ids fixed: AUD-CON-01, AUD-CON-02, AUD-CON-03, AUD-CON-04, AUD-CON-05, AUD-CON-06, AUD-CON-07, AUD-CON-08; pinned as already true: REG-S0467, REG-S0534 (console part), REG-S0538, REG-S1368; waiting for the owner: REG-S0530, REG-S0531, REG-S1423 (words), REG-S1367 (decision). Pay path: after a start call or a payment window only the owner sentence; the capture flag is kept per game; the payee page says paid only once the game is told; the balance line shows credits only; ?api= is local only. No switch, price or PAY_VIA_CONSOLE changed.",
@@ -9,7 +15,7 @@
   "version": "0.5.2",
   "releasedAt": null,
   "note": "console 0.5.2 (23 Dec 2026, work order WO-08, owner decision-pack answer A for D-23; NOT deployed; releasedAt is null until tools/deploy/stamp-release.mjs sets it at deploy). Point ids: REG-S0920, REG-S0967, REG-S1019, REG-S1158. Shared game code (bridge build 3): role-invitation allowances (5 live Hosts and 5 live Co-hosts per game, 20 invitations per game, 30 per organizer per day, 3 per mailbox per day; DRAFT numbers waiting for the owner's words) taken atomically after every check, so trailing slashes, parallel requests, +tag aliases, hidden characters and requests without a valid step-up cannot get round them; a key with no console maker can no longer make hand-off links (no more c:<account> fallback); a game that is over is handed off only to its organizer for the results page; the payable and paid routes answer only when the game's own PAY_VIA_CONSOLE is 1; eraseRoles deletes the Host and Co-host e-mail rows with the game. The three games take it by re-vendoring (WO-29, WO-31, WO-32). No payment logic, price or switch changed.",
-  "userNote": "Inviting Hosts and Co-hosts now has a fair daily limit, a game that is over opens only its results for you, and Host and Co-host details are deleted together with the game."
+  "userNote": "The checks the games share for inviting Hosts and Co-hosts are now ready for the games to take up."
  },
  {
   "version": "0.5.1",
