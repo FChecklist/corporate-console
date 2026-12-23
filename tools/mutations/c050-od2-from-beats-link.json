@@ -1,0 +1,1 @@
+{"id": "c050-od2-from-beats-link", "repo": ".", "file": "public/screens/create.js", "find": "const came = opts.pick ? picked : cardOf(opts.from);", "replace": "const came = cardOf(opts.from) || picked;", "test": "tests/release-0-5-0.test.ts", "note": "the site the person came from wins over the game the link names"}

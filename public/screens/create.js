@@ -1,4 +1,7 @@
-// Create (0.4.12): Step 1 is to CHOOSE THE GAME, as radio buttons: one card per game (its own logo, its name, the radio), the whole card clickable, nothing ticked on load.
+// Create (0.4.12): Step 1 is to CHOOSE THE GAME, as radio buttons: one card per game (its own logo, its name, the radio), the whole card clickable.
+// 0.5.0 (OD-2, owner decision of 23 Dec 2026, option A; it replaces the 29 Oct 2026 ruling "nothing ticked on load"): the game the person came for is ticked on load,
+// that is the game a link names (#/create/<id>, also Home's and the games' "Try a free game" links) or else the game site the person came from (core/intent.js cameFromGame).
+// Nothing is ticked only when the console cannot tell. A tick only chooses: nothing is made until the person presses Continue or the free button.
 // Continue and "Free up to 10 people" stay switched off until one is chosen; pressing on without a choice (Enter in the form) shows a kind line and puts the focus back on the radio group.
 // After the choice the game's own first step takes over (the game makes the draft with its own defaults); there is no second wizard here. The six steps that come after are shown below the choice (numbered 2 to 7).
 // 0.4.19 (REG-S0475, owner rule C7: anything the engine cannot do is HIDDEN, no "coming soon", no stub): a game that is not live (still in test mode, or not built) is not shown at all.
@@ -90,10 +93,16 @@ export async function renderCreate(outlet, ctx, opts = {}) {
   // games that are not live and hidden games get no card, no tile and no "soon" word (rule C7); games already made stay in My games
   const notOffered = opts.pick && ctx.games.find((g) => g.id === String(opts.pick) && !live.includes(g)); // a direct link (#/create/<id>) to a game that is not offered: one calm line, no radio, no way to start it
   if (notOffered) outlet.querySelector(".page").insertBefore(el("p", { class: "banner", role: "status", dataset: { notOffered: notOffered.id }, text: NOT_OFFERED }), form);
-  // a link from the games chooser (#/create/<id>) points at a game: its card is marked and its radio has the focus, but NOTHING is ticked: the person still makes the choice
-  const picked = opts.pick && cards.querySelector(`[data-game="${String(opts.pick).replace(/[^a-z0-9_-]/gi, "")}"]`);
+  const cardOf = (id) => (id ? cards.querySelector(`.gamecard[data-game="${String(id).replace(/[^a-z0-9_-]/gi, "")}"]`) : null); // only a live game has a card
+  // a link (#/create/<id>) points at a game: its card is marked and its radio has the focus
+  const picked = opts.pick && cardOf(opts.pick);
   if (picked) { picked.classList.add("picked"); const r = picked.querySelector("input"); if (r && r.focus) r.focus(); }
-  if (opts.free && picked) outlet.querySelector(".page").insertBefore(el("p", { class: "banner", role: "status", dataset: { freeFor: picked.dataset.game }, text: `Choose ${names[picked.dataset.game] || "that game"}, then press "${FREE_LINE}".` }), form);
+  // OD-2: tick the game the person came for: the game the link names; with no game in the link, the game site they came from (opts.from).
+  // A link to a game that is not offered ticks nothing (the calm line above asks the person to choose); with neither, nothing is ticked (the console cannot tell).
+  const came = opts.pick ? picked : cardOf(opts.from);
+  const tick = came && came.querySelector('input[type="radio"]');
+  if (tick) tick.checked = true; // sync() below turns Continue and the free button on and shows that game's details
+  if (opts.free && picked) outlet.querySelector(".page").insertBefore(el("p", { class: "banner", role: "status", dataset: { freeFor: picked.dataset.game }, text: `${names[picked.dataset.game] || "That game"} is chosen. Press "${FREE_LINE}" to go on.` }), form);
   sync();
   const caps = await api.capabilities().catch(() => []);
   for (const c of caps) if (c.ok && prices[c.game]) prices[c.game].textContent = priceLine(c.caps);

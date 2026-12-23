@@ -1,0 +1,1 @@
+{"id": "c050-od2-no-tick", "repo": ".", "file": "public/screens/create.js", "find": "if (tick) tick.checked = true;", "replace": "if (false) tick.checked = true;", "test": "tests/release-0-5-0.test.ts", "note": "nothing is ticked on load again (the 29 Oct 2026 ruling)"}

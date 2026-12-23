@@ -1,0 +1,1 @@
+{"id": "c050-od2-referrer-ignored", "repo": ".", "file": "public/core/intent.js", "find": "const site = origin && games.find((g) => g.origin && g.origin === origin);", "replace": "const site = null;", "test": "tests/release-0-5-0.test.ts", "note": "the referrer's game site is not read"}
