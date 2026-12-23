@@ -57,11 +57,15 @@ const COHOST_APPROVES = "You help bring people. You, the Hosts and the organizer
 export const supports = (game, linkType) => !!game && Array.isArray(game.approvals) && game.approvals.includes(linkType);
 export const roleLine = (role, game) => (role === "cohost" && supports(game, "cohost-link") ? COHOST_APPROVES : ROLE_LINE[role] || "");
 
+/** 0.4.19 (REG-S0495, owner rule L2: no "Accept" button anywhere): the two answers to an invitation to help run a game, in plain words.
+ *  The ids sent to the game stay "accept" and "decline" (the bridge contract); only the words on the buttons changed. Home and My games use these same two words. */
+export const INVITE_YES = "Say yes", INVITE_NO = "Say no";
+
 /** the buttons a row may have. id = what happens; target = which page of the game opens. */
 export function rowActions(g, caps = {}, status = rowStatus(g)) {
   const out = [], mine = g.role === "organizer";
   if (g.nextAction === "accept") {
-    if (g.roleId) out.push({ id: "accept", label: "Accept", main: true }, { id: "decline", label: "Decline" });
+    if (g.roleId) out.push({ id: "accept", label: INVITE_YES, main: true }, { id: "decline", label: INVITE_NO });
     else out.push({ id: "open-in-game" });
     return out;
   }

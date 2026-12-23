@@ -1,4 +1,4 @@
-// Signed out: the sign-in screen is all there is. E-mail (no agree box; a plain button and one line that links to the terms, owner 2 Dec 2026) -> a code by e-mail (or its one-tap link) -> signed in. No password.
+// Signed out: the sign-in screen is all there is. E-mail (no agree box; a plain button and one line under it that links to the terms, owner 2 Dec 2026; the line's words are decision 40 of 1 Nov, console 0.4.19) -> a code by e-mail (or its one-tap link) -> signed in. No password.
 // Kind to slow mail: the Send button is locked while it works, "Send a new code" opens after 30 seconds, the newest e-mail is the one to use, and there is always a way back.
 import { el, clear } from "../core/dom.js";
 import { button } from "./ui.js";
@@ -26,7 +26,8 @@ export function renderSignIn(outlet, ctx) {
     el("div", { class: "field" }, el("label", { for: "si-email", text: "Your email" }), email, emailF.hint, emailF.err),
     el("p", { class: "hintline", id: "si-note", text: "One code is sent to this address. No password." }),
     sendBtn,
-    el("p", { class: "hintline", id: "si-terms" }, "Read the ", el("a", { href: terms, target: "_blank", rel: "noopener" }, "Terms and Conditions"), ", ", el("a", { href: terms + "#privacy", target: "_blank", rel: "noopener" }, "Privacy and Data"), " and ", el("a", { href: terms + "#game-rules", target: "_blank", rel: "noopener" }, "Game rules"), "."));
+    // 0.4.19 (REG-S1326, decision 40 of 1 Nov): the one tiny line under the button is the approved sentence, word for word the same as the games' sign-in (consent.js). No box to tick, no Accept button.
+    el("p", { class: "hintline", id: "si-terms" }, "By continuing, you agree to the ", el("a", { href: terms, target: "_blank", rel: "noopener" }, "Terms and Conditions"), ", ", el("a", { href: terms + "#privacy", target: "_blank", rel: "noopener" }, "Privacy and Data"), ", and ", el("a", { href: terms + "#game-rules", target: "_blank", rel: "noopener" }, "Game rules"), "."));
   const codeBox = el("input", { id: "si-code", inputmode: "numeric", autocomplete: "one-time-code", maxlength: "6", pattern: "[0-9]{6}", placeholder: "482913", "aria-label": "The 6-digit code" });
   const codeF = describeField(codeBox, "For example: 482913. The 6 digits are in the e-mail the system sent you.");
   const signBtn = button("Sign in", { main: true });

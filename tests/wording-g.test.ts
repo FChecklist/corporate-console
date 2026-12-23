@@ -62,7 +62,11 @@ test("G-5 sign-in: no agree box, a plain button, one link line to the Terms, and
   renderSignIn(o, { api: { auth: { request: async (...a: any[]) => { calls.push(a); return { ok: true, json: {} }; }, verify: async () => ({ ok: false, json: {} }) } }, onSignedIn: async () => {}, resendAfterMs: 0, termsUrl: "https://home.test/terms" });
   expect(o.querySelectorAll('input[type="checkbox"]').length).toBe(0);
   expect(o.querySelector("#si-consent")).toBe(null);
-  expect(o.textContent).not.toMatch(/tick|agree|accept/i);
+  expect(o.textContent).not.toMatch(/tick|\bI agree\b|accept/i); // no box, no "I agree", no Accept (owner rule 23 Nov); the notice line below says "you agree" (decision 40)
+  // 0.4.19 (REG-S1326, decision 40 of 1 Nov): the one tiny line BELOW the action button is the approved sentence, word for word
+  const line = o.querySelector("#si-terms");
+  expect(line.textContent).toBe("By continuing, you agree to the Terms and Conditions, Privacy and Data, and Game rules.");
+  expect(o.querySelector("button[type=submit]").compareDocumentPosition(line) & 4).toBeTruthy(); // the line comes after (below) the Get your code button
   const links = [...o.querySelectorAll("#si-terms a")].map((a: any) => [a.textContent, a.getAttribute("href")]);
   expect(links).toEqual([["Terms and Conditions", "https://home.test/terms"], ["Privacy and Data", "https://home.test/terms#privacy"], ["Game rules", "https://home.test/terms#game-rules"]]);
   expect(o.querySelector("button[type=submit]").textContent).toBe("Get your code");
