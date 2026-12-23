@@ -68,6 +68,7 @@ const openFrame = (frame) => {
     const s = await call("POST", "/pay/link/start", { t, email });
     go.disabled = false;
     if (s.j.ok && s.j.frame) { last = s.j.frame; $("msg").textContent = "Your secure payment window is open. This page updates by itself when the payment arrives."; openFrame(last); watch(); go.textContent = "Open the payment window again"; return; }
+    if (s.j.ok && s.j.covered && s.j.pending === true) { $("due").textContent = ""; go.hidden = true; $("msg").textContent = CLAIM; watch(); return; } // WO-07 MED-2: paid at Moneypenny, game not told yet: the owner sentence, no amount, no button, keep checking
     if (s.j.ok && s.j.covered) { if (s.j.paid === true) return paidNow(); $("msg").textContent = "Nothing is due on this link yet. Please ask the organizer to press Pay in their console."; return; } // 0.4.14: covered but not paid is never "Paid"
     $("msg").textContent = s.j.message || NOTNOW;
   };

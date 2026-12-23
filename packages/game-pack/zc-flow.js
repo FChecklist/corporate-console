@@ -898,11 +898,11 @@
       if (r.j && r.j.paid) return payPaid();
       pay.note = noteOverride || r.j.message || PAY.claim; // pay can capture credits: an unknown outcome gets the unclear words
       if (r.j && r.j.pending) payWatch();
-      if (r.status === 402) pay.loaded = false;
+      pay.loaded = false; // WO-07 MED-1: any unpaid answer: the page asks for a new quote (fresh figures and buttons); the note keeps the owner sentence
     } else if (which === "buy") {
       if (r.j && r.j.paid) return payPaid();
       if (r.j && r.j.ok && r.j.frame) { payOverlay(r.j.frame); payWatch(); }
-      else pay.note = noteOverride || r.j.message || PAY.claim; // buy can capture credits too
+      else { pay.note = noteOverride || r.j.message || PAY.claim; pay.loaded = false; } // buy can capture credits too; WO-07 MED-1: then a new quote
     } else {
       if (r.j && r.j.ok && r.j.url) { pay.link = r.j.url; const until = r.j.expiresMs ? " It works until " + new Date(r.j.expiresMs).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) + "." : ""; try { await navigator.clipboard.writeText(r.j.url); pay.note = PAY.link + until; } catch { pay.note = "Please copy the payment link by hand."; } }
       else pay.note = r.j.message || PAY.notNow; // a link creation issues no capture: no payment claim

@@ -91,7 +91,7 @@ for (const game of GAMES) for (const size of SIZES) for (const credit of ["none"
       const again = await w.call("POST", "/pay/pay", w.ask()); expect(again.json.paid).toBe(true); expect(w.bal()).toBe(have - cost); // a second click takes nothing
     } else {
       expect(q.json.short.credits).toBe(smallestPack(cost - have)); // the smallest LISTED pack, never the exact gap
-      const p = await w.call("POST", "/pay/pay", w.ask()); expect(p.status).toBe(503); expect(p.json.message).toBe(CLAIM_WO07); // WO-07 CON-01: after the start call only the owner sentence expect(w.state().pay_state).toBe("waiting"); expect(w.bal()).toBe(have);
+      const p = await w.call("POST", "/pay/pay", w.ask()); expect(p.status).toBe(503); expect(p.json.message).toBe(CLAIM_WO07); expect(w.state().pay_state).toBe("waiting"); expect(w.bal()).toBe(have); // WO-07 CON-01: after the start call only the owner sentence
       const { b, c } = await w.buyAndPay();
       expect(b.status).toBe(200); expect(b.json.frame.opts.key).toBeTruthy(); expect(b.json.frame.origin).toMatch(/^https:\/\//);
       expect(c!.json.paid).toBe(true);
@@ -256,7 +256,7 @@ const SCENARIOS: Scenario[] = [
   }],
   ["price-moved", "the price list moved after the screen was drawn: nothing is taken and the person is asked to look again", async (w) => {
     w.fake.give(w.alice.email, costOf(w.size) + 100);
-    const r = await w.call("POST", "/pay/pay", { ...w.ask(), price: costOf(w.size) - 1 }); expect(r.status).toBe(503); expect(r.json.message).toBe(CLAIM_WO07); // WO-07 CON-01: the start call was sent expect(w.bal()).toBe(costOf(w.size) + 100);
+    const r = await w.call("POST", "/pay/pay", { ...w.ask(), price: costOf(w.size) - 1 }); expect(r.status).toBe(503); expect(r.json.message).toBe(CLAIM_WO07); expect(w.bal()).toBe(costOf(w.size) + 100); // WO-07 CON-01: the start call was sent
   }],
   ["size-not-listed", "a game size that is not on the price list: the unclear words, nothing started", async (w) => {
     const r = await w.call("GET", `/pay/quote?game=${w.game}&eid=${EID}&item=123`); expect(r.status).toBe(403); // the game says it is not this size: refused before Moneypenny
@@ -278,7 +278,7 @@ const SCENARIOS: Scenario[] = [
     const other = w.size === 500 ? 250 : 500;
     w.host.raw.run("UPDATE engagement SET cap=? WHERE id=?", [other, EID]); w.fake.give(w.alice.email, costOf(other));
     const p = await w.call("POST", "/pay/pay", w.ask(String(other), costOf(other)));
-    expect(p.status).toBe(503); expect(p.json.message).toBe(CLAIM_WO07); expect(w.bal()).toBe(costOf(other)); // WO-07 CON-01: after the start call, the owner sentence expect(w.state().pay_state).toBe("waiting");
+    expect(p.status).toBe(503); expect(p.json.message).toBe(CLAIM_WO07); expect(w.bal()).toBe(costOf(other)); expect(w.state().pay_state).toBe("waiting"); // WO-07 CON-01: after the start call, the owner sentence
   }],
   ["edit-after-paid-size", "the organizer's open page still shows the old size after the game was changed: the unclear words, never 'paid' at the new size", async (w) => {
     w.host.raw.run("UPDATE engagement SET cap=? WHERE id=?", [w.size === 500 ? 250 : 500, EID]);

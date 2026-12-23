@@ -192,6 +192,30 @@ test("CON-08: ?api= is used only on this computer for a local address; on a real
   expect(zc).toContain('const BASE = apiBase(q.get("api"), location.hostname);');
 });
 
+// ---------------- audit of PR 42, MED-1 and MED-2 ----------------
+test("MED-1: after any unpaid answer to pay or buy the page asks for a new quote at once, and keeps the owner sentence as the note", async () => {
+  for (const [which, q, route] of [["pay", Q_ENOUGH, "POST /pay/pay"], ["buy", Q_SHORT, "POST /pay/buy"]] as const) {
+    const t = boot({ ...quoteOk(q), [route]: () => ({ status: 503, body: { ok: false, error: "busy", message: CLAIM } }) });
+    try {
+      await tick();
+      const before = t.log.filter((x) => x.url.endsWith("/pay/quote")).length;
+      await t.F.payClick(which); await tick(); await tick();
+      const after = t.log.filter((x) => x.url.endsWith("/pay/quote")).length;
+      expect([which, before, after]).toEqual([which, 1, 2]);
+      expect(t.d.getElementById("zf-paynote").textContent).toBe(CLAIM);
+    } finally { t.stop(); }
+  }
+});
+test("MED-2: the payee presses Pay and the answer is paid-but-not-told (pending): the owner sentence, no amount, no Pay button, and the page keeps checking", () => {
+  const open = { ok: true, covered: false, gameName: "Corporate Bingo", due: { currency: "INR", amountMinor: 349900 } };
+  const pending = { ok: true, covered: true, paid: false, pending: true, gameName: "Corporate Bingo" };
+  const r = spawnSync(process.execPath, [join(root, "tests/support/run-pay-link.mjs"), "-", JSON.stringify({ scenario: { info: [open, pending], start: pending, click: true } })], { encoding: "utf8", timeout: 50_000 });
+  expect([r.status, r.stderr.slice(0, 300)]).toEqual([0, ""]);
+  const shown = JSON.parse(r.stdout.trim().split("\n").pop()!);
+  expect(shown.msg).toBe(CLAIM); expect(shown.due).toBe(""); expect(shown.goShown).toBe(false); expect(shown.title).not.toBe("Paid");
+  expect(read("public/pay-link.js")).toMatch(/s\.j\.pending === true\) \{ \$\("due"\)\.textContent = ""; go\.hidden = true; \$\("msg"\)\.textContent = CLAIM; watch\(\);/);
+});
+
 // ================= D-10 checkout rules the console carries (owner answer A, 23 Dec 2026) =================
 test("D-10 MY4 (REG-S0530): every money figure comes from Moneypenny (GET /v1/quote for credits); the console holds no rate (100 credits = US$1 is Moneypenny's)", async () => {
   const w = await world();

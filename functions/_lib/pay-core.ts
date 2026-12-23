@@ -337,6 +337,7 @@ export async function handlePay(req: Request, env: Env, now: number, deps: PayDe
         // the payee's page looks every 20 s: it also carries the news to the game when Moneypenny's notice was lost (nothing to tell if the console has no note of this game)
         // WO-07 CON-06 (23 Dec 2026): the page says "paid and ready" only once the game has been told. While the game is not told yet (settle left an answer),
         // the look says pending: the payee page keeps checking (and each look tells the game again), as the organizer's quote does.
+        // The same answer reaches /pay/link/start (the page then shows the owner sentence, clears the amount and keeps checking) and /pay/link/confirm.
         const left = L.status === "paid" ? await settle(env, doFetch, now, db, String(L.product), String(L.order_ref), L.item) : null;
         if (left) return reply(json(200, { ok: true, covered: true, paid: false, pending: true, gameName }));
         return reply(json(200, { ok: true, covered: true, paid: L.status === "paid", gameName }));
@@ -428,8 +429,9 @@ export async function handlePay(req: Request, env: Env, now: number, deps: PayDe
       if (s.status !== 200 || !s.body?.ok) return reply(softError(codeOf(s), "start"));
       if (s.body.status === "review") return reply(afterCapture("review")); // credits arrived, the game is not paid: a capture exists (owner sentence)
       if (s.body.paid === true || s.body.status === "paid") { const left = await settle(env, doFetch, now, db, a.game, a.eid, s.body.item); return reply(left ?? json(200, { ok: true, paid: true })); }
-      // WO-07 CON-01: the start call was sent, so every unpaid answer (price moved, credits short, anything else) is the owner sentence;
-      // the screen asks for a new quote on the next look (the client reloads the figures), so a moved price or a shortfall shows there, not here.
+      // WO-07 CON-01: the start call was sent, so every unpaid answer (price moved, credits short, anything else) is the owner sentence.
+      // The game page then asks for a new quote at once (zc-flow.js payClick sets pay.loaded = false after any unpaid pay or buy answer),
+      // so a moved price or a shortfall shows in fresh figures and buttons, with the owner sentence kept as the note.
       if (path === "/pay/pay") return reply(afterCapture("claim"));
       const frame = frameOf(env, s.body.order, me.email);
       return reply(frame ? json(200, { ok: true, frame }) : afterCapture("claim")); // start ran: it may have captured
