@@ -107,7 +107,7 @@ test("api.startNew refuses a hidden game without asking any game server", async 
   expect(calls).toEqual([]);
 });
 
-test("a direct link to a hidden game (#/create/tictactoe) shows a gentle coming-soon note, no tile and no Start button for it", async () => {
+test("a direct link to a hidden game (#/create/tictactoe) shows one calm 'not offered here' line (never 'coming soon', 0.4.19), no tile and no Start button for it", async () => {
   const win = new Window({ url: "http://localhost/" });
   Object.assign(globalThis, { window: win, document: win.document, location: win.location, innerWidth: 1280 });
   const { renderCreate } = await import("../public/screens/create.js");
@@ -115,8 +115,10 @@ test("a direct link to a hidden game (#/create/tictactoe) shows a gentle coming-
   for (const id of [...HIDDEN, "luckydraw"]) {
     const o = document.createElement("div"); document.body.replaceChildren(o);
     await renderCreate(o, { api: { capabilities: async () => [], startNew: async () => ({ ok: true, url: "#" }) }, games: gs, names: Object.fromEntries(gs.map((g: any) => [g.id, g.name])), colors: {} } as any, { pick: id });
-    const note = o.querySelector("[data-coming-soon]");
+    const note = o.querySelector("[data-not-offered]");
     expect(HIDDEN.includes(id) ? !!note : !note).toBe(true);
+    if (note) expect(note.textContent).toBe("That game is not offered here. Please choose one of the games below.");
+    expect(o.textContent).not.toMatch(/coming soon/i);
     expect(o.querySelector(`[data-game="${id}"]`) !== null).toBe(!HIDDEN.includes(id));
   }
 });
