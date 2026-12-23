@@ -92,14 +92,15 @@ test("OD-2: the console's start reads the came-from game once (memory only), pas
   expect(read("public/core/intent.js")).not.toMatch(/localStorage|sessionStorage|document\.cookie|fetch\(/); // nothing is stored or sent
 });
 
-test("V1: 0.5.0 is the newest release, unstamped (not deployed), above 0.4.19; package.json, CHANGELOG and KNOWLEDGE agree and name OD-2", () => {
+test("V1: 0.5.0 sits under the newest release 0.5.1, unstamped (not deployed), above 0.4.19; package.json, CHANGELOG and KNOWLEDGE agree and name OD-2", () => {
   const rel = JSON.parse(read("releases.json"));
-  expect(rel[0].version).toBe("0.5.0");
-  expect(rel[0].releasedAt).toBeNull();
-  expect(rel[1].version).toBe("0.4.19");
-  expect(rel[0].userNote).toMatch(/\byou\b/i);
-  expect(/\b(we|our|us|I|my)\b/.test(rel[0].userNote)).toBe(false);
-  expect(JSON.parse(read("package.json")).version).toBe("0.5.0");
+  expect(rel[0].version).toBe("0.5.1"); // 0.5.1 (WO-03, 23 Dec 2026) sits above it: the usual shift
+  expect(rel[1].version).toBe("0.5.0");
+  expect(rel[1].releasedAt).toBeNull();
+  expect(rel[2].version).toBe("0.4.19");
+  expect(rel[1].userNote).toMatch(/\byou\b/i);
+  expect(/\b(we|our|us|I|my)\b/.test(rel[1].userNote)).toBe(false);
+  expect(JSON.parse(read("package.json")).version).toBe("0.5.1");
   const c = read("CHANGELOG.md"), k = read("docs/KNOWLEDGE.md");
   expect(c.indexOf("## 0.5.0 - 23 Dec 2026")).toBeGreaterThan(-1);
   expect(c.indexOf("## 0.5.0 ")).toBeLessThan(c.indexOf("## 0.4.19 "));

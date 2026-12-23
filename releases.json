@@ -1,5 +1,11 @@
 [
  {
+  "version": "0.5.1",
+  "releasedAt": null,
+  "note": "console 0.5.1 (23 Dec 2026, work order WO-03, owner decision-pack answers A for D-05, D-06, D-07, D-12 and D-15; NOT deployed; releasedAt is null until tools/deploy/stamp-release.mjs sets it at deploy). Point ids fixed: REG-S0499, REG-S1740, P1-REFUND-8 and P1-REFUND-ONE (console part), REG-S0442, REG-S0532; pinned as already true: REG-S1481, REG-S1145, REG-S0590, REG-S1000, REG-S1142. The one refund sentence everywhere in the console, auto-deleted for what the timer does, and the size step shows three cups (100, 250 and 500 people, 250 marked Most chosen) with the other sizes behind See all sizes. No payment logic, price or switch changed.",
+  "userNote": "Billing and the cancelled-game notes now use one refund sentence, the privacy lines say auto-deleted, and when you choose the size of your game you see the three usual sizes first, with all the others one tap away."
+ },
+ {
   "version": "0.5.0",
   "releasedAt": null,
   "note": "console 0.5.0 (23 Dec 2026, owner UX decision OD-2, option A; NOT deployed; releasedAt is null until tools/deploy/stamp-release.mjs sets it at deploy). The Create screen ticks the game the person came for: the game a link names (#/create/<id>), else the game site they came from (?from=<game> or the referrer's origin); nothing is ticked only when the console cannot tell. Replaces the 29 Oct 2026 ruling 'nothing ticked on load'. No payment code, price or switch changed.",

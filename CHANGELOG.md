@@ -3,6 +3,23 @@
 Newest first. Rule: every deploy bumps the version and adds an entry here (standard of 20 Nov 2026).
 Numbering: 0.4.0 = `GET /api/me` for Home and the games. 0.3.2 = the line before it (audit fixes for 0.3.1: the one-time sign-in code survives a reload; the offline worker in browsers without `cookieStore`). 0.3.1 = audit fixes for 0.3.0: a decline ends the worker and cache on every page. 0.3.0 = consent order, step banner text, forms, 404 (the same branch; it was audited FAIL on its first head and is not deployed). 0.2.2 = banners, SEO, plain errors (live). 0.1.1 = PR #4 (bridge tests, no code change). 0.2.0 and 0.2.1 = PR #2 (these entries). They deploy together; the build carries 0.2.1.
 
+## 0.5.1 - 23 Dec 2026 (work order WO-03, owner decision-pack answers A; NOT deployed; sits on top of the unreleased 0.5.0)
+
+Decisions built: D-05, D-06, D-07, D-12, D-15 (owner answers A, 23 Dec 2026). Patch bump: wording, and the size step shows its choices in a different order; what is saved is unchanged. No payment logic, price, seller identity, TEST_MODE, PAY_VIA_CONSOLE, CLAIM_HOLD or any other switch changed. The sign-in sentence is unchanged.
+
+**Copy and wording**
+- REG-S0499, REG-S1740, P1-REFUND-8 and P1-REFUND-ONE (console part): the one refund sentence, word for word: "A cancelled or unused amount stays with the game as credit for 365 days; a wrong or double charge is refunded in full." It replaces the sentence of 5 Dec 2026 on Billing (`NO_REFUND`), in the server's cancel-credit words (`CANCEL_CREDIT_WORDS`, the string only) and in the cancelled banners (`public/core/status.js`, `packages/game-pack/zc-flow.js`).
+- REG-S0442 (D-15): what the timer does now says "auto-deleted": "Participant details are auto-deleted within 24 hours of the game." on every page, in the copy file, the report e-mail and the shared game screens; the Account table ("Auto-deleted within 24 hours of the game.", "... then auto-deleted.") and the deleted-game banners ("... have been auto-deleted."). A person's own action still says "deleted".
+
+**Size step (shared setup screens)**
+- REG-S0532 (D-07): step 2 "How big is your game?" shows three cups first, 100, 250 and 500 people (only the sizes the game offers), 250 marked "Most chosen"; every other size is behind "See all sizes". The prices on the cups come from the game, as before. No GST line, no money-back line. The pay step's own size list is unchanged (pay screens belong to WO-07).
+
+**Already true, now pinned word for word**: REG-S1481 (no "free demo" size label, no "Rs 0 - no payment needed"), REG-S1145, REG-S0590, REG-S1000 (no "try it first ... up to 20 people"; only "Free up to 10 people"; freeDemoCap stays 10), REG-S1142 (the console holds no price; it shows the game's table prices).
+
+**Left for the owner's words** (drafts in the pull request): REG-S0444, REG-S0455, REG-S1355.
+
+**Tests**: `tests/wording-wo03.test.ts` (new; mutations `tools/mutations/wo03-*.json`). Changed to the new sentences: `tests/wording-g.test.ts`, `tests/cancel-credit.test.ts`, `tests/legal-line.test.ts`, `tests/pay-step.test.ts`, `tests/flow-pack.test.ts`, `tests/seo.test.ts`, `tests/shell.test.ts`, `tests/rules-410/retention-wording.test.ts`; mutation `wording-g-no-refunds-back` re-pointed. Release tests shifted by one for the new top entry. The Devanagari mark test (`tests/mark139.test.ts`) is unchanged.
+
 ## 0.5.0 - 23 Dec 2026 (owner UX decision OD-2, option A; NOT deployed; sits on top of the unreleased 0.4.19)
 
 Decision built: OD-2 (owner, 23 Dec 2026, from the independent UX review, rule R4 "prefilled where possible"). Minor bump: a screen behaves differently on load. No payment code, price, seller identity, TEST_MODE or switch changed.
