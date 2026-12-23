@@ -48,6 +48,7 @@ export interface Adapter<Env = any> {
   capabilities(env: Env): Promise<{ sizes: any[]; freeDemoCap: number; currencies: string[]; features: Record<string, boolean>; limits: { drafts: number }; options?: Record<string, unknown> }>;
   // mail and sealing
   /** WO-08b: seal() and sendRoleInvite() may throw (a mail outage, a missing key): the bridge then takes the whole invitation back (role row removed, all allowances given back) and answers 503 "unavailable"; nothing of the thrown error is passed on. */
+  // RULE (WO-08b audit M2): sendRoleInvite must throw ONLY when the mail was NOT handed to the mail provider; after a successful hand-over it must not throw (catch a late time-out or a failed log write inside the game). The bridge's give-back after a throw (op invite in handleConsole) is safe only under this rule. WO-29, WO-31 and WO-32 must check each game's function against it.
   sendRoleInvite(env: Env, o: { to: string; eid: string; role: "host" | "cohost"; gameName: string }): Promise<void>;
   seal(env: Env, text: string): Promise<string>;
   unseal(env: Env, sealed: string): Promise<string>;
@@ -285,6 +286,7 @@ export async function handleConsole<Env>(ad: Adapter<Env>, req: Request, env: En
           if (await db.prepare("SELECT 1 x FROM game_role WHERE eid=? AND email_hash=? AND state IN ('invited','accepted')").bind(eid, eh).first()) return err(409, "conflict", "That person is already on this game.");
           return err(429, "rate_limited", `This game already has ${L.activePerRole} ${role === "cohost" ? "Co-hosts" : "Hosts"}. Remove one first.`);
         }
+        // RULE (WO-08b audit M2): a throw from sendRoleInvite is read as "no mail left", so the catch below removes the row and gives all three allowances back. The game's function must therefore never throw after the mail was handed to the provider (see the Adapter comment and docs/CONTRACT_V1.md 8(e)).
         await ad.sendRoleInvite(env, { to: email, eid, role: body.role, gameName: e.name }); // goes ONLY to the address in its one form
         return ok({ roleId });
       } catch {
