@@ -6,8 +6,8 @@ import { gamesFailedLine, payError } from "../core/errors.js";
 import { detailsFold } from "./nextgame.js";
 import { savedCurrency, saveCurrency } from "../core/currency.js";
 
-/** the owner's one sentence on a cancelled paid game (5 Dec 2026); functions/_lib/cancel-credit.ts holds the same words */
-export const NO_REFUND = "If you cancel a paid game before it starts, your payment comes back as Moneypenny Credits, valid for 365 days. Unused credits end at the end of the 365th day.";
+/** the one refund sentence (owner decision D-06, answer A, 23 Dec 2026; it replaced the sentence of 5 Dec 2026); functions/_lib/cancel-credit.ts holds the same words */
+export const NO_REFUND = "A cancelled or unused amount stays with the game as credit for 365 days; a wrong or double charge is refunded in full.";
 export const PAYEE = "Payment is taken by IT Services by Rajat Agarwal through Razorpay. Invoices and receipts name IT Services by Rajat Agarwal as the seller.";
 export const CREDIT_WORDS = "Credit is used automatically when you pay for a game: the payment step shows it and takes it off the price.";
 /** 0.4.12: the console's server tells only the credit's worth in rupees and in US$ (Moneypenny's quote); it holds no word for the currency the game was paid in, so none is claimed */

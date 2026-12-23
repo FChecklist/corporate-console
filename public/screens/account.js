@@ -8,8 +8,8 @@ export const CLOSE_WORDS = "Close your account removes your e-mail from the cons
 
 /** one plain table: what is kept, and for how long (only the periods the owner has decided; each game states its exact player-data timing on its own pages) */
 export const KEPT = [
-  ["Your sign-in e-mail (console)", "Until 365 days after you last signed in or took part in a game, then deleted."],
-  ["Participant details in a game", "Deleted within 24 hours of the game."],
+  ["Your sign-in e-mail (console)", "Until 365 days after you last signed in or took part in a game, then auto-deleted."],
+  ["Participant details in a game", "Auto-deleted within 24 hours of the game."],
   ["Winners and the result record", "Kept 365 days."],
   ["Billing records", "Kept as the law requires. They are not deleted when you close the account."],
 ];

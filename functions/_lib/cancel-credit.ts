@@ -22,8 +22,8 @@ import type { Env } from "./auth-core";
 import { tables } from "./tables";
 import { signAssertion, b64uEncode, type Payload } from "../../packages/bridge/src/assertion";
 
-/** The one sentence on this path, the owner's own words (5 Dec 2026). The Billing screen shows the same sentence (public/screens/billing.js, NO_REFUND). */
-export const CANCEL_CREDIT_WORDS = "If you cancel a paid game before it starts, your payment comes back as Moneypenny Credits, valid for 365 days. Unused credits end at the end of the 365th day.";
+/** The one sentence on this path: the owner refund sentence (decision D-06, answer A, 23 Dec 2026; it replaced the words of 5 Dec 2026). Text only: nothing below changed. The Billing screen shows the same sentence (public/screens/billing.js, NO_REFUND). */
+export const CANCEL_CREDIT_WORDS = "A cancelled or unused amount stays with the game as credit for 365 days; a wrong or double charge is refunded in full.";
 const DAY = 86400_000;
 const LEASE_MS = 60_000; // a row being worked on is not taken by a second run for a minute
 const MAX_TRIES_BEFORE_SLOW = 12; // after this many failed tries the retry is once a day (never given up)

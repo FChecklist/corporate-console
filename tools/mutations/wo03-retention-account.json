@@ -1,0 +1,1 @@
+{"id": "wo03-retention-account", "repo": ".", "file": "public/screens/account.js", "find": "\"Auto-deleted within 24 hours of the game.\"", "replace": "\"Deleted within 24 hours of the game.\"", "test": "tests/wording-wo03.test.ts", "note": "the Account table says Deleted for the timer"}

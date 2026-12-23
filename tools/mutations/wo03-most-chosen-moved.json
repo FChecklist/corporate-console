@@ -1,0 +1,1 @@
+{"id": "wo03-most-chosen-moved", "repo": ".", "file": "packages/game-pack/zc-flow.js", "find": "MOST_CHOSEN = 250,", "replace": "MOST_CHOSEN = 100,", "test": "tests/wording-wo03.test.ts", "note": "Most chosen sits on the wrong cup"}
