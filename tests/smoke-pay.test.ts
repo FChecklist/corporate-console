@@ -11,6 +11,7 @@ import { makeFakeMoneypenny } from "./support/fake-moneypenny";
 import { handlePay, GAME_NAMES } from "../functions/_lib/pay-core";
 import { sealText, sha256hex, type Env } from "../functions/_lib/auth-core";
 import { readdirSync } from "node:fs";
+const CLAIM_WO07 = "Your payment could not be confirmed. Please do not pay again. If money was taken and no credits appear, contact support and say which game.";
 
 const CONSOLE = "https://console.corporatetambola.com";
 const GAMES = ["tambola", "bingo", "tictactoe", "snakesladders", "luckbychance", "luckydraw"];
@@ -90,7 +91,7 @@ for (const game of GAMES) for (const size of SIZES) for (const credit of ["none"
       const again = await w.call("POST", "/pay/pay", w.ask()); expect(again.json.paid).toBe(true); expect(w.bal()).toBe(have - cost); // a second click takes nothing
     } else {
       expect(q.json.short.credits).toBe(smallestPack(cost - have)); // the smallest LISTED pack, never the exact gap
-      const p = await w.call("POST", "/pay/pay", w.ask()); expect(p.status).toBe(402); expect(w.state().pay_state).toBe("waiting"); expect(w.bal()).toBe(have);
+      const p = await w.call("POST", "/pay/pay", w.ask()); expect(p.status).toBe(503); expect(p.json.message).toBe(CLAIM_WO07); expect(w.state().pay_state).toBe("waiting"); expect(w.bal()).toBe(have); // WO-07 CON-01: after the start call only the owner sentence
       const { b, c } = await w.buyAndPay();
       expect(b.status).toBe(200); expect(b.json.frame.opts.key).toBeTruthy(); expect(b.json.frame.origin).toMatch(/^https:\/\//);
       expect(c!.json.paid).toBe(true);
@@ -255,7 +256,7 @@ const SCENARIOS: Scenario[] = [
   }],
   ["price-moved", "the price list moved after the screen was drawn: nothing is taken and the person is asked to look again", async (w) => {
     w.fake.give(w.alice.email, costOf(w.size) + 100);
-    const r = await w.call("POST", "/pay/pay", { ...w.ask(), price: costOf(w.size) - 1 }); expect(r.status).toBe(409); expect(r.json.error).toBe("price_changed"); expect(w.bal()).toBe(costOf(w.size) + 100);
+    const r = await w.call("POST", "/pay/pay", { ...w.ask(), price: costOf(w.size) - 1 }); expect(r.status).toBe(503); expect(r.json.message).toBe(CLAIM_WO07); expect(w.bal()).toBe(costOf(w.size) + 100); // WO-07 CON-01: the start call was sent
   }],
   ["size-not-listed", "a game size that is not on the price list: the unclear words, nothing started", async (w) => {
     const r = await w.call("GET", `/pay/quote?game=${w.game}&eid=${EID}&item=123`); expect(r.status).toBe(403); // the game says it is not this size: refused before Moneypenny
@@ -277,7 +278,7 @@ const SCENARIOS: Scenario[] = [
     const other = w.size === 500 ? 250 : 500;
     w.host.raw.run("UPDATE engagement SET cap=? WHERE id=?", [other, EID]); w.fake.give(w.alice.email, costOf(other));
     const p = await w.call("POST", "/pay/pay", w.ask(String(other), costOf(other)));
-    expect(p.status).toBe(409); expect(p.json.message).not.toMatch(/moneypenny|razorpay|\bapi\b|server|error/i); expect(w.bal()).toBe(costOf(other)); expect(w.state().pay_state).toBe("waiting");
+    expect(p.status).toBe(503); expect(p.json.message).toBe(CLAIM_WO07); expect(w.bal()).toBe(costOf(other)); expect(w.state().pay_state).toBe("waiting"); // WO-07 CON-01: after the start call, the owner sentence
   }],
   ["edit-after-paid-size", "the organizer's open page still shows the old size after the game was changed: the unclear words, never 'paid' at the new size", async (w) => {
     w.host.raw.run("UPDATE engagement SET cap=? WHERE id=?", [w.size === 500 ? 250 : 500, EID]);
@@ -303,14 +304,15 @@ for (const game of GAMES) for (const [id, name, fn] of SCENARIOS) {
 // ---------- Moneypenny's error codes become the console's own soft words ----------
 // round 7 (refusal table, CHANGELOG): game start shows its own words only for the codes proven to come before any capture;
 // payer_mismatch shows the help words ("help"); every other code gets the after-payment words ("busy").
-const CODES: Array<[string, number, string]> = [["no_item", 404, "no_item"], ["no_pack_covers", 404, "no_pack"], ["price_changed", 409, "price_changed"], ["payer_mismatch", 409, "help"], ["game_ref_used", 409, "refused"], ["account_frozen", 409, "refused"], ["already_paid", 409, "paid"], ["link_expired", 503, "busy"], ["no_link", 503, "busy"], ["something_new", 503, "busy"], ["", 503, "busy"]];
+// WO-07 CON-01/CON-02 (owner answer A on D-02, 23 Dec 2026): the start call was sent, so every code (own words, help words, already paid) is the owner sentence: 503 busy + MSG.claim.
+const CODES: Array<[string, number, string]> = ["no_item", "no_pack_covers", "price_changed", "payer_mismatch", "game_ref_used", "account_frozen", "already_paid", "link_expired", "no_link", "something_new", ""].map((c) => [c, 503, "busy"]);
 for (const [code, status, error] of CODES) {
   test(`S-code-${code || "empty"} Moneypenny says '${code}': the person reads soft words (${error}), never Moneypenny's own text`, async () => {
     const w = await world();
     const orig = w.fake.mnp.post; w.fake.mnp.post = (async () => ({ status: 409, body: { ok: false, error: { code, message: "text the console must not show: " + code } } })) as any;
     w.fake.give(w.alice.email, costOf(250));
     const r = await w.call("POST", "/pay/pay", w.ask());
-    expect([r.status, r.json.error]).toEqual([status, error]); expect(r.json.message).not.toMatch(/text the console must not show|moneypenny|razorpay|it services|api|server|error\b/i);
+    expect([r.status, r.json.error]).toEqual([status, error]); expect(r.json.message).toBe(CLAIM_WO07); expect(r.json.message).not.toMatch(/text the console must not show|moneypenny|razorpay|it services|api|server|error\b/i);
     w.fake.mnp.post = orig;
   });
 }

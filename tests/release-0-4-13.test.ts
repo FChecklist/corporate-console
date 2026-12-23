@@ -102,7 +102,7 @@ test("V1: version 0.4.13 is the newest release, dated 6 Dec 2026 after 0.4.12's 
   expect(r.note).toContain("Not deployed");
   expect(r.userNote).toMatch(/\byou\b/i);
   expect(/\b(we|our|us)\b/i.test(r.userNote)).toBe(false);
-  expect(JSON.parse(read("package.json")).version).toBe(releases.find((x: any) => x.version === "0.5.2").version); // 0.4.14 now sits above it (hotfix)
+  expect(JSON.parse(read("package.json")).version).toBe(releases.find((x: any) => x.version === "0.5.3").version); // 0.4.14 now sits above it (hotfix)
   const c = read("CHANGELOG.md");
   expect(c.indexOf("## 0.4.13 ")).toBeGreaterThan(-1);
   expect(c.indexOf("## 0.4.13 ")).toBeLessThan(c.indexOf("## 0.4.12 ")); // the earlier entries are kept, 0.4.13 on top

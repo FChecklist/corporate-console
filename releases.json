@@ -1,5 +1,11 @@
 [
  {
+  "version": "0.5.3",
+  "releasedAt": null,
+  "note": "console 0.5.3 (23 Dec 2026, work order WO-07, owner decision-pack answers A for D-02 and D-10; NOT deployed; releasedAt is null until tools/deploy/stamp-release.mjs sets it at deploy). Point ids fixed: AUD-CON-01, AUD-CON-02, AUD-CON-03, AUD-CON-04, AUD-CON-05, AUD-CON-06, AUD-CON-07, AUD-CON-08; pinned as already true: REG-S0467, REG-S0534 (console part), REG-S0538, REG-S1368; waiting for the owner: REG-S0530, REG-S0531, REG-S1423 (words), REG-S1367 (decision). Pay path: after a start call or a payment window only the owner sentence; the capture flag is kept per game; the payee page says paid only once the game is told; the balance line shows credits only; ?api= is local only. No switch, price or PAY_VIA_CONSOLE changed.",
+  "userNote": "When something is unclear after you pay, the pay screens now show you one clear sentence, and your credits are shown as credits only."
+ },
+ {
   "version": "0.5.2",
   "releasedAt": null,
   "note": "console 0.5.2 (23 Dec 2026, work order WO-08, owner decision-pack answer A for D-23; NOT deployed; releasedAt is null until tools/deploy/stamp-release.mjs sets it at deploy). Point ids: REG-S0920, REG-S0967, REG-S1019, REG-S1158. Shared game code (bridge build 3): role-invitation allowances (5 live Hosts and 5 live Co-hosts per game, 20 invitations per game, 30 per organizer per day, 3 per mailbox per day; DRAFT numbers waiting for the owner's words) taken atomically after every check, so trailing slashes, parallel requests, +tag aliases, hidden characters and requests without a valid step-up cannot get round them; a key with no console maker can no longer make hand-off links (no more c:<account> fallback); a game that is over is handed off only to its organizer for the results page; the payable and paid routes answer only when the game's own PAY_VIA_CONSOLE is 1; eraseRoles deletes the Host and Co-host e-mail rows with the game. The three games take it by re-vendoring (WO-29, WO-31, WO-32). No payment logic, price or switch changed.",

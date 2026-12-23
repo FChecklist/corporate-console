@@ -46,7 +46,7 @@ test("credits short: the cost, the existing credits, 'You only need to buy N cre
     const s = t.text();
     expect(s).toContain("Game only starts when you pay");
     expect(t.d.getElementById("zf-paycost").textContent).toBe("5,000 Moneypenny credits (= US$ 50.00 / ₹3,500)");
-    expect(t.d.getElementById("zf-payhave").textContent).toBe("2,000 Moneypenny credits (= US$ 20.00 / ₹1,400)");
+    expect(t.d.getElementById("zf-payhave").textContent).toBe("2,000 Moneypenny credits"); // WO-07 CON-07: credits only
     expect(t.d.getElementById("zf-payneed").textContent).toBe("You only need to buy 3,000 credits (= US$ 30.00 / ₹2,100) to start the game");
     expect(t.d.getElementById("zf-buynow").textContent).toBe("Buy now");
     expect(t.d.getElementById("zf-copypay").textContent).toBe("Copy payment link");
