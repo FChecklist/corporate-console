@@ -3,6 +3,17 @@
 Newest first. Rule: every deploy bumps the version and adds an entry here (standard of 20 Nov 2026).
 Numbering: 0.4.0 = `GET /api/me` for Home and the games. 0.3.2 = the line before it (audit fixes for 0.3.1: the one-time sign-in code survives a reload; the offline worker in browsers without `cookieStore`). 0.3.1 = audit fixes for 0.3.0: a decline ends the worker and cache on every page. 0.3.0 = consent order, step banner text, forms, 404 (the same branch; it was audited FAIL on its first head and is not deployed). 0.2.2 = banners, SEO, plain errors (live). 0.1.1 = PR #4 (bridge tests, no code change). 0.2.0 and 0.2.1 = PR #2 (these entries). They deploy together; the build carries 0.2.1.
 
+## 0.5.0 - 23 Dec 2026 (owner UX decision OD-2, option A; NOT deployed; sits on top of the unreleased 0.4.19)
+
+Decision built: OD-2 (owner, 23 Dec 2026, from the independent UX review, rule R4 "prefilled where possible"). Minor bump: a screen behaves differently on load. No payment code, price, seller identity, TEST_MODE or switch changed.
+
+**Create screen**
+- OD-2: Step 1 "Choose your game" now ticks the game the person came for: the game a link names (`#/create/<id>`, which also covers the "Try a free game" links `?demo=<game>`), or, when the link names none, the game site the person came from (`?from=<game>` on the arriving address, as the games' own links send it, or else the origin of the browser's referrer when it is a game's own address). Nothing is ticked only when the console cannot tell (no link, no game site, an unknown or hidden game, or a link to a game that is not offered). A tick only chooses: Continue or the free button still has to be pressed. (`public/screens/create.js`, `public/core/intent.js` `cameFromGame`, `public/core/boot.js`.)
+- This replaces the ruling of 29 Oct 2026 "nothing ticked on load" (owner decision of 23 Dec 2026). The "Try a free game" line now reads "<game> is chosen. Press "Free up to 10 people" to go on." instead of "Choose <game>, then press ...".
+- The came-from game is read once at start and kept in memory only (nothing stored, nothing sent); it is forgotten at sign-out. The screen the person lands on does not change.
+
+**Tests**: `tests/release-0-5-0.test.ts` (new; mutations `tools/mutations/c050-*.json`). Changed to the new behaviour: `tests/release-0-4-12.test.ts` C2 (a link that names a game now ticks it; with no game named nothing is ticked, as before) and `tests/arriving-link.test.ts` (a demo link and an ordinary pick tick that game; a hidden game ticks nothing). Release tests shifted by one for the new top entry.
+
 ## 0.4.19 - 23 Dec 2026 (audit fixes; NOT deployed; sits on top of the unreleased 0.4.18)
 
 Point ids fixed: REG-S1326, REG-S0475, REG-S0495. No payment code, price, seller identity, TEST_MODE or switch changed.
