@@ -1,0 +1,1 @@
+{"id":"d23-handoff-ended","repo":".","file":"packages/bridge/src/bridge.ts","find":"if (game?.ended && (a.kind !== \"master\" || body.target !== \"organizer\")) return err(409,","replace":"if (false) return err(409,","test":"tests/bridge-d23.test.ts","note":"a game that is over would be handed off to Hosts again"}

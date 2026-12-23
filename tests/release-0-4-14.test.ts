@@ -141,7 +141,7 @@ test("V1: version 0.4.14 is the newest release, dated 6 Dec 2026 after 0.4.13's 
   expect(r.note).toContain("Not deployed");
   expect(r.userNote).toMatch(/\byou\b/i);
   expect(/\b(we|our|us)\b/i.test(r.userNote)).toBe(false);
-  expect(JSON.parse(read("package.json")).version).toBe(releases.find((x: any) => x.version === "0.5.1").version);
+  expect(JSON.parse(read("package.json")).version).toBe(releases.find((x: any) => x.version === "0.5.2").version);
   const c = read("CHANGELOG.md");
   expect(c.indexOf("## 0.4.14 ")).toBeGreaterThan(-1);
   expect(c.indexOf("## 0.4.14 ")).toBeLessThan(c.indexOf("## 0.4.13 "));

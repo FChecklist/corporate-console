@@ -1,0 +1,1 @@
+{"id":"d23-zero-width-allowed","repo":".","file":"packages/bridge/src/bridge.ts","find":"|| INVISIBLE_RE.test(body.email.normalize(\"NFKC\"))) return err(400,","replace":") return err(400,","test":"tests/bridge-d23.test.ts","note":"an address with a hidden character would be invited"}

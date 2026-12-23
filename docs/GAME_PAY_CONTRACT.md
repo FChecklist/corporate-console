@@ -22,6 +22,8 @@ The console (console.corporatetambola.com) shows the Pay step and talks to Money
 - `orderRef` is `GAME-<game>-<eid>`; keep it with the game record.
 - The bridge gives it a 30 second lease: if a call dies halfway, the next call takes over. So a half-done call must be safe to run again.
 
+`payFlag(env)` (bridge build 3, D-23, 23 Dec 2026) — return the game's own PAY_VIA_CONSOLE value. The bridge's `/api/console/payable` and `/api/console/paid` answer only when it is exactly "1"; without this function they stay the ordinary 404 (closed).
+
 ## 3. Descriptor
 - `payGame`: the game's product name as Moneypenny lists it (the same word the console uses).
 - `consoleOrigin`: `https://console.corporatetambola.com`.
