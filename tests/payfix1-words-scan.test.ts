@@ -111,7 +111,7 @@ test("R3 (client): the claim is used only on capture-issued calls (pay and buy, 
     ["zc-flow.js", /failWords = pay\.captureIssued \|\| pay\.windowDone \? PAY\.claim : PAY\.checkFailed;/], // the status poll: the claim only after a finished window (see R7)
     ["zc-flow.js", /payCall\("POST", "\/pay\/confirm", \{ \.\.\.a, orderId: frame\.orderId, resp: ev\.data\.resp \}, PAY\.claim\)/], // the payment window finished: confirm
     ["zc-flow.js", /pay\.note = (noteOverride \|\| )?r\.j\.message \|\| PAY\.claim; \/\/ pay can capture credits/], // pay: the start call was sent
-    ["zc-flow.js", /else pay\.note = (noteOverride \|\| )?r\.j\.message \|\| PAY\.claim; \/\/ buy can capture credits too/], // buy: the start call was sent
+    ["zc-flow.js", /else \{ pay\.note = (noteOverride \|\| )?r\.j\.message \|\| PAY\.claim; pay\.loaded = false; \} \/\/ buy can capture credits too/], // buy: the start call was sent (WO-07 MED-1: then a new quote)
     ["zc-flow.js", /const noteOverride = refusedBeforeCapture && earlierCapture \? PAY\.claim : null;/], // a refused click with an earlier capture: the claim (the flag was set before the click)
     ["zc-flow.js", /which === "link" \? PAY\.notNow : PAY\.claim\);/], // pay and buy calls failing: claim; the link call: no-claim words
     ["pay-link.js", /call\("POST", "\/pay\/link\/confirm", \{ t, orderId: frame\.orderId, resp: ev\.data\.resp \}, CLAIM\)/], // payee confirm after a window
@@ -122,6 +122,7 @@ test("R3 (client): the claim is used only on capture-issued calls (pay and buy, 
     ["zc-flow.js", /pay\.note = pay\.captureIssued \|\| pay\.windowDone \? PAY\.claim : PAY\.checkFailed;/], // the watch ends (CON-03)
     ["pay-link.js", /windowDone = true; \$\("msg"\)\.textContent = CLAIM;/], // payee window paid or failed
     ["pay-link.js", /r\.j\.pending === true\) \{ \$\("msg"\)\.textContent = CLAIM; watch\(\);/], // payee look: paid, game not told yet
+    ["pay-link.js", /s\.j\.pending === true\) \{ \$\("due"\)\.textContent = ""; go\.hidden = true; \$\("msg"\)\.textContent = CLAIM; watch\(\);/], // payee Pay answered pending (WO-07 MED-2)
   ];
   for (const [file, re] of USES) {
     const src = read(file.endsWith("zc-flow.js") ? "packages/game-pack/zc-flow.js" : "public/pay-link.js");
