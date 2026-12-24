@@ -1,0 +1,1 @@
+{"id":"c055-consent-not-noted","repo":".","file":"functions/_lib/auth-core.ts","find":"    await noteShown(env, eh, shown, now);\n","replace":"","test":"tests/consent-record-d24.test.ts","note":"D-24: Get your code no longer records which sentence was shown"}

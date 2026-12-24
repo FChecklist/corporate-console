@@ -4,6 +4,7 @@ import type { D1 } from "../../packages/bridge/src/d1";
 import { tables } from "./tables";
 import { normEmail } from "../../packages/bridge/src/email";
 import { signAssertion, b64uEncode, type Payload, type Act } from "../../packages/bridge/src/assertion";
+import { shownOf, noteShown, confirmSignIn, forgetConsent } from "./consent-record";
 
 export interface Env {
   DB: D1;
@@ -178,7 +179,10 @@ export async function handleAuth(req: Request, env: Env, now: number): Promise<R
   if (post && path === "/auth/request") {
     const b = await readJson(req);
     if (!b || typeof b.email !== "string" || !EMAIL_RE.test(normEmail(b.email))) return fail(400, "invalid", "Please type a valid e-mail address.");
-    if (b.consent !== true) return fail(400, "consent", "Please tick the box to continue.");
+    // D-24 (owner answer A): there is no box to tick. The page sends consent: true when the person presses the button under the sign-in sentence,
+    // and says which version of that sentence it showed. A request without consent, or naming a text this server does not know, is refused.
+    const shown = b.consent === true ? await shownOf(b.shown) : null;
+    if (!shown) return fail(400, "consent", "The request is not complete.");
     const email = normEmail(b.email), eh = await emailHashOf(email);
     const byIp = await bump(env, "ip:" + (await sha256hex("ip|" + ip)), IP_PER_HOUR, now);
     if (!byIp.ok) return tooMany(byIp.waitMin);
@@ -187,6 +191,8 @@ export async function handleAuth(req: Request, env: Env, now: number): Promise<R
     const demo = env.TEST_MODE === "1" && DEMO.has(email);
     const code = demo ? "123456" : String(new DataView(crypto.getRandomValues(new Uint8Array(4)).buffer).getUint32(0) % 1_000_000).padStart(6, "0");
     const link = randHex(24);
+    // the proof without boxes: which sentence was shown (version and sha256) and when; it counts only once this code or its link is used
+    await noteShown(env, eh, shown, now);
     const prev = await tables(env).prepare("SELECT email_sealed, code_hash, link_hash, expires_ms, attempts, sent_ms, consent_ms FROM login_code WHERE email_hash=?").bind(eh).first<any>(); // the code the person may already hold
     const codeHash = await sha256hex(`code|${env.SESSION_PEPPER}|${eh}|${code}`);
     await tables(env).prepare("INSERT INTO login_code(email_hash,email_sealed,code_hash,link_hash,expires_ms,attempts,sent_ms,consent_ms) VALUES(?,?,?,?,?,0,?,?) ON CONFLICT(email_hash) DO UPDATE SET email_sealed=excluded.email_sealed, code_hash=excluded.code_hash, link_hash=excluded.link_hash, expires_ms=excluded.expires_ms, attempts=0, sent_ms=excluded.sent_ms, consent_ms=excluded.consent_ms")
@@ -222,6 +228,8 @@ export async function handleAuth(req: Request, env: Env, now: number): Promise<R
     }
     const gone = await tables(env).prepare("DELETE FROM login_code WHERE email_hash=? AND code_hash=?").bind(eh, row.code_hash).run();
     if (gone.meta.changes !== 1) return json(401, BAD_CODE); // used by someone else a moment ago
+    // the sign-in is done: the sentence shown for this code is recorded with the time of the sign-in
+    await confirmSignIn(env, eh, now, CODE_TTL_MS);
     return startSession(env, eh, row.email_sealed, row.consent_ms, now);
   }
 
@@ -240,6 +248,8 @@ export async function handleAuth(req: Request, env: Env, now: number): Promise<R
     if (!row) return badLink();
     const gone = await tables(env).prepare("DELETE FROM login_code WHERE link_hash=? AND expires_ms>=?").bind(lh, now).run();
     if (gone.meta.changes !== 1) return badLink();
+    // the same record as a sign-in by code
+    await confirmSignIn(env, row.email_hash, now, CODE_TTL_MS);
     return startSession(env, row.email_hash, row.email_sealed, row.consent_ms, now);
   }
 
@@ -268,6 +278,8 @@ export async function handleAuth(req: Request, env: Env, now: number): Promise<R
     await db.prepare("DELETE FROM session WHERE email_hash=?").bind(s.emailHash).run();
     await db.prepare("DELETE FROM login_code WHERE email_hash=?").bind(s.emailHash).run();
     await db.prepare("DELETE FROM console_email WHERE email_hash=?").bind(s.emailHash).run();
+    // the sign-in record goes with the e-mail
+    await forgetConsent(env, s.emailHash);
     return json(200, { ok: true }, { "set-cookie": cookieHeader("0".repeat(64), 0) });
   }
 

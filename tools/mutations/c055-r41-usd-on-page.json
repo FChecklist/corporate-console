@@ -1,0 +1,1 @@
+{"id":"c055-r41-usd-on-page","repo":".","file":"public/404.html","find":"Nothing is wrong with your account or your games.","replace":"Nothing is wrong with your account or your games. Prices are in USD.","test":"tests/legal-words-r41.test.ts","note":"R41: the word USD on a page a person reads"}

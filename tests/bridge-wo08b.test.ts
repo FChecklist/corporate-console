@@ -263,21 +263,21 @@ test("M3: the 0.5.2 sentence the public What's-new page shows states only what t
   expect(r.note).toContain("The three games take it by re-vendoring (WO-29, WO-31, WO-32)"); // the technical note still says who delivers it to a user
 });
 
-test("V1: 0.5.4 (WO-08b) is the newest release, unstamped (not deployed), directly above 0.5.3 (WO-07); package.json, CHANGELOG, KNOWLEDGE and the contract text agree and name the three points", () => {
+test("V1: 0.5.4 (WO-08b) sits directly under the newest release 0.5.5 (WO-09), unstamped (not deployed), directly above 0.5.3 (WO-07); package.json, CHANGELOG, KNOWLEDGE and the contract text agree and name the three points", () => {
   const rel = JSON.parse(read("releases.json"));
-  expect([rel[0].version, rel[1].version, rel[2].version]).toEqual(["0.5.4", "0.5.3", "0.5.2"]); // 0.5.3 is WO-07 (PR 42)
-  expect(rel[0].releasedAt).toBeNull();
-  expect(JSON.parse(read("package.json")).version).toBe("0.5.4");
-  expect(rel[0].userNote.length).toBeGreaterThan(40);
-  expect(/\b(you|your|we|our|us|I|my)\b/i.test(rel[0].userNote)).toBe(false);
-  expect(/audit|commit|rollback|bridge|re-vendor|token|secret|worker|cache/i.test(rel[0].userNote)).toBe(false);
+  expect([rel[0].version, rel[1].version, rel[2].version, rel[3].version]).toEqual(["0.5.5", "0.5.4", "0.5.3", "0.5.2"]);
+  expect([rel[0].releasedAt, rel[1].releasedAt]).toEqual([null, null]);
+  expect(JSON.parse(read("package.json")).version).toBe("0.5.5");
+  expect(rel[1].userNote.length).toBeGreaterThan(40);
+  expect(/\b(you|your|we|our|us|I|my)\b/i.test(rel[1].userNote)).toBe(false);
+  expect(/audit|commit|rollback|bridge|re-vendor|token|secret|worker|cache/i.test(rel[1].userNote)).toBe(false);
   const c = read("CHANGELOG.md"), k = read("docs/KNOWLEDGE.md");
   expect(c.indexOf("## 0.5.4 - 24 Dec 2026")).toBeGreaterThan(-1);
   expect(c.indexOf("## 0.5.4 ")).toBeLessThan(c.indexOf("## 0.5.2 "));
   expect(k).toContain("## 0.5.4 (24 Dec 2026");
   expect(k.indexOf("## 0.5.4 ")).toBeLessThan(k.indexOf("## 0.5.2 "));
-  for (const id of ["M1", "M2", "M3", "PR 40", "WO-08b"]) { expect([id, c.includes(id)]).toEqual([id, true]); expect([id, k.includes(id)]).toEqual([id, true]); expect([id, rel[0].note.includes(id)]).toEqual([id, true]); }
-  expect(rel[0].note).toContain("NOT deployed");
+  for (const id of ["M1", "M2", "M3", "PR 40", "WO-08b"]) { expect([id, c.includes(id)]).toEqual([id, true]); expect([id, k.includes(id)]).toEqual([id, true]); expect([id, rel[1].note.includes(id)]).toEqual([id, true]); }
+  expect(rel[1].note).toContain("NOT deployed");
   const doc = read("docs/CONTRACT_V1.md");
   expect(doc).toContain("`unavailable` 503");
   expect(doc).toContain("one trailing dot");

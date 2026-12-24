@@ -1,0 +1,1 @@
+{"id":"c055-r41-tick-message-back","repo":".","file":"functions/_lib/auth-core.ts","find":"if (!shown) return fail(400, \"consent\", \"The request is not complete.\");","replace":"if (!shown) return fail(400, \"consent\", \"Please tick the box to continue.\");","test":"tests/legal-words-r41.test.ts","note":"R41 / D-24: the sign-in service asks to tick a box again"}

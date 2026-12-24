@@ -1,0 +1,1 @@
+{"id":"c055-consent-unconfirmed-kept","repo":".","file":"functions/_lib/purge.ts","find":"  await dropUnconfirmed(env, now, DAY_MS);\n","replace":"","test":"tests/consent-record-d24.test.ts","note":"D-24: a showing never followed by a sign-in is kept"}

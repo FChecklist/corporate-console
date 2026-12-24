@@ -1,0 +1,1 @@
+{"id":"c055-consent-not-confirmed","repo":".","file":"functions/_lib/auth-core.ts","find":"    await confirmSignIn(env, eh, now, CODE_TTL_MS);\n","replace":"","test":"tests/consent-record-d24.test.ts","note":"D-24: a sign-in by code does not complete the record"}

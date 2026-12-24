@@ -9,6 +9,18 @@ import { HELP_EMAIL } from "../core/errors.js";
 /* e-mail ID: the same function as packages/bridge/src/email.ts (a test keeps the two identical). The system reads an address in lower case, so it shows it that way. */
 const normEmail = (e) => String(e == null ? "" : e).normalize("NFKC").replace(/\s+/g, "").toLowerCase(); // inner spaces go too (checklist A3)
 export const RESEND_AFTER_MS = 30_000;
+/* D-24 (owner answer A, 24 Dec 2026): proof without boxes. The version id of the one sentence under the button; the server keeps the same id and text
+   (functions/_lib/consent-record.ts, SIGNIN_TEXTS) and records the version, the sha256 of the text and the time. A new wording needs a new id in both places. */
+export const SIGNIN_LINE_VERSION = "signin-2026-11-01";
+/** sha256 of the sentence as the page shows it, so the server can check it is the text it knows; undefined where the browser cannot hash (the server then uses its own copy of this version) */
+export async function shownLine(text) {
+  try {
+    const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+    return { v: SIGNIN_LINE_VERSION, sha256: [...new Uint8Array(d)].map((x) => x.toString(16).padStart(2, "0")).join("") };
+  } catch {
+    return { v: SIGNIN_LINE_VERSION };
+  }
+}
 const clock = (ms) => new Date(ms).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }).replace(" AM", " am").replace(" PM", " pm");
 
 export function renderSignIn(outlet, ctx) {
@@ -40,6 +52,10 @@ export function renderSignIn(outlet, ctx) {
     el("p", { class: "hintline", id: "si-newest", text: "Mail can take a minute. If you ask for more than one, use the newest e-mail: older codes stop working. You can also open the link in the e-mail and press the button there." }),
     el("div", { class: "btns" }, resendBtn, backBtn));
 
+  // D-24: the version and sha256 of the sentence this screen shows, made once, ready long before anyone presses Get your code
+  let shown = null;
+  shownLine(form.querySelector("#si-terms").textContent).then((s) => { shown = s; });
+
   let timer = null;
   const stopTimer = () => { if (timer) { clearInterval(timer); timer = null; } };
   /** "Send a new code" opens after the wait; until then it says how long is left */
@@ -58,7 +74,9 @@ export function renderSignIn(outlet, ctx) {
     emailF.clear(); say("");
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.value.trim())) return emailF.show("Please type your email address, then press Get your code.");
     sendBtn.disabled = true; resendBtn.disabled = true; say("Sending…"); // locked while it works: a second tap would make the first code useless
-    const r = await api.auth.request(email.value.trim(), true);
+    // the server records which sentence this page showed under the button (version and sha256 of its text) and when: no box to tick.
+    // The hash is made once when the screen is drawn; if it is not ready yet, only the version goes and the server uses its own copy of that text.
+    const r = await api.auth.request(email.value.trim(), true, shown || { v: SIGNIN_LINE_VERSION });
     sendBtn.disabled = false;
     if (!r.ok && r.json?.error === "mail_slow") { // the mail service may still deliver this mail and its code works: keep the code box open and make the person wait before asking again (a second mail would replace this code)
       say(""); form.classList.add("hide"); codeForm.classList.remove("hide"); codeBox.focus();
