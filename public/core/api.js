@@ -27,7 +27,7 @@ export function createApi({ games, consoleOrigin = "", fetchFn = (...a) => fetch
   // ---- the console's own sign-in service ----
   const own = (path, body, method = "POST") => call(consoleOrigin + path, { method, credentials: "include", headers: { "content-type": "application/json", ...(method === "POST" ? { "x-console": "1" } : {}) }, body: method === "POST" ? JSON.stringify(body ?? {}) : undefined });
   const auth = {
-    request: (email, consent) => own("/auth/request", { email, consent }),
+    request: (email, consent, shown) => own("/auth/request", { email, consent, shown }),
     verify: (email, code) => own("/auth/verify", { email, code }),
     me: () => own("/auth/me", undefined, "GET"),
   };

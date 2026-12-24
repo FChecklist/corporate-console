@@ -4,6 +4,7 @@
 import { signAssertion, b64uEncode, type Payload } from "../../packages/bridge/src/assertion";
 import type { Env } from "./auth-core";
 import { tables } from "./tables";
+import { dropUnconfirmed, forgetConsent } from "./consent-record";
 
 export const DAY_MS = 86400_000;
 const IST_MS = 19_800_000;
@@ -22,6 +23,8 @@ export async function purgeExpired(env: Env, now: number, doFetch: typeof fetch 
   out.codes = (await tables(env).prepare("DELETE FROM login_code WHERE expires_ms<?").bind(now - DAY_MS).run()).meta.changes;
   out.sessions = (await tables(env).prepare("DELETE FROM session WHERE expires_ms<?").bind(now).run()).meta.changes;
   out.rates = (await tables(env).prepare("DELETE FROM rate WHERE win_start_ms<?").bind(now - 2 * 3600_000).run()).meta.changes;
+  // D-24 sign-in record: a showing that never led to a sign-in is not kept past a day
+  await dropUnconfirmed(env, now, DAY_MS);
   // e-mails whose time has come: last_seen + 366 IST days (midnight) is not after now
   // anything due was last seen more than 365 days ago (the exact IST-midnight rule is checked per row)
   const rows = (await tables(env).prepare("SELECT email_hash, last_seen_ms FROM console_email WHERE last_seen_ms<=? ORDER BY last_seen_ms LIMIT ?").bind(now - RETENTION_DAYS * DAY_MS, Math.max(1, Math.min(500, opts.maxEmails ?? 500))).all<{ email_hash: string; last_seen_ms: number }>()).results;
@@ -45,6 +48,8 @@ export async function purgeExpired(env: Env, now: number, doFetch: typeof fetch 
     if (gone.meta.changes !== 1) continue; // the person signed in again while the games were being asked: keep them
     await tables(env).prepare("DELETE FROM session WHERE email_hash=?").bind(r.email_hash).run();
     await tables(env).prepare("DELETE FROM login_code WHERE email_hash=?").bind(r.email_hash).run();
+    // the sign-in record (D-24) goes with the e-mail
+    await forgetConsent(env, r.email_hash);
     out.emails++;
   }
   return out;
