@@ -11,3 +11,11 @@ A small set of files that are the SAME in every game's console page. They hold n
 | `pack.css` | Styles for the above, light and dark. |
 
 Each game adds ONE small file, `live-game.js`, that tells the pack what the game can do (`can`, `do`, `links`), what to say (`story`, counts) and, for the log page, `window.CTLogLoad`. Changing the pack: edit it in the console repo, run its tests, then run `vendor-pack` for each game inside that game's own package (never edit the copy).
+
+## Publish without a tick box (decision D-24, console 0.5.7)
+
+A game switches its publish step to the box-free form by adding `publishLine: { v, text }` to `window.ZFLOW_GAME`: `v` is a version id for the sentence, `text` is the sentence. The words are the game's own approved legal text; the pack writes none.
+
+- The pack shows the sentence above **Publish**, draws no box, and sends `consent: { v, sha256 }` (`sha256` of the sentence shown; left out only where the browser cannot hash).
+- **Change the game's server first.** It must accept this form, refuse a version or hash it does not know, and store version, sha256 and its own time, with no extra personal data. Setting `publishLine` before that stops publishing.
+- Without `publishLine` the game's own terms boxes are drawn as before.

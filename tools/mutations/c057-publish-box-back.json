@@ -1,0 +1,1 @@
+{"id": "c057-publish-box-back", "repo": ".", "file": "packages/game-pack/zc-flow.js", "find": "if (!line) ctl = mountConsent(consent, go);", "replace": "if (line) box.append(el(\"input\", { type: \"checkbox\" })); ctl = mountConsent(consent, go);", "test": "tests/publish-line-d24.test.ts", "note": "D-24: a tick box comes back on a game with a publishLine"}

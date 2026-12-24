@@ -43,26 +43,26 @@ test("round 14: the build's version, footer source (version.json) and sitemap da
   const latest = publicReleases(releases)[0];
   expect(latest.version).toBe("0.4.17"); // the head's 0.4.18 is unstamped: this head's build reports the last released version
   expect(latest.releasedAt).toBeTruthy();
-  expect(releases[0].version).toBe("0.5.6");
-  expect(releases[0].releasedAt).toBeNull();
-  expect(releases[1].version).toBe("0.5.5");
+  expect(releases[1].version).toBe("0.5.6");
   expect(releases[1].releasedAt).toBeNull();
-  expect(releases[2].version).toBe("0.5.4");
+  expect(releases[2].version).toBe("0.5.5");
   expect(releases[2].releasedAt).toBeNull();
-  // 0.5.3 (WO-07, 23 Dec 2026) sits above it too
-  expect(releases[3].version).toBe("0.5.3");
+  expect(releases[3].version).toBe("0.5.4");
   expect(releases[3].releasedAt).toBeNull();
-  // 0.5.2 (WO-08, 23 Dec 2026) sits above the unstamped 0.5.1, 0.5.0, 0.4.19 and 0.4.18; all seven are unstamped
-  expect(releases[4].version).toBe("0.5.2");
+  // 0.5.3 (WO-07, 23 Dec 2026) sits above it too
+  expect(releases[4].version).toBe("0.5.3");
   expect(releases[4].releasedAt).toBeNull();
-  expect(releases[5].version).toBe("0.5.1");
+  // 0.5.2 (WO-08, 23 Dec 2026) sits above the unstamped 0.5.1, 0.5.0, 0.4.19 and 0.4.18; all seven are unstamped
+  expect(releases[5].version).toBe("0.5.2");
   expect(releases[5].releasedAt).toBeNull();
-  expect(releases[6].version).toBe("0.5.0");
+  expect(releases[6].version).toBe("0.5.1");
   expect(releases[6].releasedAt).toBeNull();
-  expect(releases[7].version).toBe("0.4.19");
+  expect(releases[7].version).toBe("0.5.0");
   expect(releases[7].releasedAt).toBeNull();
-  expect(releases[8].version).toBe("0.4.18");
+  expect(releases[8].version).toBe("0.4.19");
   expect(releases[8].releasedAt).toBeNull();
+  expect(releases[9].version).toBe("0.4.18");
+  expect(releases[9].releasedAt).toBeNull();
   const build = readFileSync(join(root, "build.mjs"), "utf8");
   expect(build).toContain("const lastReleased = publicReleases(releases)[0];");
   expect(build).toContain("publicReleases(existsSync(join(ROOT, \"releases.json\"))");

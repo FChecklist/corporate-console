@@ -37,11 +37,11 @@ export type Shown = { v: string; sha256: string };
  * Reads what the page says it showed: { v, sha256 } in the request body.
  * Returns the version and hash to record, or null when the request names a text the server does not know
  * (an unknown version, or a hash that is not the hash of that version's text): such a request is refused.
- * A request without "shown" comes from the same deployed page as this server, so it is recorded with the current version.
+ * A request without "shown" says nothing about what the person saw (for example a page kept from an older release),
+ * so the caller does not ask here and writes no record: a record is never made up.
  */
 export async function shownOf(raw: unknown): Promise<Shown | null> {
-  if (raw === undefined || raw === null) return { v: SIGNIN_CURRENT, sha256: await textSha256(SIGNIN_TEXTS[SIGNIN_CURRENT]) };
-  if (typeof raw !== "object") return null;
+  if (typeof raw !== "object" || raw === null) return null;
   const v = (raw as any).v, sha = (raw as any).sha256;
   if (typeof v !== "string" || !Object.prototype.hasOwnProperty.call(SIGNIN_TEXTS, v)) return null;
   const want = await textSha256(SIGNIN_TEXTS[v]);

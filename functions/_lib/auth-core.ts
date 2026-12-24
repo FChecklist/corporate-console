@@ -181,8 +181,10 @@ export async function handleAuth(req: Request, env: Env, now: number): Promise<R
     if (!b || typeof b.email !== "string" || !EMAIL_RE.test(normEmail(b.email))) return fail(400, "invalid", "Please type a valid e-mail address.");
     // D-24 (owner answer A): there is no box to tick. The page sends consent: true when the person presses the button under the sign-in sentence,
     // and says which version of that sentence it showed. A request without consent, or naming a text this server does not know, is refused.
-    const shown = b.consent === true ? await shownOf(b.shown) : null;
-    if (!shown) return fail(400, "consent", "The request is not complete.");
+    // A page that names no text can still sign in, but nothing is recorded for it.
+    const named = b.shown !== undefined && b.shown !== null;
+    const shown = named ? await shownOf(b.shown) : undefined;
+    if (b.consent !== true || shown === null) return fail(400, "consent", "The request is not complete.");
     const email = normEmail(b.email), eh = await emailHashOf(email);
     const byIp = await bump(env, "ip:" + (await sha256hex("ip|" + ip)), IP_PER_HOUR, now);
     if (!byIp.ok) return tooMany(byIp.waitMin);
@@ -192,7 +194,7 @@ export async function handleAuth(req: Request, env: Env, now: number): Promise<R
     const code = demo ? "123456" : String(new DataView(crypto.getRandomValues(new Uint8Array(4)).buffer).getUint32(0) % 1_000_000).padStart(6, "0");
     const link = randHex(24);
     // the proof without boxes: which sentence was shown (version and sha256) and when; it counts only once this code or its link is used
-    await noteShown(env, eh, shown, now);
+    if (shown) await noteShown(env, eh, shown, now);
     const prev = await tables(env).prepare("SELECT email_sealed, code_hash, link_hash, expires_ms, attempts, sent_ms, consent_ms FROM login_code WHERE email_hash=?").bind(eh).first<any>(); // the code the person may already hold
     const codeHash = await sha256hex(`code|${env.SESSION_PEPPER}|${eh}|${code}`);
     await tables(env).prepare("INSERT INTO login_code(email_hash,email_sealed,code_hash,link_hash,expires_ms,attempts,sent_ms,consent_ms) VALUES(?,?,?,?,?,0,?,?) ON CONFLICT(email_hash) DO UPDATE SET email_sealed=excluded.email_sealed, code_hash=excluded.code_hash, link_hash=excluded.link_hash, expires_ms=excluded.expires_ms, attempts=0, sent_ms=excluded.sent_ms, consent_ms=excluded.consent_ms")

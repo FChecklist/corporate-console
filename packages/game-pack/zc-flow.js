@@ -735,6 +735,18 @@
     if (window.TermsBox) { let tb = null; btn.disabled = true; window.TermsBox.mount(box, "K1", { base: BASE, btn }).then((x) => { tb = x; }); return { payload: () => (tb ? tb.terms() : null) }; }
     return { payload: () => null };
   }
+  /** D-24, proof without boxes. A game whose own server keeps the publish record says so in its descriptor: publishLine: { v, text }.
+      The pack then shows that one line with no box to tick and sends the version and the sha256 of the text shown; the game server adds the time.
+      A game without publishLine keeps its own terms boxes, because its server still asks for them. */
+  const publishLine = () => (G.publishLine && G.publishLine.v && G.publishLine.text ? G.publishLine : null);
+  async function shownProof(v, text) {
+    try {
+      const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+      return { v, sha256: [...new Uint8Array(d)].map((x) => x.toString(16).padStart(2, "0")).join("") };
+    } catch {
+      return { v };
+    }
+  }
   registry[5] = (box) => {
     const houses = housesOf(window.ZG), msg = el("p", { class: "zf-msg", role: "status", id: "zf-msg5" });
     const rewards = buildRewards(prizes.sel || {}, prizes.bumper, prizes.tix, prizes.cur);
@@ -751,21 +763,23 @@
     if (G.rehearsal) box.append(rehearsalPreview());
     const consent = el("div", { id: "zf-consent" });
     let ctl = null; // the terms ticks, whichever way this game draws them (see mountConsent)
-    box.append(consent);
+    const line = publishLine();
+    const terms = line ? el("p", { class: "zf-small", id: "zf-terms", text: line.text }) : null;
+    box.append(terms || consent);
     const go = el("button", { type: "button", class: "zf-go", id: "zf-publish", "data-needs": "K1", onclick: async () => {
       const bad = contactProblems(pub.email, pub.phone);
       if (bad.length) { msg.textContent = bad[0]; return; }
       if (!state.eid) { msg.textContent = "Please save step 1 first."; return; }
       go.disabled = true; msg.textContent = "Publishing…";
       try {
-        const pr = await call("POST", `/api/z/${state.eid}/publish`, { email: pub.email.trim(), phone: pub.phone, consent: ctl ? ctl.payload() || undefined : undefined });
+        const pr = await call("POST", `/api/z/${state.eid}/publish`, { email: pub.email.trim(), phone: pub.phone, consent: terms ? await shownProof(line.v, terms.textContent) : ctl ? ctl.payload() || undefined : undefined });
         try { if (window.CTK) window.CTK.set("ctz-email", pub.email.trim()); else sessionStorage.setItem("ctz-email", pub.email.trim()); } catch { /* optional */ }
         state.info = { published: true, paid: !!(pr && pr.paid), payPage: pr && pr.payPage, shareUrl: pr && pr.shareUrl };
         done(5);
       } catch (e) { go.disabled = false; msg.textContent = e.message; }
     } }, "Publish");
     box.append(msg, go);
-    ctl = mountConsent(consent, go); // Publish waits for the ticks
+    if (!line) ctl = mountConsent(consent, go); // Publish waits for the ticks
   };
 
   /* ---- Step 6: Pay. The page asks the console; the console asks Moneypenny. This page never talks to a payment company. ---- */

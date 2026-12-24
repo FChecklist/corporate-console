@@ -3,6 +3,14 @@
 Newest first. Rule: every deploy bumps the version and adds an entry here (standard of 20 Nov 2026).
 Numbering: 0.4.0 = `GET /api/me` for Home and the games. 0.3.2 = the line before it (audit fixes for 0.3.1: the one-time sign-in code survives a reload; the offline worker in browsers without `cookieStore`). 0.3.1 = audit fixes for 0.3.0: a decline ends the worker and cache on every page. 0.3.0 = consent order, step banner text, forms, 404 (the same branch; it was audited FAIL on its first head and is not deployed). 0.2.2 = banners, SEO, plain errors (live). 0.1.1 = PR #4 (bridge tests, no code change). 0.2.0 and 0.2.1 = PR #2 (these entries). They deploy together; the build carries 0.2.1.
 
+## 0.5.7 - 24 Dec 2026 (work order WO-09 second pass, owner decision D-24; NOT deployed; sits on top of the unreleased 0.5.6)
+
+Point ids: REG-S0477, REG-S1327, P1-G9. Closes two gaps left by 0.5.5.
+- `packages/game-pack/zc-flow.js`: a game that sets `publishLine: { v, text }` gets a publish step with no tick box; the pack sends the version and sha256 of the line shown. Without it the game's own boxes stay, so **publish is not yet box-free in any game**. Each game server must accept and store the record first (`docs/GAME_PACK.md`).
+- `functions/_lib/auth-core.ts`: a sign-in request that names no shown text signs in as before and writes no record. 0.5.5 assumed the current version, which could record a sentence the person never saw.
+- R41 read-through: unchanged. Sign-in sentence, payment code and every switch: unchanged.
+- Tests: `tests/publish-line-d24.test.ts`, one more in `tests/consent-record-d24.test.ts` (mutations `tools/mutations/c057-*.json`).
+
 ## 0.5.6 - 24 Dec 2026 (work order WO-08c, owner wording rule "participant"; NOT deployed; sits on top of the unreleased 0.5.5)
 
 Point id: WO-08c. Patch bump: the shared bridge (`packages/bridge`) only; nothing else the console shows or saves changes.

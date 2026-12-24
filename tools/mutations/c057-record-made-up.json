@@ -1,0 +1,1 @@
+{"id": "c057-record-made-up", "repo": ".", "file": "functions/_lib/auth-core.ts", "find": "const shown = named ? await shownOf(b.shown) : undefined;", "replace": "const shown = await shownOf(named ? b.shown : { v: \"signin-2026-11-01\" });", "test": "tests/consent-record-d24.test.ts", "note": "D-24: a record is made up for a page that named no text"}
