@@ -1,0 +1,1 @@
+{"id":"c055-consent-any-hash","repo":".","file":"functions/_lib/consent-record.ts","find":"  if (sha !== undefined \u0026\u0026 sha !== want) return null;\n","replace":"","test":"tests/consent-record-d24.test.ts","note":"D-24: a hash of other words is accepted"}

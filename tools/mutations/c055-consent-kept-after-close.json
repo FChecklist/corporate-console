@@ -1,0 +1,1 @@
+{"id":"c055-consent-kept-after-close","repo":".","file":"functions/_lib/auth-core.ts","find":"    await forgetConsent(env, s.emailHash);\n","replace":"","test":"tests/consent-record-d24.test.ts","note":"D-24: Close my account keeps the sign-in record"}
