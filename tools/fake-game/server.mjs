@@ -149,7 +149,7 @@ export async function handle(S, req) {
     return ok({});
   }
   if (req.method === "POST" && p === "/api/console/preview") {
-    if (S.persona === "old") return err(404, "not_found", "This game does not offer the player's screen view yet.");
+    if (S.persona === "old") return err(404, "not_found", "This game does not offer the participant's screen view yet.");
     const k = keyOf(); if (!k) return err(403, "forbidden", "Please sign in again.");
     const g = S.games.find((x) => x.eid === body?.eid);
     if (!g || !(k.kind === "master" ? g.orgSub === k.sub : k.eid === g.eid)) return err(403, "forbidden", "You do not have a role in this game.");

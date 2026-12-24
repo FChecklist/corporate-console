@@ -56,7 +56,7 @@ After a good `session` assertion the game mints ordinary game keys (they work wi
 | `POST /api/console/handoff` | a key for that game | A one-time address (valid 60 seconds) that opens the game's own Organizer / Host / big-screen / tournament page: `.../signin.html?t=<48 hex>&go=console&e=<game>`. **`target: "new"` (Start a new game, added 29 Oct 2026, optional):** no `eid`; only the Organizer's own key may ask; the address ends `e=_new_`; redeeming it gives an Organizer key that lives 2 hours (not 16) and belongs to no single game, and the game's sign-in page then opens its own Step 1 (`zc.html?new=1`, which makes the draft with the game's defaults). A game that does not know `_new_` yet must answer its ordinary error page; nothing else changes. |
 | `POST /api/console/handoff/redeem` | the token | Called by the game's own sign-in page. Single use. Gives a 16 hour key for that game and role. A scanner that only opens the link (GET) uses up nothing. |
 | `POST /api/console/signout` | a key made by the console | Ends that key and every other console key made for the same person in this game (organizer key, hand-off keys). The console calls it once for each key it holds when the person signs out. |
-| `POST /api/console/preview` | a key for that game | Address of the Player's screen view with a short-lived token (15 minutes). Only that path may be shown inside the console, and only by the console. |
+| `POST /api/console/preview` | a key for that game | Address of the Participant's screen view with a short-lived token (15 minutes). Only that path may be shown inside the console, and only by the console. |
 | `POST /api/console/purge-email` | assertion `purge` | Removes this person's e-mail and role rows (the 365-day rule). Invoices and legal records stay. |
 | `POST /api/z/{id}/upgrade-quote` | a key for that game | `{toPack}` gives price of the new size, what was paid, credit used and the difference to pay. Only a bigger size, only before the game starts (`too_late` otherwise). |
 | `GET /api/z/{id}/log?since=<seq>` | a key for that game | Game log rows after `since`, with a cursor `next`. Organizer sees all, Host their own and shared milestones, Co-host only their own. |
@@ -79,7 +79,7 @@ Success: `{"ok": true, ...}`. Failure: `{"ok": false, "error": "<code>", "messag
 ## 7. Open points that the games decide while building (nothing here blocks the console)
 
 1. The event log lives in a NEW file (for example `eventlog.ts`); `gamelog.ts` (the end-of-game summary) stays as it is.
-2. The Player's screen view lives at `/screenview/<game>` because `/preview` already means "Test your brand moment".
+2. The Participant's screen view lives at `/screenview/<game>` because `/preview` already means "Test your brand moment".
 3. `paidBy: link` appears for payments made through a shared pay link.
 4. A US dollar price is in `sizes[].usdMinor`; `null` only if a game has no dollar price for a size (today every size has one).
 5. Luck by Chance must first take the Tambola hardening port; its bridge comes second.
@@ -87,7 +87,7 @@ Success: `{"ok": true, ...}`. Failure: `{"ok": false, "error": "<code>", "messag
 ## 8. Addendum of 29 October 2026 (all fields OPTIONAL; contract stays v1; the 40 original cases pass unchanged)
 
 1. `POST /api/console/handoff`: the optional target `new` ("Start a new game", see section 4) and the address now ends `&to=<target>` (organizer, host, big, tournament) so the game's sign-in page can open the page that was asked for instead of always the Organizer screen. A game that ignores `to` keeps working as before.
-2. `GET /api/console/capabilities`: optional `previewUrl` = `/screenview/` (the path where the game serves the Player's screen view; present only when `features.preview` is true).
+2. `GET /api/console/capabilities`: optional `previewUrl` = `/screenview/` (the path where the game serves the Participant's screen view; present only when `features.preview` is true).
 3. `GET /api/console/live`: optional `story` (one plain sentence up to 160 letters, for example "Running. 30 of 75 called.") and `counts` (`joined`, `waiting`, `done`, `total`: whole numbers). Counts only; never a name.
 4. `POST /api/console/purge-email`: optional `rolesErased` (how many Host / Co-host rows were erased). Close my account in the console reports it.
 6. `POST /api/console/handoff` targets `pay` and `publish` (30 Oct 2026): the address ends `&to=pay` or `&to=publish`, so the game opens its payment step or its Check-and-publish step directly. With `target: "new"` the request may carry `"free": true` ("Try a free game"): the address then ends `&free=1` and the game opens its Step 2 with the 10-person Rs 0 size chosen. A game that does not know these words opens its ordinary page.

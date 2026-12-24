@@ -383,12 +383,12 @@ export async function handleConsole<Env>(ad: Adapter<Env>, req: Request, env: En
   }
 
   if (req.method === "POST" && path === "/api/console/preview") {
-    if (!ad.previewUrl) return err(404, "not_found", "This game does not offer the player's screen view yet.");
+    if (!ad.previewUrl) return err(404, "not_found", "This game does not offer the participant's screen view yet.");
     if (!body || typeof body.eid !== "string" || !EID_RE.test(body.eid)) return err(400, "invalid", "The request is not complete.");
     const a = await keyOf();
     if (!(await mayUse(a, body.eid))) return err(403, "forbidden", "You do not have a role in this game.");
     const p = await ad.previewUrl(env, { eid: body.eid, nowMs });
-    return p ? ok(p) : err(404, "not_found", "This game does not offer the player's screen view yet.");
+    return p ? ok(p) : err(404, "not_found", "This game does not offer the participant's screen view yet.");
   }
 
   return err(404, "not_found", "There is nothing at this address.");
