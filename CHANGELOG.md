@@ -3,6 +3,14 @@
 Newest first. Rule: every deploy bumps the version and adds an entry here (standard of 20 Nov 2026).
 Numbering: 0.4.0 = `GET /api/me` for Home and the games. 0.3.2 = the line before it (audit fixes for 0.3.1: the one-time sign-in code survives a reload; the offline worker in browsers without `cookieStore`). 0.3.1 = audit fixes for 0.3.0: a decline ends the worker and cache on every page. 0.3.0 = consent order, step banner text, forms, 404 (the same branch; it was audited FAIL on its first head and is not deployed). 0.2.2 = banners, SEO, plain errors (live). 0.1.1 = PR #4 (bridge tests, no code change). 0.2.0 and 0.2.1 = PR #2 (these entries). They deploy together; the build carries 0.2.1.
 
+## 0.5.8 - 24 Dec 2026 (payment screen P7, switched OFF; NOT deployed; sits on top of the unreleased 0.5.7)
+
+- New screen `public/screens/pay.js` at `#/pay/<game>/<game id>/<size>`: order (Moneypenny credits, payee IT Services by Rajat Agarwal, ₹ or US$), result, invoice. No tick box, no Accept button.
+- OFF: `public/core/flags.js` `payScreen: false`. The address shows Home, nothing links to it, and no new call is made.
+- It calls only the existing `/pay/quote`, `/pay/pay`, `/pay/buy`, `/pay/confirm`, `/pay/check`. No server code, price or live switch changed.
+- The invoice is the game's own invoice address from Billing. When Billing lists none, the screen says so.
+- Tests: `tests/pay-screen-p7.test.ts` (test double: the real pay routes over a fake Moneypenny and a fake game; mutations `tools/mutations/p7-*.json`).
+
 ## 0.5.7 - 24 Dec 2026 (work order WO-09 second pass, owner decision D-24; NOT deployed; sits on top of the unreleased 0.5.6)
 
 Point ids: REG-S0477, REG-S1327, P1-G9. Closes two gaps left by 0.5.5.

@@ -6,6 +6,7 @@ export const TERMS_URL = "https://home.corporatetambola.com/terms";
 import { el, clear } from "./dom.js";
 import { createApi } from "./api.js";
 import { menuItems, partsOf, menuFor } from "./routes.js";
+import { FLAGS } from "./flags.js";
 import { showVersion } from "./version.js";
 import { startConsent, readOptional, currentState } from "./consent.js";
 import { syncOffline } from "./offline.js";
@@ -52,6 +53,7 @@ async function screenFor(route, outlet, copy) {
   if (first === "create") return (await import("../screens/create.js")).renderCreate(outlet, ctx, { pick: parts[1], free: parts[2] === "free", from: cameFrom });
   if (first === "control") return (await import("../screens/control.js")).renderControl(outlet, ctx);
   if (first === "billing") return (await import("../screens/billing.js")).renderBilling(outlet, ctx);
+  if (first === "pay" && FLAGS.payScreen) return (await import("../screens/pay.js")).renderPay(outlet, ctx, { game: parts[1], eid: parts[2], item: parts[3] }); // switched off: the address shows Home
   if (first === "account") return (await import("../screens/account.js")).renderAccount(outlet, ctx);
   if (first === "view") return (await import("../screens/playerview.js")).renderPlayerView(outlet, ctx, parts[1], parts[2]);
   return (await import("../screens/home.js")).renderHome(outlet, ctx);
