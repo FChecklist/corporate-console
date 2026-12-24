@@ -20,7 +20,7 @@ test("0.4.9 is in the release list (0.4.10 sits above it), dated 6 Dec 2026, not
   expect(releases.find((x: any) => x.version === "0.4.8").version).toBe("0.4.8");
   expect(releases.find((x: any) => x.version === "0.4.7").version).toBe("0.4.7");
   // 0.4.10 now sits above it
-  expect(JSON.parse(read("package.json")).version).toBe(releases.find((x: any) => x.version === "0.5.5").version);
+  expect(JSON.parse(read("package.json")).version).toBe(releases.find((x: any) => x.version === "0.5.6").version);
   const c = read("CHANGELOG.md");
   expect(c.indexOf("## 0.4.9 ")).toBeGreaterThan(-1);
   expect(c.indexOf("## 0.4.9 ")).toBeLessThan(c.indexOf("## 0.4.8 "));
