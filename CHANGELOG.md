@@ -3,6 +3,14 @@
 Newest first. Rule: every deploy bumps the version and adds an entry here (standard of 20 Nov 2026).
 Numbering: 0.4.0 = `GET /api/me` for Home and the games. 0.3.2 = the line before it (audit fixes for 0.3.1: the one-time sign-in code survives a reload; the offline worker in browsers without `cookieStore`). 0.3.1 = audit fixes for 0.3.0: a decline ends the worker and cache on every page. 0.3.0 = consent order, step banner text, forms, 404 (the same branch; it was audited FAIL on its first head and is not deployed). 0.2.2 = banners, SEO, plain errors (live). 0.1.1 = PR #4 (bridge tests, no code change). 0.2.0 and 0.2.1 = PR #2 (these entries). They deploy together; the build carries 0.2.1.
 
+## 0.5.6 - 24 Dec 2026 (work order WO-08c, owner wording rule "participant"; NOT deployed; sits on top of the unreleased 0.5.5)
+
+Point id: WO-08c. Patch bump: the shared bridge (`packages/bridge`) only; nothing else the console shows or saves changes.
+- `packages/bridge/src/bridge.ts`, `POST /api/console/preview`: both answers (the game has no screen view; the game gives no address for this game) now say "This game does not offer the participant's screen view yet." (was "This game does not offer the player's screen view yet."). Status 404, code `not_found` and the order of the checks are unchanged. The Lucky Draw game's own customer-text test refuses the old word in the files it takes from here.
+- The same word in what goes with the bridge: `contract/fixtures.json` (the name of the preview fixture, copied into each game's contract tests), `docs/CONTRACT_V1.md` (three mentions of the Participant's screen view, the name the console's own screen already uses) and `tools/fake-game/server.mjs` (its copy of the answer). No other sentence of `packages/bridge` (source and test kit) or of the contract files used the word.
+- The games take the new bridge by re-vendoring (`tools/vendor-bridge.mjs --game <game>`; `--check` reports the drift until then). Nothing was run against a game here.
+- No payment logic, price, seller identity, TEST_MODE or switch changed. Tests: `tests/bridge-participant-wo08c.test.ts` (5 tests; 3 fail on the 0.5.5 bridge, commit 756266133e, and all pass on this one; mutation `tools/mutations/wo08c-player-word-back.json`). Release pins shifted by one.
+
 ## 0.5.5 - 24 Dec 2026 (work order WO-09, owner decision D-24 answer A: proof without boxes; NOT deployed; sits on top of the unreleased 0.5.4)
 
 Point ids: REG-S0477, REG-S1327 (sign-in half; the publish half is stored by the three game servers and is not in this repo), P1-G9 (the console part of the legal-words test R41 read-through).

@@ -1,5 +1,11 @@
 [
  {
+  "version": "0.5.6",
+  "releasedAt": null,
+  "note": "console 0.5.6 (24 Dec 2026, work order WO-08c, owner wording rule: always the word participant; NOT deployed; releasedAt is null until tools/deploy/stamp-release.mjs sets it at deploy; sits on top of the unreleased 0.5.5). Point id: WO-08c. Shared bridge only (packages/bridge, copied byte for byte into every game): the two answers of POST /api/console/preview now say \"This game does not offer the participant's screen view yet.\" (the word before was the one the owner rule refuses); status 404, code not_found and the order of checks are unchanged. The same word in contract/fixtures.json (one fixture name), docs/CONTRACT_V1.md and tools/fake-game. The games take it by re-vendoring (tools/vendor-bridge.mjs). No payment logic, price or switch changed.",
+  "userNote": "The games' shared answer about the screen view now uses the word participant, as everywhere else in the console."
+ },
+ {
   "version": "0.5.5",
   "releasedAt": null,
   "note": "console 0.5.5 (24 Dec 2026, work order WO-09, owner decision-pack answer A for D-24: proof without boxes; NOT deployed; releasedAt is null until tools/deploy/stamp-release.mjs sets it at deploy; sits on top of the unreleased 0.5.4). Point ids: REG-S0477, REG-S1327 (sign-in half; the publish half is stored by the game servers), P1-G9 (console part of the legal-words test R41). No tick box on sign-in: the server keeps the version of the sign-in sentence shown, the sha256 of its text and the time shown and signed in, keyed only by the existing e-mail hash (no IP, device or name), in consent_record (made on first use; migrations/0006_consent_record.sql is the repo copy), deleted with the e-mail. The sign-in service no longer asks to tick a box. The sign-in sentence decided on 23 Dec is unchanged. No payment logic, price or switch changed.",
