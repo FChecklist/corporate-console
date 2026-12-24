@@ -1,5 +1,11 @@
 [
  {
+  "version": "0.5.7",
+  "releasedAt": null,
+  "note": "console 0.5.7 (24 Dec 2026, work order WO-09 second pass, owner decision D-24; NOT deployed; releasedAt is null until tools/deploy/stamp-release.mjs sets it at deploy; sits on top of the unreleased 0.5.6). Point ids: REG-S0477, REG-S1327, P1-G9. Game pack: a game that sets publishLine in its descriptor gets a publish step with no tick box that sends the version and sha256 of the line shown; a game without it keeps its own boxes, so publish is NOT yet box-free in any game. Sign-in: a request that names no shown text writes no record (before, the current version was assumed). No payment logic, price or switch changed.",
+  "userNote": "The console now keeps a note of the sign-in wording only when your screen says which wording it showed."
+ },
+ {
   "version": "0.5.6",
   "releasedAt": null,
   "note": "console 0.5.6 (24 Dec 2026, work order WO-08c, owner wording rule: always the word participant; NOT deployed; releasedAt is null until tools/deploy/stamp-release.mjs sets it at deploy; sits on top of the unreleased 0.5.5). Point id: WO-08c. Shared bridge only (packages/bridge, copied byte for byte into every game): the two answers of POST /api/console/preview now say \"This game does not offer the participant's screen view yet.\" (the word before was the one the owner rule refuses); status 404, code not_found and the order of checks are unchanged. The same word in contract/fixtures.json (one fixture name), docs/CONTRACT_V1.md and tools/fake-game. The games take it by re-vendoring (tools/vendor-bridge.mjs). No payment logic, price or switch changed.",

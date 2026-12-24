@@ -1,4 +1,4 @@
-// FALSIFIED BY: c055-consent-not-noted, c055-consent-not-confirmed, c055-consent-any-hash, c055-consent-kept-after-close, c055-consent-unconfirmed-kept
+// FALSIFIED BY: c055-consent-not-noted, c055-consent-not-confirmed, c055-consent-any-hash, c055-consent-kept-after-close, c055-consent-unconfirmed-kept, c057-record-made-up
 /*
  * CORP_TAMBOLA / console 0.5.5 / WO-09 / 24 Dec 2026. Owner decision D-24, answer A: proof without boxes.
  * Points: REG-S1327 (the server stores the document version, the sha256 of the shown text and a timestamp at sign-in, no extra personal data),
@@ -89,6 +89,14 @@ test("REG-S1327: a page that names a text the server does not know (another vers
     const r = await s.call("/auth/request", { email, consent: true, shown }, NOW);
     expect([JSON.stringify(shown), r.status, r.json.error]).toEqual([JSON.stringify(shown), 400, "consent"]);
   }
+  expect(s.rows()).toEqual([]);
+});
+
+test("REG-S1327: a sign-in request that names no shown text signs in as before but writes no record", async () => {
+  const s = await setup();
+  const email = "demo39@demo-test.invalid";
+  expect((await s.call("/auth/request", { email, consent: true }, NOW)).status).toBe(200);
+  expect((await s.call("/auth/verify", { email, code: s.codeOf() }, NOW + 1000)).status).toBe(200);
   expect(s.rows()).toEqual([]);
 });
 

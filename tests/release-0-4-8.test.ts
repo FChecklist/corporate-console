@@ -23,7 +23,7 @@ test("0.4.8 is in the release list (0.4.9 sits above it), stamped at its deploy 
   expect(r.userNote).toMatch(/\byou\b/i);
   expect(releases.find((x: any) => x.version === "0.4.7").version).toBe("0.4.7");
   // 0.4.9 now sits above it
-  expect(JSON.parse(read("package.json")).version).toBe(releases.find((x: any) => x.version === "0.5.6").version);
+  expect(JSON.parse(read("package.json")).version).toBe(releases.find((x: any) => x.version === "0.5.7").version);
 });
 
 test("CHANGELOG.md and docs/KNOWLEDGE.md carry 0.4.8; the runbook's cron step copies no console key and no database id", () => {

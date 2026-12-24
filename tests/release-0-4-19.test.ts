@@ -87,22 +87,22 @@ test("REG-S0495: an invitation on Home and on My games is answered with Say yes 
 
 test("V1: 0.4.19 sits under 0.5.0 (the newest release is 0.5.1), unstamped (not deployed), above 0.4.18; package.json, CHANGELOG and KNOWLEDGE agree and name the fixed point ids", () => {
   const rel = JSON.parse(read("releases.json"));
-  expect(rel[0].version).toBe("0.5.6");
-  expect(rel[0].releasedAt).toBeNull();
-  expect(rel[1].version).toBe("0.5.5");
+  expect(rel[1].version).toBe("0.5.6");
   expect(rel[1].releasedAt).toBeNull();
-  expect(rel[2].version).toBe("0.5.4");
+  expect(rel[2].version).toBe("0.5.5");
   expect(rel[2].releasedAt).toBeNull();
+  expect(rel[3].version).toBe("0.5.4");
+  expect(rel[3].releasedAt).toBeNull();
   // 0.5.3 (WO-07), 0.5.2 (WO-08), 0.5.1 (WO-03) and 0.5.0 (OD-2), all unstamped, sit above it too
-  expect(rel[3].version).toBe("0.5.3");
-  expect(rel[4].version).toBe("0.5.2");
-  expect(rel[5].version).toBe("0.5.1");
-  expect(rel[6].version).toBe("0.5.0");
-  expect(rel[7].version).toBe("0.4.19");
-  expect(rel[7].releasedAt).toBeNull();
-  expect(rel[8].version).toBe("0.4.18");
+  expect(rel[4].version).toBe("0.5.3");
+  expect(rel[5].version).toBe("0.5.2");
+  expect(rel[6].version).toBe("0.5.1");
+  expect(rel[7].version).toBe("0.5.0");
+  expect(rel[8].version).toBe("0.4.19");
+  expect(rel[8].releasedAt).toBeNull();
+  expect(rel[9].version).toBe("0.4.18");
   // WO-08c 0.5.6 is the newest
-  expect(JSON.parse(read("package.json")).version).toBe("0.5.6");
+  expect(JSON.parse(read("package.json")).version).toBe("0.5.7");
   const c = read("CHANGELOG.md"), k = read("docs/KNOWLEDGE.md");
   expect(c.indexOf("## 0.4.19 - 23 Dec 2026")).toBeGreaterThan(-1);
   expect(c.indexOf("## 0.4.19 ")).toBeLessThan(c.indexOf("## 0.4.18 "));
