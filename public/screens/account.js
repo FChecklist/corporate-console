@@ -13,8 +13,10 @@ export const KEPT = [
   ["Winners and the result record", "Kept 365 days."],
   ["Billing records", "Kept as the law requires. They are not deleted when you close the account."],
 ];
-/** the legal pages the console links to (they live on the Corporate Tambola site until the console has its own) */
-export const LEGAL = [["Terms of Use", "/terms.html"], ["Privacy Policy", "/privacy.html"], ["Data Processing Agreement", "/dpa.html"]];
+/** the legal pages the console links to. Each is [label, the part added to the console's Terms address]: Terms is the page itself, Privacy is its "#privacy" section (same as the sign-in screen).
+ * Why the console's own address and not a game's: the old links were built on the first game's web address, so they opened on that game's site, not here, and the console's forwarding rules never applied.
+ * There is no DPA page anywhere, so there is no link for it (a dead link is worse than none). */
+export const LEGAL = [["Terms of Use", ""], ["Privacy Policy", "#privacy"]];
 
 /** what Close my account would leave behind, from the person's own games and billing: paid games still to come, and credit */
 export function warningsFor(games, billing, names = {}) {
@@ -64,7 +66,7 @@ export async function renderAccount(outlet, ctx) {
     el("div", { class: "account" },
       el("div", { class: "box" }, el("h2", { text: "Sign out" }), el("div", { class: "btns" }, button("Sign out", { main: true, onclick: () => signOut(false) }), button("Sign out on every device", { onclick: () => signOut(true) }))),
       el("div", { class: "box", id: "acct-kept" }, el("h2", { text: "What the system keeps, and for how long" }), el("dl", { class: "kept" }, KEPT.flatMap(([k, v]) => [el("dt", { text: k }), el("dd", { text: v })]))),
-      el("div", { class: "box", id: "acct-legal" }, el("h2", { text: "Legal" }), el("div", { class: "btns" }, LEGAL.map(([t, path]) => el("a", { class: "btn sm", href: (ctx.games?.[0]?.origin || "") + path, target: "_blank", rel: "noopener", text: t })))),
+      el("div", { class: "box", id: "acct-legal" }, el("h2", { text: "Legal" }), el("div", { class: "btns" }, LEGAL.map(([t, anchor]) => el("a", { class: "btn sm", href: (ctx.termsUrl || "#") + anchor, target: "_blank", rel: "noopener", text: t })))),
       box, msg))));
   // what closing would leave behind: filled in as soon as the games answer
   try {

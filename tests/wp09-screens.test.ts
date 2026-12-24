@@ -59,12 +59,12 @@ test("MC-10/23/24 Account: says what closing leaves behind and warns about paid 
   expect(w).toEqual(["You have 2 paid games still to come. Closing the account does not cancel them.", "You have credit: ₹1,000 in Bingo. It stays with the game's own account; this screen cannot use it afterwards."]);
   const api: any = { listGames: async () => ({ rows: [gameRow("A0000001")], failed: [], off: [] }), billing: async () => ({ rows: [paidRow()], credits: [], failed: [], off: [] }), signOut: async () => ({ ok: true }), closeAccount: async () => ({ ok: true }) };
   const o = fresh();
-  await renderAccount(o, { api, names: { bingo: "Bingo" }, email: "demo6@demo-test.invalid", games: [{ origin: "https://housie.test" }] });
+  await renderAccount(o, { api, names: { bingo: "Bingo" }, email: "demo6@demo-test.invalid", games: [{ origin: "https://housie.test" }], termsUrl: "https://console.test/terms" });
   await until(() => !!o.querySelector("#acct-warn .banner"));
   expect(o.querySelector("#acct-warn")!.textContent).toContain("1 paid game still to come");
   expect(byText(o, "button", "Download your payments first (CSV)")).toBeTruthy();
   expect(o.querySelector("#acct-kept")!.textContent).toContain("365 days");
-  expect([...o.querySelectorAll("#acct-legal a")].map((a: any) => a.getAttribute("href"))).toEqual(LEGAL.map(([, p]: string[]) => "https://housie.test" + p));
+  expect([...o.querySelectorAll("#acct-legal a")].map((a: any) => a.getAttribute("href"))).toEqual(LEGAL.map(([, a]: string[]) => "https://console.test/terms" + a));
 });
 
 test("MC-31 Make a copy: when the game does not hand back a NEW id nothing is opened (never the original by mistake)", async () => {

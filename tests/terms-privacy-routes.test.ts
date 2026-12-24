@@ -4,7 +4,7 @@
 // The test reads the source files, so it needs no build and no network: it checks that
 //   1. the Pages routes file forwards /terms and /privacy (and their .html forms) to the Home site's Terms page,
 //   2. the sign-in screen gets that same Terms address from boot.js (so its "Terms and Conditions" link is not "#"),
-//   3. the Account screen's legal links are the ones the routes file covers.
+//   3. the Account screen's legal links are built from that same Terms address (not a game origin), and no dead DPA link remains.
 import { test, expect } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -46,11 +46,17 @@ test("the sign-in screen gets the Terms address from boot.js and links to it (no
   expect(signin).toContain('terms + "#privacy"');
 });
 
-test("the Account screen's Terms and Privacy links are covered by the routes file", () => {
-  const legal = /export const LEGAL = (\[[\s\S]*?\]);/.exec(read("public/screens/account.js"))![1];
-  const paths = [...legal.matchAll(/\["([^"]+)", "([^"]+)"\]/g)].map((m) => m[2]);
-  for (const p of ["/terms.html", "/privacy.html"]) {
-    expect(paths).toContain(p);
-    expect(Object.keys(ROUTES)).toContain(p);
-  }
+test("the Account screen's Terms and Privacy links use the console's Terms address (not a game origin) and there is no dpa.html link", () => {
+  const account = read("public/screens/account.js");
+  const legal = /export const LEGAL = (\[\[[\s\S]*?\]\]);/.exec(account)![1];
+  const anchors = [...legal.matchAll(/\["([^"]+)", "([^"]*)"\]/g)].map((m) => m[2]);
+  // Terms is the page itself, Privacy is its #privacy section: the same two targets the routes file and sign-in use.
+  expect(anchors).toEqual(["", "#privacy"]);
+  // the link target is built from ctx.termsUrl, which boot.js sets to TERMS_URL
+  expect(read("public/core/boot.js")).toMatch(/termsUrl:\s*TERMS_URL/);
+  expect(account).toContain('href: (ctx.termsUrl || "#") + anchor');
+  // and never from a game's address
+  expect(account).not.toMatch(/games\?\.\[0\]\?\.origin/);
+  expect(account).not.toContain("dpa.html");
+  expect(account).not.toContain("Data Processing Agreement");
 });
