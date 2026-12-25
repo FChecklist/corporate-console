@@ -31,6 +31,7 @@ export interface Env {
   MNP_SECRET?: string; // its signing secret (secret)
   MNP_WEBHOOK_SECRET?: string; // checks the 'game paid' notices Moneypenny sends (secret)
   PAYFRAME_ORIGIN?: string; // where the secure payment window comes from (default: the IT Services pages address)
+  RAZORPAY_INTERNATIONAL?: string; // "1" (owner's switch) allows US-dollar payments; anything else: rupees only
   PAY_VIA_MONEYPENNY?: string; // "1" opens the pay step; anything else keeps it dark
   BOUNCE_ADDRESS?: string; // return-path / notice address, default hello@corporatetambola.com
 }

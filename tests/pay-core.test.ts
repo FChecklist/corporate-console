@@ -476,7 +476,7 @@ test("the console talks to the game and to Moneypenny only: never IT Services, n
   try {
     w.fake.give(w.alice.email, 6000); await w.call("POST", "/pay/pay", ASK);
     expect([...new Set(w.hosts)]).toEqual([w.h.origin]);
-    const src = readFileSync(new URL("../functions/_lib/pay-core.ts", import.meta.url), "utf8").split("\n").filter((l) => !l.trim().startsWith("//")).join("\n").replace(/razorpay_(order_id|payment_id|signature)/g, "").replace("itservices-rajat-agarwal.pages.dev", ""); // the window's own address is a setting, not a call
+    const src = readFileSync(new URL("../functions/_lib/pay-core.ts", import.meta.url), "utf8").split("\n").filter((l) => !l.trim().startsWith("//")).join("\n").replace(/razorpay_(order_id|payment_id|signature)/g, "").replace("itservices-rajat-agarwal.pages.dev", "").replace(/\bRAZORPAY_INTERNATIONAL\b/g, ""); // the window's own address is a setting, not a call
     expect(src).not.toMatch(/razorpay|itservices|it-services|api\/pay\//i);
   } finally { w.stop(); }
 });
@@ -651,6 +651,7 @@ test("CUR-2: the eight sizes carry the exact table figures in both currencies (h
 
 test("CUR-3: the quote answers in the country's currency; the host's choice switches it; Buy now sends that currency to Moneypenny", async () => {
   const w = await world();
+  w.env.RAZORPAY_INTERNATIONAL = "1"; // US$ needs the owner's switch (REG-S0536)
   try {
     w.fake.give(w.alice.email, 2000);
     const us = await w.call("GET", Q, undefined, { headers: { "cf-ipcountry": "US" } });
@@ -678,6 +679,7 @@ test("CUR-4: an unsupported currency is refused politely and Moneypenny is not a
 
 test("CUR-5: the shared pay link carries the host's currency to Moneypenny; anything else is refused", async () => {
   const w = await world();
+  w.env.RAZORPAY_INTERNATIONAL = "1"; // US$ needs the owner's switch (REG-S0536)
   try {
     await w.call("POST", "/pay/link", { ...ASK, currency: "USD" }, { headers: { "cf-ipcountry": "IN" } });
     expect(w.fake.state.bodies.filter((x: any) => x.p === "/v1/game_pay/link").at(-1).b.currency).toBe("USD");
@@ -715,5 +717,59 @@ test("PRICE-GUARD: a lower price or an amount in the request never changes the c
     const lb = w.fake.state.bodies.filter((x: any) => x.p === "/v1/game_pay/link").at(-1).b;
     expect(Object.keys(lb).sort()).toEqual(keys); expect(lb.credits).toBe(1); expect(JSON.stringify(lb)).not.toMatch(/amount/i);
     expect(link.status).toBeGreaterThan(0);
+  } finally { w.stop(); }
+});
+
+// ---- US dollars need the owner's switch (REG-S0536, decision D-21) ----
+test("US dollars with the switch off: Buy now and a new payment link are refused before Moneypenny is asked; rupees work", async () => {
+  const w = await world();
+  try {
+    for (const p of ["/pay/buy", "/pay/link"]) {
+      const r = await w.call("POST", p, { ...ASK, currency: "USD" });
+      expect([p, r.status, r.json.error]).toEqual([p, 409, "currency"]);
+      expect(r.json.message).toBe("Payment in US dollars is not open yet. Please pick Indian rupees.");
+    }
+    expect(w.fake.state.calls.filter((c) => c.startsWith("POST "))).toEqual([]);
+    const inr = await w.call("POST", "/pay/buy", { ...ASK, currency: "INR" });
+    expect(inr.json.frame.opts.currency).toBe("INR");
+    const us = { headers: { "cf-ipcountry": "US" } }; // abroad with no choice: rupees while the switch is off
+    const q = await w.call("GET", Q, undefined, us);
+    expect([q.json.currency, q.json.currencyDefault]).toEqual(["INR", "INR"]);
+    for (const p of ["/pay/buy", "/pay/link"]) expect((await w.call("POST", p, ASK, us)).json.ok).toBe(true);
+    expect(w.fake.state.bodies.filter((x) => x.p.startsWith("/v1/game_pay/")).map((x) => x.b.currency)).toEqual(["INR", "INR", "INR"]);
+  } finally { w.stop(); }
+});
+
+test("US dollars with the switch on: the order carries USD to Moneypenny", async () => {
+  const w = await world();
+  try {
+    w.env.RAZORPAY_INTERNATIONAL = "1";
+    const r = await w.call("POST", "/pay/buy", { ...ASK, currency: "USD" });
+    expect(r.status).toBe(200);
+    expect(w.fake.state.bodies.find((x) => x.p === "/v1/game_pay/start")?.b.currency).toBe("USD");
+  } finally { w.stop(); }
+});
+
+test("US dollars with the switch off: a payment link in US$ makes no order for the payee", async () => {
+  const w = await world();
+  try {
+    const l = await w.call("POST", "/pay/link", ASK);
+    const t = String(l.json.url).split("/pay/")[1];
+    const get = w.fake.mnp.get;
+    w.fake.mnp.get = async (p: string) => { const r = await get(p); return p.startsWith("/v1/game_pay/link?") ? { ...r, body: { ...r.body, currency: "USD" } } : r; };
+    const s = await w.call("POST", "/pay/link/start", { t, email: "demo9@demo-test.invalid" }, { cookie: false });
+    expect([s.status, s.json.error]).toEqual([409, "currency"]);
+    expect(w.fake.state.calls).not.toContain("POST /v1/game_pay/link/start");
+  } finally { w.stop(); }
+});
+
+test("US dollars with the switch off: a payment window in US$ is never handed to the page", async () => {
+  const w = await world();
+  try {
+    const post = w.fake.mnp.post;
+    w.fake.mnp.post = async (p: string, b: any) => { const r: any = await post(p, b); if (r.body?.order?.payframe) r.body.order.payframe.currency = "USD"; return r; };
+    const r = await w.call("POST", "/pay/buy", ASK);
+    expect(r.json.ok).toBe(false);
+    expect(r.json.frame).toBeUndefined();
   } finally { w.stop(); }
 });
