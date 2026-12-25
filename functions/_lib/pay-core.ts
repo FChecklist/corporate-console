@@ -36,9 +36,9 @@ export function currencyByCountry(req: Request): Cur {
   if (!/^[A-Z]{2}$/.test(c) || c === "XX" || c === "T1") return "INR";
   return c === "IN" ? "INR" : "USD";
 }
-/** The host's own choice wins; none = the country default; anything other than INR or USD = null (refused). */
-export function currencyOf(req: Request, chosen: unknown): Cur | null {
-  if (chosen === undefined || chosen === null || chosen === "") return currencyByCountry(req);
+/** The host's own choice wins; none = the country default (rupees while US dollars are closed); anything other than INR or USD = null (refused). */
+export function currencyOf(req: Request, chosen: unknown, usd = true): Cur | null {
+  if (chosen === undefined || chosen === null || chosen === "") return usd ? currencyByCountry(req) : "INR";
   return chosen === "INR" || chosen === "USD" ? chosen : null;
 }
 /** US-dollar payments are taken only when the owner's RAZORPAY_INTERNATIONAL switch is "1" (owner decision D-21, MY10). */
@@ -405,7 +405,7 @@ export async function handlePay(req: Request, env: Env, now: number, deps: PayDe
     if (req.method === "GET" && path === "/pay/quote") { // no capture call: a failure is not a payment claim
       const a = asks({ game: url.searchParams.get("game"), eid: url.searchParams.get("eid"), item: url.searchParams.get("item") });
       if (!a || !origins(env)[a.game]) return reply(fail(400, "invalid", MSG.bad));
-      const cur = currencyOf(req, url.searchParams.get("currency"));
+      const cur = currencyOf(req, url.searchParams.get("currency"), usdOpen(env));
       if (!cur) return reply(fail(400, "currency", MSG.currency));
       { const no = await mine(a); if (no) return reply(no); }
       const q = await mnp.get(`/v1/game_pay/quote?order_ref=${encodeURIComponent(a.eid)}&product=${encodeURIComponent(a.game)}&item=${encodeURIComponent(a.item)}&email=${encodeURIComponent(me.email)}&currency=${cur}`);
@@ -419,14 +419,14 @@ export async function handlePay(req: Request, env: Env, now: number, deps: PayDe
       if (Q.status === "review") return reply(fail(409, "review", MSG.statusUnknown));
       const enough = Q.can_pay_now === true || Number(Q.short_by) <= 0;
       if (!enough && !(Q.to_buy && Number.isSafeInteger(Q.to_buy.credits))) return reply(ownWords("no_pack_covers") as Response); // no credit pack covers the shortfall (the quote has no purchase option)
-      return reply(json(200, { ok: true, paid: false, waiting: Q.status === "awaiting_payment", game: a.game, gameName: GAME_NAMES[a.game], eid: a.eid, item: a.item, label: "Moneypenny", price: { credits: Number(Q.cost_credits), usd: String(Q.cost_usd), inrMinor: Number(Q.cost_inr_minor) }, balance: usableBalance(Q, enough), short: enough ? await worth(mnp, 0) : await worth(mnp, Q.to_buy.credits), enough, currency: cur, currencyDefault: currencyByCountry(req), sizes: sizesIn(cur) }));
+      return reply(json(200, { ok: true, paid: false, waiting: Q.status === "awaiting_payment", game: a.game, gameName: GAME_NAMES[a.game], eid: a.eid, item: a.item, label: "Moneypenny", price: { credits: Number(Q.cost_credits), usd: String(Q.cost_usd), inrMinor: Number(Q.cost_inr_minor) }, balance: usableBalance(Q, enough), short: enough ? await worth(mnp, 0) : await worth(mnp, Q.to_buy.credits), enough, currency: cur, currencyDefault: currencyOf(req, "", usdOpen(env)), sizes: sizesIn(cur) }));
     }
 
     if (req.method === "POST" && (path === "/pay/pay" || path === "/pay/buy")) {
       const a = asks(body);
       if (!a || !origins(env)[a.game]) return reply(await before(fail(400, "invalid", MSG.bad)));
       if (!a.price) return reply(await before(fail(400, "invalid", MSG.bad)));
-      const cur = currencyOf(req, body?.currency); // the host's choice on the pay screen, else the country default; stored on Moneypenny's order
+      const cur = currencyOf(req, body?.currency, usdOpen(env)); // the host's choice on the pay screen, else the country default; stored on Moneypenny's order
       if (!cur) return reply(await before(fail(400, "currency", MSG.currency)));
       // only Buy now opens a payment; Pay now spends credits the organizer already holds, so it is not held back
       if (path === "/pay/buy" && cur === "USD" && !usdOpen(env)) return reply(await before(fail(409, "currency", MSG.usdClosed)));
@@ -466,7 +466,7 @@ export async function handlePay(req: Request, env: Env, now: number, deps: PayDe
       const a = asks(body);
       if (!a || !origins(env)[a.game]) return reply(fail(400, "invalid", MSG.bad));
       { const no = await mine(a, true); if (no) return reply(no); }
-      const lcur = currencyOf(req, body?.currency); // the host's INR / US$ choice travels with the link (BOSS ruling 6 Dec 2026)
+      const lcur = currencyOf(req, body?.currency, usdOpen(env)); // the host's INR / US$ choice travels with the link (BOSS ruling 6 Dec 2026)
       if (!lcur) return reply(fail(400, "currency", MSG.currency));
       if (lcur === "USD" && !usdOpen(env)) return reply(fail(409, "currency", MSG.usdClosed));
       await noteGame(env, db, now, { ...me, ...a }); // so the game is told even if the payee pays after this tab is closed

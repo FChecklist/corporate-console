@@ -729,11 +729,14 @@ test("US dollars with the switch off: Buy now and a new payment link are refused
       expect([p, r.status, r.json.error]).toEqual([p, 409, "currency"]);
       expect(r.json.message).toBe("Payment in US dollars is not open yet. Please pick Indian rupees.");
     }
-    const abroad = await w.call("POST", "/pay/buy", ASK, { headers: { "cf-ipcountry": "US" } }); // no choice: the country default is US$
-    expect([abroad.status, abroad.json.error, abroad.json.noCapture]).toEqual([409, "currency", true]);
     expect(w.fake.state.calls.filter((c) => c.startsWith("POST "))).toEqual([]);
     const inr = await w.call("POST", "/pay/buy", { ...ASK, currency: "INR" });
     expect(inr.json.frame.opts.currency).toBe("INR");
+    const us = { headers: { "cf-ipcountry": "US" } }; // abroad with no choice: rupees while the switch is off
+    const q = await w.call("GET", Q, undefined, us);
+    expect([q.json.currency, q.json.currencyDefault]).toEqual(["INR", "INR"]);
+    for (const p of ["/pay/buy", "/pay/link"]) expect((await w.call("POST", p, ASK, us)).json.ok).toBe(true);
+    expect(w.fake.state.bodies.filter((x) => x.p.startsWith("/v1/game_pay/")).map((x) => x.b.currency)).toEqual(["INR", "INR", "INR"]);
   } finally { w.stop(); }
 });
 
