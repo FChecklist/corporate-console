@@ -16,4 +16,5 @@
 | `MNP_URL` | Moneypenny's address. The console calls ONLY Moneypenny for payment (never IT Services, never Razorpay) | `wrangler.toml` | plain variable |
 | `MNP_KEY`, `MNP_SECRET` | the console's spend key at Moneypenny (made by the owner's signed setup call; one product only) | `wrangler pages secret put` | secret |
 | `MNP_WEBHOOK_SECRET` | checks the signed "game paid" notice Moneypenny sends to `/pay/event` | `wrangler pages secret put` | secret |
+| `RAZORPAY_INTERNATIONAL` | the owner's switch: `1` allows US-dollar payments (D-21); anything else: Buy now and payment links are in rupees only |
 | `PAY_VIA_MONEYPENNY` | `1` opens the pay step (owner go only); anything else keeps `/pay/*` answering "not open yet" | `wrangler.toml` | plain variable |
