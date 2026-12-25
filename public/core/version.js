@@ -5,6 +5,7 @@
 // Each page's own script calls showVersion().
 export const versionText = (v) => (v && v.version && v.releasedAtIST ? `Version ${v.version}, released ${String(v.releasedAtIST).replace(/^(\d+ \w+ \d+), /, "$1, ")}` : "");
 export const HELP_EMAIL = "hello@corporatetambola.com";
+export const OWNER_LINE = "© 2026 Rajat Agarwal";
 
 /** the second footer line: what's new, cookie choices, help. `version` may be empty (the page then says only "What's new"). */
 export function footerLinks(doc, version) {
@@ -15,7 +16,9 @@ export function footerLinks(doc, version) {
   const b = doc.createElement("button"); b.type = "button"; b.id = "footer-cookies"; b.className = "link"; b.textContent = "Cookie choices";
   b.addEventListener("click", () => { const w = doc.defaultView; if (w && w.dispatchEvent) w.dispatchEvent(new w.CustomEvent("cg-cookie-choices")); });
   const h = doc.createElement("a"); h.href = "mailto:" + HELP_EMAIL; h.id = "footer-help"; h.textContent = "Need help? " + HELP_EMAIL;
-  p.append(a, " · ", b, " · ", h);
+  const link = (id, href, text) => { const x = doc.createElement("a"); x.id = id; x.href = href; x.textContent = text; return x; };
+  // the third line: who owns the site, and the way to the other products
+  p.append(a, " · ", b, " · ", h, doc.createElement("br"), OWNER_LINE, " · ", link("footer-games", "/games/", "All games"), " · ", link("footer-home", "https://corporatetambola.com/", "Corporate Games home"));
   return p;
 }
 
