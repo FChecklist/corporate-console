@@ -32,13 +32,14 @@ export function reviewLines(result) {
 export async function renderCreateFrom(outlet, ctx) {
   const { api, names, colors } = ctx;
   let data = null, chosen = null;
+  let picked = false; // true from the tap on "Use this game": a game list that answers late must not redraw over that choice
   clear(outlet);
   const body = el("div", { id: "cf-body" }, el("p", { class: "hintline", text: "One moment." }));
   outlet.append(el("div", { class: "wrap" }, el("div", { class: "page" }, el("h1", { text: "Start from an earlier game" }), el("p", { class: "lead", text: "Pick an earlier game. Its settings, start mode, prizes, roles and look are copied into a new draft. " + NO_PEOPLE_LINE }), stepBanner(document, "create", { title: "Where this fits in the six steps" }), body)));
   const makeable = (ctx.games || []).filter((g) => !g.hidden && (g.status || (g.ready ? "live" : "planned")) === "live" && has(g, "clone"));
 
   function pickList() {
-    clear(body); chosen = null;
+    clear(body); chosen = null; picked = false;
     if (data.failed.length) body.append(el("p", { class: "banner", role: "status", text: gamesFailedLine(data.failed.map((id) => names[id] || id)) }));
     const rows = earlierGames(data.rows, ctx.games);
     if (!rows.length) return body.append(emptyNote("No earlier game to copy.", "Your games appear here once you have organized one. You can always start a new game from Create."), el("a", { class: "btn main", href: "#/create", text: "Create a new game" }));
@@ -50,6 +51,7 @@ export async function renderCreateFrom(outlet, ctx) {
     })));
   }
   async function choose(g) {
+    picked = true; // set before the read starts, not after it answers
     clear(body); body.append(el("p", { class: "hintline", text: "Reading the earlier game." }));
     const r = await api.earlier(g.game, g.eid);
     if (!r.ok) { toast(openError(r, names[g.game] || "That game")); return pickList(); }
@@ -87,6 +89,6 @@ export async function renderCreateFrom(outlet, ctx) {
     body.append(el("div", { class: "btns" }, button("Publish", { gold: true, label: `Publish the new ${target.name} game`, onclick: () => go("publish") })));
   }
   const parts = [];
-  data = await api.listGames({ onGame: (r) => { parts.push(r); data = mergeGames(parts); if (!chosen) pickList(); } });
-  if (!chosen) pickList();
+  data = await api.listGames({ onGame: (r) => { parts.push(r); data = mergeGames(parts); if (!picked) pickList(); } });
+  if (!picked) pickList();
 }
