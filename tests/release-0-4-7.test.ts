@@ -24,7 +24,7 @@ test("0.4.7 is in the release list (0.4.8 and 0.4.9 sit above it), dated 5 Dec 2
   expect(r.userNote).toMatch(/\byou\b/i);
   expect(releases.find((x: any) => x.version === "0.4.6").version).toBe("0.4.6");
   // 0.4.8 (CON-CRON-1) sits above it
-  expect(JSON.parse(read("package.json")).version).toBe(releases.find((x: any) => x.version === "0.5.7").version);
+  expect(JSON.parse(read("package.json")).version).toBe(releases.find((x: any) => x.version === "0.5.8").version);
 });
 
 test("CHANGELOG.md, docs/KNOWLEDGE.md, CONSOLE_DECISIONS.md and SUITE_RULES.md carry 0.4.7 and the owner ruling", () => {

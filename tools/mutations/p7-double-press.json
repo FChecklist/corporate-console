@@ -1,0 +1,1 @@
+{"id": "p7-double-press", "repo": ".", "file": "public/screens/pay.js", "find": "if (s.busy) return; // one press starts one payment", "replace": "", "test": "tests/pay-screen-p7.test.ts", "note": "two presses start two payments"}

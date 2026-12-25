@@ -6,6 +6,7 @@ import { withCurrency, savedCurrency } from "./currency.js";
 import { mergeGames, mergeBilling } from "./merge.js";
 
 export const GAME_TIMEOUT_MS = 6000;
+export const PAY_TIMEOUT_MS = 30000;
 
 export function createApi({ games, consoleOrigin = "", fetchFn = (...a) => fetch(...a), timeoutMs = GAME_TIMEOUT_MS, now = () => Date.now(), onExpired = null } = {}) {
   const vault = createVault();
@@ -14,11 +15,11 @@ export function createApi({ games, consoleOrigin = "", fetchFn = (...a) => fetch
   const byId = Object.fromEntries(games.map((g) => [g.id, g]));
 
   /** one request with its own time limit; never throws: { ok, status, json } or { ok:false, unreachable:true } */
-  async function call(url, init = {}) {
+  async function call(url, init = {}, limitMs = timeoutMs) {
     const ctl = typeof AbortController === "function" ? new AbortController() : null;
-    const timer = ctl ? setTimeout(() => ctl.abort(), timeoutMs) : null;
+    const timer = ctl ? setTimeout(() => ctl.abort(), limitMs) : null;
     try {
-      const r = await Promise.race([fetchFn(url, { ...init, signal: ctl && ctl.signal }), new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), timeoutMs + 50))]);
+      const r = await Promise.race([fetchFn(url, { ...init, signal: ctl && ctl.signal }), new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), limitMs + 50))]);
       let json = null; try { json = await r.json(); } catch { /* not json */ }
       return { ok: r.ok && !(json && json.ok === false), unreachable: r.status >= 500, status: r.status, json }; // a game that answers 5xx is as good as unreachable
     } catch { return { ok: false, unreachable: true, status: 0, json: null }; } finally { if (timer) clearTimeout(timer); }
@@ -104,7 +105,15 @@ export function createApi({ games, consoleOrigin = "", fetchFn = (...a) => fetch
     }));
   }
 
+  /** one call of the payment screen (#/pay, switched off: core/flags.js) to the console's own pay routes. 30 seconds, as the game's pay step: a start call may take money,
+   *  so it is never given up after the 6 seconds of a game look. Answers { status, j }; j is null when there is no readable answer (the screen then picks its own words). */
+  async function payScreen(method, path, body) {
+    const r = await call(consoleOrigin + path, { method, credentials: "include", headers: { "content-type": "application/json", "x-console": "1" }, body: body === undefined ? undefined : JSON.stringify(body) }, PAY_TIMEOUT_MS);
+    return { status: r.status, j: r.json && typeof r.json === "object" ? r.json : null };
+  }
+
   return {
+    payScreen,
     vault, auth, assertions, headersFor, connect, call, ready, byId,
     /** the person's games from every ready game */
     async listGames({ onGame } = {}) { const results = await fanOut("games", "/api/console/games", {}, (j) => j.games, onGame); return { results, ...mergeGames(results) }; },

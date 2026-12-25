@@ -1,0 +1,1 @@
+{"id": "p7-payee-changed", "repo": ".", "file": "public/screens/pay.js", "find": "line(\"Paid to\", \"IT Services by Rajat Agarwal\")", "replace": "line(\"Paid to\", \"Corporate Games\")", "test": "tests/pay-screen-p7.test.ts", "note": "another payee on the order"}
