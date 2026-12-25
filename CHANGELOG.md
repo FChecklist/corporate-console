@@ -3,6 +3,10 @@
 Newest first. Rule: every deploy bumps the version and adds an entry here (standard of 20 Nov 2026).
 Numbering: 0.4.0 = `GET /api/me` for Home and the games. 0.3.2 = the line before it (audit fixes for 0.3.1: the one-time sign-in code survives a reload; the offline worker in browsers without `cookieStore`). 0.3.1 = audit fixes for 0.3.0: a decline ends the worker and cache on every page. 0.3.0 = consent order, step banner text, forms, 404 (the same branch; it was audited FAIL on its first head and is not deployed). 0.2.2 = banners, SEO, plain errors (live). 0.1.1 = PR #4 (bridge tests, no code change). 0.2.0 and 0.2.1 = PR #2 (these entries). They deploy together; the build carries 0.2.1.
 
+## Not yet numbered - US dollars need the owner's switch (not deployed)
+
+Point id: REG-S0536 (owner decision D-21). Buy now, a new payment link and the payee's start accept US dollars only when `RAZORPAY_INTERNATIONAL` is `1`; otherwise they ask for rupees, before any order is made. With no choice made, the switch off means rupees everywhere. Pay now with credits already held, quotes and the two confirm routes are as before. No switch is changed here: **with the switch unset, a visitor outside India must pick rupees to buy**. Tests: four in `tests/pay-core.test.ts`.
+
 ## Not yet numbered - Start from an earlier game keeps your pick (not deployed)
 
 Point id: REG-S1212. A game list that answers after "Use this game" was pressed no longer redraws over the choice; Back and a failed read show the newest list. Test: `tests/createfrom-late-list.test.ts`.
