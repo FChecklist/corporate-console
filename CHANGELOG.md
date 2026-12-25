@@ -11,6 +11,10 @@ Point id: REG-S0536 (owner decision D-21). Buy now, a new payment link and the p
 
 Point id: REG-S1212. A game list that answers after "Use this game" was pressed no longer redraws over the choice; Back and a failed read show the newest list. Test: `tests/createfrom-late-list.test.ts`.
 
+## Not yet numbered - Ownership line in the console footer (not deployed)
+
+Point id: REG-S0506. Every console page's footer now carries "© 2026 Rajat Agarwal" with links to All games and the Corporate Games home page. Test: `tests/footer-owner-line.test.ts`.
+
 ## 0.5.7 - 24 Dec 2026 (work order WO-09 second pass, owner decision D-24; NOT deployed; sits on top of the unreleased 0.5.6)
 
 Point ids: REG-S0477, REG-S1327, P1-G9. Closes two gaps left by 0.5.5.
