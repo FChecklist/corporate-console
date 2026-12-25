@@ -107,6 +107,24 @@ test("order: Moneypenny credits, IT Services as payee, ₹ then US$; no tick box
   clean();
 });
 
+test("US$ closed by the owner's switch: buying in US$ is refused with the server's words, no window opens, rupees still work", async () => {
+  const w = await world({ credits: 1000 });
+  await w.open();
+  (win.document.querySelector('#pay-cur [data-cur="USD"]') as any).click();
+  await until(() => txt("pay-cost")?.includes("US$ "));
+  $("pay-buy").click();
+  await until(() => txt("pay-note"));
+  expect(txt("pay-note")).toBe(MSG.usdClosed);
+  expect($("pay-iframe")).toBeNull();
+  expect(win.localStorage.getItem("zf-cap:WAIT001")).toBeNull(); // nothing was sent: no "may have taken money" mark
+  await until(() => $("pay-buy") && !$("pay-buy").disabled);
+  (win.document.querySelector('#pay-cur [data-cur="INR"]') as any).click();
+  await until(() => txt("pay-cost")?.includes("₹"));
+  $("pay-buy").click();
+  await until(() => $("pay-iframe"));
+  clean();
+});
+
 test("pay with credits: one press sends one order; the result and the invoice show", async () => {
   const w = await world({ credits: 6000 });
   await w.open();
