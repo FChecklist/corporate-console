@@ -1,7 +1,7 @@
 // CORP_TAMBOLA / console 0.5.4 / WO-08b / 24 Dec 2026. Follow-up to PR 40 (WO-08, console 0.5.2): the three Medium findings of the independent audit (M1, M2, M3).
 // M1: a failure AFTER the invitation allowances were taken (the game's seal() or sendRoleInvite() throws) must give all three allowances back, remove the role row and answer a plain 503.
 // M2: an invitation address is plain printable ASCII only; one trailing dot of the domain is dropped before counting, hashing and the duplicate check.
-// M3: what the public What's-new page says about 0.5.2 states only what the console itself changed (wording is a DRAFT: NEEDS-OWNER-WORDS).
+// M3: what the public What's-new page says about 0.5.2 states only what the console itself changed (wording decided 24 Dec 2026 under the owner's delegation).
 // Every test here fails on the bridge of 0.5.2 (commit c6db367f4f) and passes on this one. No special character is written into this file: they are built with String.fromCharCode.
 // FALSIFIED BY: wo08b-seal-throw-keeps-counts, wo08b-send-throw-keeps-row, wo08b-error-text-leaks, wo08b-ascii-check-off, wo08b-trailing-dot-kept, wo08b-mailbox-dot-kept
 import { test, expect } from "bun:test";
@@ -256,7 +256,8 @@ test("M3: the 0.5.2 sentence the public What's-new page shows states only what t
   const rel = JSON.parse(read("releases.json"));
   const r = rel.find((x: any) => x.version === "0.5.2");
   expect(r.releasedAt).toBeNull(); // not touched
-  expect(r.userNote).toBe("The checks the games share for inviting Hosts and Co-hosts are now ready for the games to take up."); // DRAFT, NEEDS-OWNER-WORDS
+  expect(r.userNote).toBe("New shared checks for inviting Hosts and Co-hosts are ready for the games to start using."); // wording decided 24 Dec 2026 under the owner's delegation
+  expect(rel.find((x: any) => x.version === "0.5.4").userNote).toBe("The new invitation checks for the games now accept only plain e-mail addresses and are built not to count an invitation that could not be sent.");
   expect(/\b(you|your|we|our|us|I|my)\b/i.test(r.userNote)).toBe(false); // neutral, third person
   expect(/limit|results|deleted|erase|fair/i.test(r.userNote)).toBe(false);
   expect(/audit|commit|rollback|bridge|re-vendor|token|secret|worker|cache/i.test(r.userNote)).toBe(false);
