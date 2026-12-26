@@ -3,19 +3,19 @@
 Newest first. Rule: every deploy bumps the version and adds an entry here (standard of 20 Nov 2026).
 Numbering: 0.4.0 = `GET /api/me` for Home and the games. 0.3.2 = the line before it (audit fixes for 0.3.1: the one-time sign-in code survives a reload; the offline worker in browsers without `cookieStore`). 0.3.1 = audit fixes for 0.3.0: a decline ends the worker and cache on every page. 0.3.0 = consent order, step banner text, forms, 404 (the same branch; it was audited FAIL on its first head and is not deployed). 0.2.2 = banners, SEO, plain errors (live). 0.1.1 = PR #4 (bridge tests, no code change). 0.2.0 and 0.2.1 = PR #2 (these entries). They deploy together; the build carries 0.2.1.
 
-## Not yet numbered - US dollars need the owner's switch (not deployed)
+## Not yet numbered - US dollars need the owner's switch (not deployed when written; live in 0.5.7 since 26 Dec 2026)
 
 Point id: REG-S0536 (owner decision D-21). Buy now, a new payment link and the payee's start accept US dollars only when `RAZORPAY_INTERNATIONAL` is `1`; otherwise they ask for rupees, before any order is made. With no choice made, the switch off means rupees everywhere. Pay now with credits already held, quotes and the two confirm routes are as before. No switch is changed here: **with the switch unset, a visitor outside India must pick rupees to buy**. Tests: four in `tests/pay-core.test.ts`.
 
-## Not yet numbered - Start from an earlier game keeps your pick (not deployed)
+## Not yet numbered - Start from an earlier game keeps your pick (not deployed when written; live in 0.5.7 since 26 Dec 2026)
 
 Point id: REG-S1212. A game list that answers after "Use this game" was pressed no longer redraws over the choice; Back and a failed read show the newest list. Test: `tests/createfrom-late-list.test.ts`.
 
-## Not yet numbered - Ownership line in the console footer (not deployed)
+## Not yet numbered - Ownership line in the console footer (not deployed when written; live in 0.5.7 since 26 Dec 2026)
 
 Point id: REG-S0506. Every console page's footer now carries "© 2026 Rajat Agarwal" with links to All games and the Corporate Games home page. Test: `tests/footer-owner-line.test.ts`.
 
-## 0.5.7 - 24 Dec 2026 (work order WO-09 second pass, owner decision D-24; NOT deployed; sits on top of the unreleased 0.5.6)
+## 0.5.7 - 24 Dec 2026 (work order WO-09 second pass, owner decision D-24; not deployed when written; live in 0.5.7 since 26 Dec 2026; sits on top of the unreleased 0.5.6)
 
 Point ids: REG-S0477, REG-S1327, P1-G9. Closes two gaps left by 0.5.5.
 - `packages/game-pack/zc-flow.js`: a game that sets `publishLine: { v, text }` gets a publish step with no tick box; the pack sends the version and sha256 of the line shown. Without it the game's own boxes stay, so **publish is not yet box-free in any game**. Each game server must accept and store the record first (`docs/GAME_PACK.md`).
@@ -23,7 +23,7 @@ Point ids: REG-S0477, REG-S1327, P1-G9. Closes two gaps left by 0.5.5.
 - R41 read-through: unchanged. Sign-in sentence, payment code and every switch: unchanged.
 - Tests: `tests/publish-line-d24.test.ts`, one more in `tests/consent-record-d24.test.ts` (mutations `tools/mutations/c057-*.json`).
 
-## 0.5.6 - 24 Dec 2026 (work order WO-08c, owner wording rule "participant"; NOT deployed; sits on top of the unreleased 0.5.5)
+## 0.5.6 - 24 Dec 2026 (work order WO-08c, owner wording rule "participant"; not deployed when written; live in 0.5.7 since 26 Dec 2026; sits on top of the unreleased 0.5.5)
 
 Point id: WO-08c. Patch bump: the shared bridge (`packages/bridge`) only; nothing else the console shows or saves changes.
 - `packages/bridge/src/bridge.ts`, `POST /api/console/preview`: both answers (the game has no screen view; the game gives no address for this game) now say "This game does not offer the participant's screen view yet." (was "This game does not offer the player's screen view yet."). Status 404, code `not_found` and the order of the checks are unchanged. The Lucky Draw game's own customer-text test refuses the old word in the files it takes from here.
@@ -31,7 +31,7 @@ Point id: WO-08c. Patch bump: the shared bridge (`packages/bridge`) only; nothin
 - The games take the new bridge by re-vendoring (`tools/vendor-bridge.mjs --game <game>`; `--check` reports the drift until then). Nothing was run against a game here.
 - No payment logic, price, seller identity, TEST_MODE or switch changed. Tests: `tests/bridge-participant-wo08c.test.ts` (5 tests; 3 fail on the 0.5.5 bridge, commit 756266133e, and all pass on this one; mutation `tools/mutations/wo08c-player-word-back.json`). Release pins shifted by one.
 
-## 0.5.5 - 24 Dec 2026 (work order WO-09, owner decision D-24 answer A: proof without boxes; NOT deployed; sits on top of the unreleased 0.5.4)
+## 0.5.5 - 24 Dec 2026 (work order WO-09, owner decision D-24 answer A: proof without boxes; not deployed when written; live in 0.5.7 since 26 Dec 2026; sits on top of the unreleased 0.5.4)
 
 Point ids: REG-S0477, REG-S1327 (sign-in half; the publish half is stored by the three game servers and is not in this repo), P1-G9 (the console part of the legal-words test R41 read-through).
 - REG-S1327: no tick box on sign-in. When the person presses Get your code under the sign-in sentence, the page sends the sentence's version id (`signin-2026-11-01`) and the sha256 of the text it shows; the server checks both against its own copy (`functions/_lib/consent-record.ts`, `SIGNIN_TEXTS`) and keeps a row in `consent_record`: e-mail hash (the existing join key), kind `signin`, the version, the sha256 and the time shown; the first and latest sign-in times are added when the code or link is used. No IP, device, name or e-mail is stored. A request naming an unknown version or a hash of other words is refused (400 `consent`).
@@ -40,7 +40,7 @@ Point ids: REG-S0477, REG-S1327 (sign-in half; the publish half is stored by the
 - P1-G9: `tests/legal-words-r41.test.ts` reads every built page, the rendered sign-in screen and every sentence of the sign-in service: no address or city word, never USD, no money-back wording, no agree box, the one refund sentence; the sign-in sentence decided on 23 Dec stays word for word.
 - No payment logic, price, seller identity, TEST_MODE, PAY_VIA_CONSOLE, CLAIM_HOLD, console hand-off or any other switch changed. Tests: `tests/consent-record-d24.test.ts`, `tests/legal-words-r41.test.ts` (mutations `tools/mutations/c055-*.json`).
 
-## 0.5.4 - 24 Dec 2026 (work order WO-08b, follow-up to PR 40 / console 0.5.2 for the three Medium findings M1, M2 and M3 of its independent audit; NOT deployed; sits on top of the unreleased 0.5.3 (WO-07, PR 42) and 0.5.2)
+## 0.5.4 - 24 Dec 2026 (work order WO-08b, follow-up to PR 40 / console 0.5.2 for the three Medium findings M1, M2 and M3 of its independent audit; not deployed when written; live in 0.5.7 since 26 Dec 2026; sits on top of the unreleased 0.5.3 (WO-07, PR 42) and 0.5.2)
 
 Findings built: M1, M2, M3 of the independent audit of PR 40 (PASS with three Medium findings). Patch bump: the shared bridge (`packages/bridge`) only; nothing the console shows or saves changes. The bridge build number stays 3: no game has taken build 3 yet (WO-29 Tambola, WO-31 Bingo, WO-32 Lucky Draw re-vendor it after this merges), so these fixes ship inside the same build. No payment logic (`functions/_lib/pay-core.ts` untouched), price, seller identity, TEST_MODE, PAY_VIA_CONSOLE default, CLAIM_HOLD or any other switch changed.
 
@@ -60,7 +60,7 @@ Findings built: M1, M2, M3 of the independent audit of PR 40 (PASS with three Me
 
 **Tests**: `tests/bridge-wo08b.test.ts` (12 tests; 11 fail on the 0.5.2 bridge, commit c6db367f4f, and pass on this one; the twelfth pins behaviour that stays), mutations `tools/mutations/wo08b-*.json` (6 new) and `d23-zero-width-allowed.json` re-pointed to the new check. Release pins shifted by one. Noticed and not touched: the mutation files `email-no-lowercase` and `email-no-nfkc` already did not match `packages/bridge/src/email.ts` before this change.
 
-## 0.5.3 - 23 Dec 2026 (work order WO-07, owner decision-pack answers A for D-02 and D-10; NOT deployed; sits on top of the unreleased 0.5.2)
+## 0.5.3 - 23 Dec 2026 (work order WO-07, owner decision-pack answers A for D-02 and D-10; not deployed when written; live in 0.5.7 since 26 Dec 2026; sits on top of the unreleased 0.5.2)
 
 Decisions built: D-02 (fix the 21 Dec audit findings in money code) and D-10 (paid checkout rules: tests). Patch bump. No PAY_VIA_CONSOLE, PAY_VIA_MONEYPENNY, CLAIM_HOLD, TEST_MODE, console hand-off, price, seller identity or secret changed.
 
@@ -82,7 +82,7 @@ Decisions built: D-02 (fix the 21 Dec audit findings in money code) and D-10 (pa
 
 **Tests**: `tests/wo07-pay-audit.test.ts` (new). Changed to the new rules: `tests/pay-core.test.ts`, `tests/smoke-pay.test.ts`, `tests/pay-step.test.ts`, `tests/payfix1-refusal-table.test.ts`, `tests/payfix1-words-scan.test.ts`, `tests/payfix6-round6.test.ts`, `tests/payfix21-refusal-flag.test.ts`, `tests/payfix22-poll-race.test.ts`. Release tests shifted by one for the new top entry.
 
-## 0.5.2 - 23 Dec 2026 (work order WO-08, owner decision-pack answer A for D-23; NOT deployed; sits on top of the unreleased 0.5.1)
+## 0.5.2 - 23 Dec 2026 (work order WO-08, owner decision-pack answer A for D-23; not deployed when written; live in 0.5.7 since 26 Dec 2026; sits on top of the unreleased 0.5.1)
 
 Decision built: D-23 (owner answer A, 23 Dec 2026): role-invitation mail limits and the shared bridge fixes. Patch bump: the shared bridge (`packages/bridge`, build number 2 -> 3) gets limits and refusals; nothing the console shows or saves changes. No payment logic (`functions/_lib/pay-core.ts` untouched), price, seller identity, TEST_MODE, PAY_VIA_CONSOLE default, CLAIM_HOLD or any other switch changed. Point ids: REG-S0920, REG-S0967, REG-S1019, REG-S1158. The three games take the fix by re-vendoring (WO-29 Tambola, WO-31 Bingo, WO-32 Lucky Draw), after this merges.
 
@@ -96,7 +96,7 @@ Decision built: D-23 (owner answer A, 23 Dec 2026): role-invitation mail limits 
 
 **Tests**: `tests/bridge-d23.test.ts` (15 tests; all 15 fail on the 0.5.1 bridge, commit 4cd3b79, and pass on this one), mutations `tools/mutations/d23-*.json`. The miniature test game (`tests/support/fake-host.ts`) now says its pay switch is on so the existing pay tests reach the routes. Release pins shifted by one. Follow-up: 0.5.4 (WO-08b) fixes the three Medium findings of the audit of this entry (M1, M2) and rewords its public sentence (M3).
 
-## 0.5.1 - 23 Dec 2026 (work order WO-03, owner decision-pack answers A; NOT deployed; sits on top of the unreleased 0.5.0)
+## 0.5.1 - 23 Dec 2026 (work order WO-03, owner decision-pack answers A; not deployed when written; live in 0.5.7 since 26 Dec 2026; sits on top of the unreleased 0.5.0)
 
 Decisions built: D-05, D-06, D-07, D-12, D-15 (owner answers A, 23 Dec 2026). Patch bump: wording, and the size step shows its choices in a different order; what is saved is unchanged. No payment logic, price, seller identity, TEST_MODE, PAY_VIA_CONSOLE, CLAIM_HOLD or any other switch changed. The sign-in sentence is unchanged.
 
@@ -113,7 +113,7 @@ Decisions built: D-05, D-06, D-07, D-12, D-15 (owner answers A, 23 Dec 2026). Pa
 
 **Tests**: `tests/wording-wo03.test.ts` (new; mutations `tools/mutations/wo03-*.json`). Changed to the new sentences: `tests/wording-g.test.ts`, `tests/cancel-credit.test.ts`, `tests/legal-line.test.ts`, `tests/pay-step.test.ts`, `tests/flow-pack.test.ts`, `tests/seo.test.ts`, `tests/shell.test.ts`, `tests/rules-410/retention-wording.test.ts`; mutation `wording-g-no-refunds-back` re-pointed. Release tests shifted by one for the new top entry. The Devanagari mark test (`tests/mark139.test.ts`) is unchanged.
 
-## 0.5.0 - 23 Dec 2026 (owner UX decision OD-2, option A; NOT deployed; sits on top of the unreleased 0.4.19)
+## 0.5.0 - 23 Dec 2026 (owner UX decision OD-2, option A; not deployed when written; live in 0.5.7 since 26 Dec 2026; sits on top of the unreleased 0.4.19)
 
 Decision built: OD-2 (owner, 23 Dec 2026, from the independent UX review, rule R4 "prefilled where possible"). Minor bump: a screen behaves differently on load. No payment code, price, seller identity, TEST_MODE or switch changed.
 
@@ -124,7 +124,7 @@ Decision built: OD-2 (owner, 23 Dec 2026, from the independent UX review, rule R
 
 **Tests**: `tests/release-0-5-0.test.ts` (new; mutations `tools/mutations/c050-*.json`). Changed to the new behaviour: `tests/release-0-4-12.test.ts` C2 (a link that names a game now ticks it; with no game named nothing is ticked, as before) and `tests/arriving-link.test.ts` (a demo link and an ordinary pick tick that game; a hidden game ticks nothing). Release tests shifted by one for the new top entry.
 
-## 0.4.19 - 23 Dec 2026 (audit fixes; NOT deployed; sits on top of the unreleased 0.4.18)
+## 0.4.19 - 23 Dec 2026 (audit fixes; not deployed when written; live in 0.5.7 since 26 Dec 2026; sits on top of the unreleased 0.4.18)
 
 Point ids fixed: REG-S1326, REG-S0475, REG-S0495. No payment code, price, seller identity, TEST_MODE or switch changed.
 
@@ -137,7 +137,7 @@ Point ids fixed: REG-S1326, REG-S0475, REG-S0495. No payment code, price, seller
 
 **Tests**: `tests/release-0-4-19.test.ts` (new); `tests/wording-g.test.ts`, `tests/screens.test.ts`, `tests/hidden-games.test.ts`, `tests/forms-idiot-proof.test.ts` updated; release tests shifted by one for the new top entry. Mutations `tools/mutations/c0419-*.json`; `screens-create-no-soon-tile` re-pointed at the new code.
 
-## 0.4.18 - 20 Dec 2026 (PAY-FIX-1; NOT deployed; do not ship before the Moneypenny cron is verified live)
+## 0.4.18 - 20 Dec 2026 (PAY-FIX-1; not deployed when written; live in 0.5.7 since 26 Dec 2026; do not ship before the Moneypenny cron is verified live)
 
 Line numbers are at code commit `dcd47a0e6524`. Each cited line was re-opened for this section.
 
@@ -160,7 +160,7 @@ Line numbers are at code commit `dcd47a0e6524`. Each cited line was re-opened fo
 14. The mutation gate is new in this PR (base `9bbe244` `test.yml` has no mutation step). The step runs only the named dispatch ids, with `set -o pipefail`, and fails unless each is reported CAUGHT. Of 500 specs in `tools/mutations`, 33 name a sibling checkout and 27 have find text that does not occur exactly once. A broader dispatch of the pay set (run 50658053554, dispatched by PAY1-A23) reports 49 of 52 caught, with `c0412-paylink-no-fallback`, `paychain-busy-message-old` and `smoke-pay-settle-fail-open` not applicable. Run 50646440822 reports 56 of 59 caught. Only the named ids are evidence.
 15. `docs/payfix1-wording-diff.md` is regenerated at `dcd47a0e6524`: `node tools/payfix1/wording-diff.mjs d8abc5f16c58 dcd47a0e6524`. `docs/payfix1-status-diff.md` is built from the head dump at 7ff4b44; its live column and the 31 / 160 / 1222 split are unverified (`:3`). The live `version.json` (console.corporatetambola.com) read on 20 Dec 2026 reports version 0.4.17 and commit `d8abc5f16c58` (self-reported by the build).
 
-## 0.4.18 addendum - 21 Dec 2026 (X-01 fix round 2; NOT deployed; no version bump: 0.4.18 is still unreleased and many release tests pin it)
+## 0.4.18 addendum - 21 Dec 2026 (X-01 fix round 2; not deployed when written; live in 0.5.7 since 26 Dec 2026; no version bump: 0.4.18 is still unreleased and many release tests pin it)
 
 X-01 (Critical, owner rule): a game that is already paid must never get a new payment order. Fixes for the two audited Major findings (`functions/_lib/pay-core.ts`).
 1. All four start routes (`/pay/pay`, `/pay/buy`, `/pay/link`, `/pay/link/start`) now refuse a paid game with the plain already-paid words, whether or not the console holds a pay_order note. The one exception is a repeat of the order Moneypenny itself still holds (status awaiting_payment, or already paid there: Moneypenny then answers paid and takes nothing), so a retry can finish. `/pay/link/start` no longer keys the refusal on the note; with no note it cannot ask the game, so it refuses unless Moneypenny holds the order.
@@ -179,7 +179,7 @@ X-01 (Critical, owner rule): a game that is already paid must never get a new pa
 - Tests: added `tests/release-0-4-17.test.ts` and `tests/terms-privacy-routes.test.ts`. Modified (23): `tests/release-0-2-2` to `release-0-4-16` (21 files), `tests/seo.test.ts`, `tests/sitemap-content.test.ts`.
 - Other: added `public/_redirects`; modified `package.json`, `releases.json`, `CHANGELOG.md`; deleted `docs/PAYMENTS.md` and `docs/STATUS-2026-12-12-1520GMT.md`.
 
-## 0.4.16 - 8 Dec 2026 (not deployed)
+## 0.4.16 - 8 Dec 2026 (not deployed when written; live in 0.5.7 since 26 Dec 2026)
 In plain words: console e-mails begin with the mark १३९, and the console says participants instead of players.
 ### Changed
 - `functions/_lib/auth-core.ts`: both mail senders put `१३९` and a blank line before the text (plain-text mail only; there is no HTML body).
@@ -432,7 +432,7 @@ In plain words: the console now offers three games: Tambola, Bingo and Lucky Dra
 - Audit: not yet audited. Rollback: re-promote the previous Pages deployment of `corporate-console` (id in the pull request).
 - The number of existing games in the three hidden types is not known from here (no production data read); they stay reachable either way.
 
-## 0.4.0 - 22 Nov 2026 (not deployed; the release time is stamped at deploy)
+## 0.4.0 - 22 Nov 2026 (not deployed when written; the code is in the live 0.5.7; the release time is stamped at deploy)
 Branch `claude/quirky-tesla-44pwvj`, cut from `claude/console-0-3-0` at 9a70667, which holds the live 0.3.2 build (deployment 6c51d98b, build commit b406fd0). The repo's default branch (`claude/master-console-complete-882589`) is still at 0.1.1, so it is not the base. No money flag, no pay contract, no bridge, no pack, no secret, no migration and no existing route touched: `functions/auth/`, `functions/pay/`, `functions/report/`, `functions/stats/`, `functions/_lib/auth-core.ts`, `packages/`, `vendor/`, `contract/`, `config/`, `migrations/`, `public/` and `docs/GAME_PAY_CONTRACT.md` are byte for byte as in 0.3.2. `PAY_VIA_MONEYPENNY` and `PAY_VIA_CONSOLE` stay OFF; no real payment was made.
 In plain words: you sign in once, and Home and every game can ask the console "who is signed in?" and get your name, so you do not sign in again on each page.
 ### Added: `GET /api/me` (`functions/api/me.ts`, `functions/_lib/me-core.ts`)
