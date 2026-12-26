@@ -471,7 +471,7 @@ In plain words: the sign-in link in the e-mail no longer breaks if the page relo
 ### Not changed / open
 - Audits: two independent AUDIT: PASS on b90d0867880d1ea02f1cc27fb2dec4c8bbfad477 (PR #7). Deployed to Cloudflare Pages project corporate-console as deployment 6c51d98b; build commit b406fd082afc is the audited head plus the release-stamp commit (changes only `releases.json`). Rollback id: 244264ce (0.2.2, commit 32e16034). Live `/version.json` shows 0.3.2.
 
-## 0.3.1 - 21 Nov 2026 (not deployed; the release time is stamped at deploy)
+## 0.3.1 - 21 Nov 2026 (not deployed when written; superseded by 0.3.2, deployed 22 Nov 2026)
 Branch `claude/console-0-3-0` (PR #7), on top of 0.3.0 (head 25dca5c), which both independent audits marked FAIL. This release fixes everything they found. No money flag, no pay contract, no bridge, no pack, no function, no secret touched: `functions/`, `packages/bridge/`, `packages/game-pack/`, `docs/GAME_PAY_CONTRACT.md`, `vendor/`, `contract/` and `config/` are byte for byte as in 0.3.0. The pay flag `PAY_VIA_MONEYPENNY` stays OFF.
 In plain words: when you choose "Only what is needed", the saved copy of the console's pages is now really gone on every page, and nothing is put back afterwards.
 ### Fixed: the cookie decline (both audit Mediums)
@@ -499,7 +499,7 @@ In plain words: when you choose "Only what is needed", the saved copy of the con
 - Audit: pending (two independent audits on the exact head SHA gate every deploy). Rollback id of the previous deploy (live 0.2.2): unknown to this branch, BOSS records it at deploy; before it `706f8e60` (commit 9c57a81).
 - Same open items as 0.3.0 (default branch is 0.1.1; pack setup screens have their own fields).
 
-## 0.3.0 - 21 Nov 2026 (not deployed; the release time is stamped at deploy)
+## 0.3.0 - 21 Nov 2026 (not deployed when written; superseded by 0.3.2, deployed 22 Nov 2026)
 Branch `claude/console-0-3-0`, cut from 0.2.2 (`claude/console-banners-seo-v0-2-2`, commit 32e1603, the version that is live). No money flag, no pay contract, no bridge, no pack, no function, no secret touched: `functions/`, `packages/bridge/`, `packages/game-pack/`, `docs/GAME_PAY_CONTRACT.md` are byte for byte as in 0.2.2. The pay flag `PAY_VIA_MONEYPENNY` stays OFF.
 In plain words: the cookie box is stricter, the steps banner tells you what is next, every box you fill in shows an example and says what to fix, and pressing a button twice no longer does the job twice.
 ### Changed: cookie consent
@@ -529,7 +529,7 @@ In plain words: the cookie box is stricter, the steps banner tells you what is n
 - The default branch (`claude/master-console-complete-882589`) is still 0.1.1; this branch is cut from the 0.2.2 line. Merging the lines needs the CHANGELOG, releases.json and `docs/GAME_PAY_CONTRACT.md` conflicts resolved (see 0.2.1 notes).
 - `version.json` is made by `node build.mjs` from the first row of `releases.json`; there is no hand-written `version.json` in the repository.
 
-## 0.2.2 - 21 Nov 2026 (not deployed; the release time is stamped at deploy)
+## 0.2.2 - 21 Nov 2026 (not deployed when written; live later according to the 0.3.x notes; superseded by 0.3.2, deployed 22 Nov 2026)
 Branch `claude/console-banners-seo-v0-2-2`, cut from the 0.2.1 line (`claude/console-game-pay-step-91b60a`, commit 395b2cb = PR #2). No money flag, no pay code, no function, no secret touched. Pay flag `PAY_VIA_MONEYPENNY` stays OFF.
 ### Added
 - **Cookie banner** (`public/core/consent.js`, `consent.css`, `page-consent.js`). Until the visitor answers, the page stores nothing of its own (no cookie, nothing in browser storage); the only cookie the console needs, the sign-in cookie, is set by the server after a sign-in. Two answers of the same size ("Only what is needed" / "Also remember your e-mail and layout"), no pre-picked box, no countdown, the page is never blocked. Global Privacy Control and Do Not Track are honoured: no banner, nothing optional stored, and a click cannot switch it on. The answer is one small cookie `cg_consent` (180 days, this site, written only after a click). "Cookie choices" in the footer changes it; "Only what is needed" erases what was kept. Works from 320 px. The optional part is real: the sign-in screen fills in your e-mail (`cg-email`) and a chosen layout (`cg-design`) is used, only with the second answer.
@@ -548,7 +548,7 @@ Branch `claude/console-banners-seo-v0-2-2`, cut from the 0.2.1 line (`claude/con
 - Branch base: the default branch (`claude/master-console-complete-882589`) is still 0.1.1 and does not have PR #2. Merging both lines needs the CHANGELOG, releases.json and `docs/GAME_PAY_CONTRACT.md` conflicts resolved (see 0.2.1 notes).
 - The e2e suite of PR #5 clicks buttons by their old words ("Send me a code", "Sign me in"): update its two selectors when it is rebased on this.
 
-## 0.2.1 - 20 Nov 2026 (not deployed yet; the release time is stamped at deploy)
+## 0.2.1 - 20 Nov 2026 (not deployed when written; live later according to the 0.2.2 notes; superseded by 0.3.2, deployed 22 Nov 2026)
 ### Fixed
 - Audit HIGH-A / X-1 (fail closed): a game is told ONLY the size Moneypenny says was paid. When an answer (quote, status, start, confirm, payee link, signed notice) says paid but carries no `item`, the console tells the game nothing and answers "review". Before, it fell back to the console's own note, which an organizer's edit could have moved to a bigger size. Also, the paid branches of `/pay/quote` and `/pay/check` now only CREATE a note when none exists; they never move an existing one to the size on a screen. Where: `functions/_lib/pay-core.ts` (`settle`, `noteGame`).
 - Audit MEDIUM-B / X-4: tests now guard every place the paid size is passed (quote, check, pay, buy, confirm, payee info, payee confirm, signed notice), each with a Moneypenny that carries `item`, one that omits it, and a note already moved to the new size; plus the preflight header (`x-console`) and the console's other address in the pay routes' page list.
@@ -560,7 +560,7 @@ Branch `claude/console-banners-seo-v0-2-2`, cut from the 0.2.1 line (`claude/con
 - The pay flag `PAY_VIA_MONEYPENNY` stays OFF. Games must re-vendor `zc-flow.js` (header `x-console`). The CORS list in `pay-core.ts` / `stats-core.ts` uses the console address plus the other address only for pay pages (X-8). Merge with PR #4 (0.1.1): CHANGELOG, releases.json and docs/GAME_PAY_CONTRACT.md conflict (docs only): keep 0.2.1 on top, add the 0.1.1 entry, re-run the suite on the result (X-2). The ID-upload branch needs its own audit.
 - Rollback id of the previous deploy: `706f8e60` (commit 9c57a81).
 
-## 0.2.0 - 20 Nov 2026 (not deployed yet; the release time is stamped at deploy)
+## 0.2.0 - 20 Nov 2026 (not deployed when written; superseded by 0.3.2, deployed 22 Nov 2026)
 ### Fixed
 - Sign-in mail (F-01..F-05): the settings carry the live address, `CONSOLE_ALT_ORIGINS` keeps the trial address; a failed mail keeps the code the person holds; 10 s limit on the mail call; the reason is logged; a test address is told so. Where: `wrangler.toml`, `functions/_lib/auth-core.ts`, `public/screens/signin.js`.
 - Pay note and payee page (F-06..F-12): the note follows the game's size while the order is open; a game Moneypenny calls paid is told; the payee page also tells the game; no price number in the shared flow; "we" removed from the pay words; the installed app no longer keeps `/pay/*`. Where: `functions/_lib/pay-core.ts`, `packages/game-pack/zc-flow.js`, `public/pay-link.js`, `public/sw.js`.
@@ -573,7 +573,7 @@ Branch `claude/console-banners-seo-v0-2-2`, cut from the 0.2.1 line (`claude/con
 ### Changed
 - PR: https://github.com/FChecklist/corporate-console/pull/2. Audit: pending (re-audit on the final commit). Rollback id of the previous deploy: `706f8e60` (commit 9c57a81); before that `7489a57e-72a7-4a35-b7b5-3e4b824cf23c`.
 
-## 0.1.1 - 20 Nov 2026 (not deployed yet; the release time is stamped at deploy)
+## 0.1.1 - 20 Nov 2026 (not deployed when written; superseded by 0.3.2, deployed 22 Nov 2026)
 ### Fixed
 - A paid notice whose first try failed with a one-off error (for example a busy database) is no longer stuck: the order row stays `marking` only for a 30 second lease; the next try after it takes the row over (one winner) and finishes marking the game. A game that is already paid is never marked again. Where: `packages/bridge/src/bridge.ts` (`MARK_LEASE_MS`, route `/api/console/paid`). The lease itself was added in the pay step (commit eceb9ce, finding C-3); this release adds the regression tests and the note that every game must **re-vendor the bridge** (older vendored copies still answer 409 `in_progress` for ever).
 - Tests: `tests/bridge-stale-marking.test.ts` (database error then retry; wait inside the lease; two retries at once; already paid is a no-op; repeated failures). Checked by breaking the takeover on purpose: the tests go red, then green again.
