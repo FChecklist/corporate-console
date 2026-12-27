@@ -983,7 +983,7 @@
     if (pay.q.enough) row.append(el("button", { type: "button", class: "zf-go", id: "zf-payprimary", ...dis, onclick: () => payClick("pay") }, L.primary));
     else row.append(el("button", { type: "button", class: "zf-go", id: "zf-buynow", ...dis, onclick: () => payClick("buy") }, L.primary), " ", el("button", { type: "button", class: "zf-add", id: "zf-copypay", ...(pay.busyBtn ? { disabled: "" } : {}), onclick: () => payClick("link") }, "Copy payment link"));
     box.append(row);
-    if (pay.waiting) box.append(el("div", { class: "zf-warn", id: "zf-paywait", role: "status" }, pay.windowDone ? PAY.claim : PAY.waiting, pay.frame ? [" ", el("button", { type: "button", class: "zf-add", id: "zf-payopen", onclick: () => payOverlay(pay.frame) }, PAY.again)] : null));
+    if (pay.waiting) box.append(el("div", { class: "zf-warn", id: "zf-paywait", role: "status" }, pay.windowDone ? PAY.claim : PAY.waiting, pay.frame && !pay.windowDone ? [" ", el("button", { type: "button", class: "zf-add", id: "zf-payopen", onclick: () => payOverlay(pay.frame) }, PAY.again)] : null));
     if (pay.link) box.append(el("label", { for: "zf-paylink", text: "Payment link" }), el("input", { type: "text", readonly: "", id: "zf-paylink", value: pay.link }));
     box.append(el("p", { class: "zf-msg", id: "zf-paynote", role: "status", text: pay.note }));
     if (!pay.q.enough) box.append(el("p", { class: "zf-small", id: "zf-payprint", text: PAY_PRINT }));

@@ -7,6 +7,10 @@ Numbering: 0.4.0 = `GET /api/me` for Home and the games. 0.3.2 = the line before
 
 0.5.8 is the number of the payment screen in PR 46, which is not part of this release.
 
+### Payee page after a payment window (28 Dec 2026, version unchanged)
+
+Point id: AUD-CON-03. After a payment window finishes, the page shows the "do not pay again" words without a button that opens the window again.
+
 ### "game link" wording
 
 Point id: REG-S0513 (owner answer, 27 Dec 2026). The button that copies the link in the console's live games list now says "Copy game link" (was "Copy link"; its spoken label is "Copy the game link of ...", was "join link").
