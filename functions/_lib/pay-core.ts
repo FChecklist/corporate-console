@@ -75,6 +75,7 @@ export const MSG = {
   refusedBefore: "This game could not be paid just now. Please ask for help.",
   startBlocked: "This payment cannot start just now. Please ask for help.",
   alreadyPaid: "This game is already paid. Thank you.",
+  notPayable: "This game cannot be paid for now. It may have ended. Please open your game to check.",
   link: "This payment link is not valid any more.",
   notYours: "This game is not in your account. Only the organizer who made the game can pay for it.",
   sizeChanged: "The size of this game has changed. Please open your game again to see the new price.",
@@ -153,14 +154,15 @@ async function signFor(env: Env, now: number, aud: string, sub: string, act: "pa
 }
 
 /** The game decides: is this game the signed-in person's own (as its ORGANIZER, not a host) and is this its size? Asked before every organizer action, so nobody can start, quote or link a game that is not theirs. */
-async function ownGame(env: Env, doFetch: typeof fetch, now: number, me: { emailHash: string }, a: { game: string; eid: string; item: string }): Promise<{ yours: boolean; owner: boolean; paid: boolean }> {
+async function ownGame(env: Env, doFetch: typeof fetch, now: number, me: { emailHash: string }, a: { game: string; eid: string; item: string }): Promise<{ yours: boolean; owner: boolean; paid: boolean; closed: boolean }> {
   const aud = origins(env)[a.game];
-  if (!aud) return { yours: false, owner: false, paid: false };
+  if (!aud) return { yours: false, owner: false, paid: false, closed: false };
   const r = await doFetch(aud + "/api/console/payable", { method: "POST", signal: AbortSignal.timeout(5000), headers: { "content-type": "application/json" }, body: JSON.stringify({ assertion: await signFor(env, now, aud, me.emailHash, "payable", a.eid), eid: a.eid }) });
   if (r.status !== 200) throw new Error("game_unclear_" + r.status); // the game did not answer: the caller gives the unclear words
   const j: any = await r.json().catch(() => ({}));
   const owner = j.ok === true && j.owner === true; // the person IS the organizer; the size on their screen may be an old one (the game was edited)
-  return { yours: owner && j.item === a.item, owner, paid: j.paid === true };
+  // closed: the game says there is nothing to pay for it now (for example it has ended)
+  return { yours: owner && j.item === a.item, owner, paid: j.paid === true, closed: owner && j.item === null && j.paid !== true };
 }
 
 /** X-01 (21 Dec 2026): a game that says it is paid must never get a NEW payment order (the customer would be charged twice).
@@ -350,6 +352,12 @@ export async function handlePay(req: Request, env: Env, now: number, deps: PayDe
       // a link that is not open: before a payment the link words (price_changed keeps its own words); after a window the payment-claim words
       if (L.status !== "open") return reply(isConfirm ? afterCapture("claim") : softError(L.status === "price_changed" ? "price_changed" : "link_expired", "read"));
       const due = { currency: String(L.currency), amountMinor: Number(L.amount_minor) };
+      if (path === "/pay/link/info") {
+        // a link for a game that takes no payment any more (for example it has ended) is not offered. If the game cannot be asked now, the start asks again and fails closed.
+        const own = await db.prepare("SELECT email_hash FROM pay_order WHERE order_ref=?").bind(orderRefOf(String(L.product), String(L.order_ref))).first<{ email_hash: string }>();
+        const g = own ? await ownGame(env, doFetch, now, { emailHash: own.email_hash }, { game: String(L.product), eid: String(L.order_ref), item: "" }).catch(() => null) : null;
+        if (g?.closed) return reply(fail(409, "closed", MSG.link));
+      }
       if (path === "/pay/link/info") return reply(json(200, { ok: true, covered: false, gameName, due, expiresMs: Number(L.expires_at) || null }));
       if (path === "/pay/link/start") {
         const email = typeof body?.email === "string" ? body.email.trim() : "";
@@ -364,6 +372,8 @@ export async function handlePay(req: Request, env: Env, now: number, deps: PayDe
         if (!own) { if (!(await holdsOrder(mnp, heldFor))) return reply(fail(409, "review", MSG.statusUnknown)); } // cannot ask the game who owns it: no new order unless Moneypenny holds this very order
         else {
           const owned = await ownGame(env, doFetch, now, { emailHash: own.email_hash }, { game: String(L.product), eid: String(L.order_ref), item: "" });
+          // the game says there is nothing to pay (it has ended): no payment window, even for an order already held
+          if (owned.closed) return reply(fail(409, "closed", MSG.link));
           if (owned.paid && !(await holdsOrder(mnp, heldFor))) return reply(fail(409, "paid", MSG.alreadyPaid));
         }
         // creates the order only (no capture call): a failure here is not a payment claim
@@ -399,6 +409,7 @@ export async function handlePay(req: Request, env: Env, now: number, deps: PayDe
         if (startRoute && g.paid && !(await holdsOrder(mnp, { game: a.game, eid: a.eid, item: a.item, credits: a.price }))) return fail(409, "paid", MSG.alreadyPaid);
         return null;
       }
+      if (g.closed) return refuse(409, "not_payable", MSG.notPayable);
       return refuse(403, g.owner ? "size_changed" : "not_yours", g.owner ? MSG.sizeChanged : MSG.notYours);
     };
 

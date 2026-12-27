@@ -5,6 +5,8 @@ Numbering: 0.4.0 = `GET /api/me` for Home and the games. 0.3.2 = the line before
 
 ## Not yet numbered - Pay to make a free game bigger (not deployed)
 
+A game that has ended takes no payment: a payment link for it is not offered and starts no payment window.
+
 A game row may carry `upgradeTo` (the paid size the organizer chose in the game). My games then shows Pay now, and Pay and Copy payment link ask for that size. Test: `tests/free-upgrade-pay.test.ts`.
 
 ## Not yet numbered - US dollars need the owner's switch (not deployed when written; live in 0.5.7 since 26 Dec 2026)

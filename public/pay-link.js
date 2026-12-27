@@ -72,6 +72,12 @@ const openFrame = (frame) => {
     if (s.j.ok && s.j.covered) { if (s.j.paid === true) return paidNow(); $("msg").textContent = "Nothing is due on this link yet. Please ask the organizer to press Pay in their console."; return; } // 0.4.14: covered but not paid is never "Paid"
     $("msg").textContent = s.j.message || NOTNOW;
   };
-  go.addEventListener("click", () => { if (last && $("mail").value.trim() === (last.opts.prefill && last.opts.prefill.email)) openFrame(last); else start(); });
+  // a window opened earlier is not opened again once the link is closed (for example the game has ended)
+  const reopen = async () => {
+    const s = await call("GET", "/pay/link/info?t=" + encodeURIComponent(t));
+    if (s.j && s.j.error === "closed") { go.hidden = true; $("due").textContent = ""; $("msg").textContent = s.j.message || NOTNOW; return; }
+    openFrame(last);
+  };
+  go.addEventListener("click", () => { if (last && $("mail").value.trim() === (last.opts.prefill && last.opts.prefill.email)) reopen(); else start(); });
 })();
 showVersion();
