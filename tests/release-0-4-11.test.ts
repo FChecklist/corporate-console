@@ -162,8 +162,8 @@ test("SW1: returning browsers pick up the new Pay code: the offline worker's cac
   expect(read("public/sw.js")).not.toContain("console-shell-v2");
   for (const f of ["public/index.html", "public/signin.html"]) {
     const h = read(f);
-    expect([f, h.includes("/gamesbar.css?v=4"), h.includes("/gamesbar.js?v=4")]).toEqual([f, true, true]);
-    expect([f, /gamesbar\.(css|js)\?v=3/.test(h)]).toEqual([f, false]);
+    expect([f, h.includes("/gamesbar.css?v=6"), h.includes("/gamesbar.js?v=6")]).toEqual([f, true, true]);
+    expect([f, /gamesbar\.(css|js)\?v=[345]/.test(h)]).toEqual([f, false]);
   }
   expect(read("CHANGELOG.md")).toContain("console-shell-v3");
 });

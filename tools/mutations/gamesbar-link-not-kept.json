@@ -1,0 +1,1 @@
+{"id": "gamesbar-link-not-kept", "repo": ".", "file": "public/core/barlinks.js", "find": "e.preventDefault();", "replace": "", "test": "tests/gamesbar.test.ts", "note": "a bar link reloads the page"}

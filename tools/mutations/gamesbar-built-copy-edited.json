@@ -1,0 +1,1 @@
+{"id": "gamesbar-built-copy-edited", "repo": ".", "file": "build.mjs", "find": "  const core = readCore();", "replace": "  writeFileSync(join(out, \"gamesbar.js\"), readFileSync(join(out, \"gamesbar.js\"), \"utf8\") + \";\");\n  const core = readCore();", "test": "tests/gamesbar.test.ts", "note": "the build changes the shared bar"}

@@ -1,4 +1,4 @@
-// FALSIFIED BY: wording-g-name-old, wording-g-free-line-old, wording-g-100000-back, wording-g-agree-box-back, wording-g-no-refunds-back, wording-g-bar-coming-soon, wording-g-bar-old-sites, wording-g-rs-back, wording-g-we-our-back
+// FALSIFIED BY: wording-g-name-old, wording-g-free-line-old, wording-g-100000-back, wording-g-agree-box-back, wording-g-no-refunds-back, wording-g-rs-back, wording-g-we-our-back
 // Console 0.4.4 (owner orders of 2 Dec 2026, items G-2 to G-10): one name for the first game, one wording for the free offer, no "100,000 people",
 // a sign-in screen with no agree box, a kind billing sentence, a Games bar that opens this console and says Lucky Draw is live, the rupee sign, no first-person words.
 // Every check reads the real source or the real built site, so putting an old wording back makes one of them fail.
@@ -90,16 +90,14 @@ test("G-5 billing: the 'No refunds' line is gone; it says kindly that the unused
   expect(said("core/consent.js")).not.toMatch(/erased/);
 });
 
-test("G-6 the Games bar of the built console: Housie (Tambola), Bingo and Lucky Draw only, each opens its Create screen in this console, nobody is 'coming soon'", async () => {
-  expect(barEntries.length).toBe(3);
-  expect(barEntries[0]).toBe('{ id: "tambola", name: "Corporate Housie (Tambola)", url: "https://console.corporatetambola.com/#/create/tambola", badge: "cgb-tambola" },');
-  expect(barEntries[1]).toBe('{ id: "bingo", name: "Corporate Bingo", url: "https://console.corporatetambola.com/#/create/bingo", badge: "cgb-bingo" },');
-  expect(barEntries[2]).toBe('{ id: "draw", name: "Corporate Lucky Draw", url: "https://console.corporatetambola.com/#/create/luckydraw", badge: "cgb-draw" }');
-  expect(bar).not.toMatch(/Coming soon|ask for it|\/contact/);
-  for (const old of ["housie.corporatetambola.com", "bingo.corporatetambola.com", "tictactoe.", "snakes.", "luck.corporatetambola.com"]) expect([old, bar.includes(old)]).toEqual([old, false]);
-  expect(bar).not.toMatch(/Tic Tac Toe|Snakes and Ladders|Luck by Chance/); // the hidden games are not in the bar at all
-  // the shared source stays byte for byte as it is (its own test pins it); only this site's built copy changes
-  expect(read("public/gamesbar.js")).toContain('note: "Coming soon, ask for it"');
+test("G-6 the Games bar of the built console: Housie (Tambola), Bingo and Lucky Draw only, all through the console, nobody is 'coming soon'", async () => {
+  expect(barEntries.map((l) => /^\{ id: "(\w+)"/.exec(l)![1])).toEqual(["tambola", "bingo", "draw"]);
+  for (const l of barEntries) expect(l).toContain("console: true");
+  expect(barEntries[0]).toContain('name: "Corporate Housie (Tambola)"');
+  expect(barEntries[1]).toContain('name: "Corporate Bingo"');
+  expect(barEntries[2]).toContain('name: "Corporate Lucky Draw"');
+  expect(bar).not.toMatch(/Coming soon,|ask for it|\/contact|Tic Tac Toe|Snakes and Ladders|Luck by Chance/);
+  expect(bar).toBe(read("public/gamesbar.js")); // shipped unchanged
 });
 
 test("G-8/G-10 the rupee sign and no first-person words: ₹ not Rs in prices and billing, no we/our/us in what a person reads, no festive banner, no old 8-pack price text", async () => {
