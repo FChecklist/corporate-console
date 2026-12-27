@@ -9,7 +9,7 @@ Numbering: 0.4.0 = `GET /api/me` for Home and the games. 0.3.2 = the line before
 
 ### "game link" wording
 
-Point id: REG-S0513 (owner answer, 27 Dec 2026). The button that copies the link in the console's live games list is now labelled "Copy the game link of ..." (was "join link").
+Point id: REG-S0513 (owner answer, 27 Dec 2026). The button that copies the link in the console's live games list now says "Copy game link" (was "Copy link"; its spoken label is "Copy the game link of ...", was "join link").
 
 ### Game pack: 3 tickets
 

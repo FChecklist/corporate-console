@@ -47,7 +47,7 @@ export async function renderControl(outlet, ctx) {
     if (canPause(d, g.role) && st === "paused") btns.push(button("Resume", { main: true, label: `Resume ${g.name}`, onclick: (e) => press(g, "resume", e.currentTarget) }));
     if (canStart(d, g.role) && (st === "paid" || st === "free") && String(g.startMode || "").startsWith("manual")) btns.push(button("Start now", { gold: true, label: `Start ${g.name} now`, onclick: (e) => press(g, "start", e.currentTarget) }));
     btns.push(button("Open", { label: `Open ${g.name}`, onclick: () => openGame(ctx, g) }));
-    if (typeof g.joinUrl === "string" && /^https:\/\//.test(g.joinUrl)) btns.push(button("Copy link", { label: `Copy the game link of ${g.name}`, onclick: async () => toast((await copyText(g.joinUrl, ctx)) ? "Link copied." : "Copy the link from the box.") }));
+    if (typeof g.joinUrl === "string" && /^https:\/\//.test(g.joinUrl)) btns.push(button("Copy game link", { label: `Copy the game link of ${g.name}`, onclick: async () => toast((await copyText(g.joinUrl, ctx)) ? "Link copied." : "Copy the link from the box.") }));
     const report = st === "completed" && has(d, "report") ? el("p", { class: "banner2", dataset: { report: g.reportStatus || "waiting" }, text: REPORT_WORDS[g.reportStatus] || REPORT_WORDS.waiting }) : null;
     return withColor(el("article", { class: "gcard", dataset: { game: g.game, eid: g.eid, status: st } },
       el("div", { class: "gname", text: names[g.game] || g.game }), el("h3", { text: g.name }),
