@@ -1,0 +1,18 @@
+// A free game whose organizer chose a paid size in the game (row field upgradeTo) is paid for at that size, never at the free game's own size.
+import { test, expect } from "bun:test";
+import { Window } from "happy-dom";
+
+const win = new Window({ url: "http://localhost/" });
+Object.assign(globalThis, { window: win, document: win.document, location: win.location, sessionStorage: win.sessionStorage });
+// @ts-ignore plain browser module
+const { openGame, copyPayLink } = await import("../public/screens/ui.js");
+
+test("Pay and Copy payment link ask for the chosen size", async () => {
+  const asked: string[] = [];
+  const ctx = { api: { payLink: async (_g: string, _e: string, o: { item: string }) => { asked.push(o.item); return { ok: false, message: "stop" }; } } };
+  const g = { game: "tambola", eid: "free0001", role: "organizer", cap: 10, upgradeTo: 250 };
+  await openGame(ctx, g, "pay");
+  await copyPayLink(ctx, g);
+  await openGame(ctx, { ...g, cap: 100, upgradeTo: undefined }, "pay");
+  expect(asked).toEqual(["250", "250", "100"]);
+});

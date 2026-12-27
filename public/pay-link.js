@@ -37,12 +37,12 @@ const openFrame = (frame) => {
     const m = ev.data.t;
     if (m === "ready" && !sent) { sent = true; f.contentWindow.postMessage({ t: "open", opts: frame.opts }, frame.origin); }
     else if (m === "paid") {
-      closeFrame(); windowDone = true; $("msg").textContent = CLAIM; // WO-07 CON-03: after a payment window, only the owner sentence
+      closeFrame(); windowDone = true; $("msg").textContent = CLAIM; $("go").hidden = true; // CON-03: no reopen button beside "do not pay again". WO-07 CON-03: after a payment window, only the owner sentence
       const r = await call("POST", "/pay/link/confirm", { t, orderId: frame.orderId, resp: ev.data.resp }, CLAIM);
       if (r.j && r.j.paid) return paidNow();
       // round 6 (CC-M2): a failed confirm with no message gets the unclear words; a successful answer that is not paid yet gets the pending words.
       $("msg").textContent = (r.j && r.j.message) || CLAIM; watch();
-    } else if (m === "failed") { closeFrame(); windowDone = true; $("msg").textContent = CLAIM; watch(); } // WO-07 CON-03: the owner sentence; the page still checks the status // a failed window does not show whether a payment was made, so the page checks the status (round 5, C-M2)
+    } else if (m === "failed") { closeFrame(); windowDone = true; $("msg").textContent = CLAIM; $("go").hidden = true; watch(); } // WO-07 CON-03: the owner sentence; the page still checks the status // a failed window does not show whether a payment was made, so the page checks the status (round 5, C-M2)
     else if (m === "dismissed") closeFrame();
   };
   window.addEventListener("message", listener);
@@ -72,6 +72,12 @@ const openFrame = (frame) => {
     if (s.j.ok && s.j.covered) { if (s.j.paid === true) return paidNow(); $("msg").textContent = "Nothing is due on this link yet. Please ask the organizer to press Pay in their console."; return; } // 0.4.14: covered but not paid is never "Paid"
     $("msg").textContent = s.j.message || NOTNOW;
   };
-  go.addEventListener("click", () => { if (last && $("mail").value.trim() === (last.opts.prefill && last.opts.prefill.email)) openFrame(last); else start(); });
+  // a window opened earlier is not opened again once the link is closed (for example the game has ended)
+  const reopen = async () => {
+    const s = await call("GET", "/pay/link/info?t=" + encodeURIComponent(t));
+    if (s.j && s.j.error === "closed") { go.hidden = true; $("due").textContent = ""; $("msg").textContent = s.j.message || NOTNOW; return; }
+    openFrame(last);
+  };
+  go.addEventListener("click", () => { if (last && $("mail").value.trim() === (last.opts.prefill && last.opts.prefill.email)) reopen(); else start(); });
 })();
 showVersion();

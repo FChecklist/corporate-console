@@ -256,6 +256,25 @@ test("payment link: a console page /pay/<token>; the payee sees only an amount d
   } finally { w.stop(); }
 });
 
+test("a game that has ended: an earlier payment link and an open window start no payment; Buy now and a new link are refused", async () => {
+  const w = await world();
+  try {
+    w.fake.give(w.alice.email, 2000);
+    const l = await w.call("POST", "/pay/link", ASK); const t = l.json.url.split("/pay/")[1];
+    const mail = { t, email: "demo9@demo-test.invalid" };
+    expect((await w.call("POST", "/pay/link/start", mail, { cookie: false })).json.ok).toBe(true); // a window was opened while the game ran
+    const real = w.h.adapter.payInfo!; // the game has ended: it says there is nothing to pay
+    w.h.adapter.payInfo = async (e, o) => { const i = await real(e, o); return { ...i, item: null }; };
+    const before = w.fake.state.calls.length;
+    const info = await w.call("GET", "/pay/link/info?t=" + t, undefined, { cookie: false });
+    expect(info.status).toBe(409); expect(info.json).toMatchObject({ ok: false, error: "closed" });
+    const s = await w.call("POST", "/pay/link/start", mail, { cookie: false });
+    expect(s.status).toBe(409); expect(s.json).toMatchObject({ ok: false, error: "closed" }); expect(s.json.frame).toBeUndefined();
+    for (const p of ["/pay/pay", "/pay/buy", "/pay/link"]) expect((await w.call("POST", p, ASK)).json.ok).toBe(false);
+    expect(w.fake.state.calls.slice(before).some((c) => /POST .*game_pay\/(start|link)/.test(c))).toBe(false);
+  } finally { w.stop(); }
+});
+
 test("a payee who pays after the organizer's tab is closed: the game is still told, by the signed notice", async () => {
   const w = await world();
   try {

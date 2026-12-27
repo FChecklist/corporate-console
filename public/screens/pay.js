@@ -34,7 +34,7 @@ function session(key, ctx, { game, eid, item }) {
   const capKey = "zf-cap:" + eid; // "a capture may have been made": kept in this browser, so a reload never shows "not available" after money may have moved
   const kept = () => { try { return localStorage.getItem(capKey) === "1"; } catch { return false; } };
   const keep = (on) => { s.capture = on; try { if (on) localStorage.setItem(capKey, "1"); else localStorage.removeItem(capKey); } catch { /* page memory only */ } };
-  const s = { cur: savedCurrency(), q: null, loading: true, err: "", signIn: false, note: "", paid: false, invoice: undefined, busy: false, waiting: false, capture: false, frame: null, gone: false };
+  const s = { cur: savedCurrency(), q: null, loading: true, err: "", signIn: false, note: "", paid: false, invoice: undefined, busy: false, waiting: false, capture: false, frame: null, windowDone: false, gone: false };
   s.capture = kept();
   let box = null, timer = null, listener = null;
 
@@ -81,7 +81,7 @@ function session(key, ctx, { game, eid, item }) {
 
   /** the secure payment window opens on top of this page (a frame), so nobody leaves the console */
   function openFrame(frame) {
-    closeFrame(); s.frame = frame;
+    closeFrame(); s.frame = frame; s.windowDone = false;
     const f = el("iframe", { id: "pay-iframe", title: "Secure payment", src: frame.url, allow: "payment" });
     document.body.append(el("div", { id: "pay-overlay", class: "overlay", role: "dialog", "aria-modal": "true", "aria-label": "Secure payment" },
       el("div", { class: "frame" }, el("button", { type: "button", class: "btn", id: "pay-close", onclick: () => { closeFrame(); draw(); }, text: "Close" }), f)));
@@ -91,12 +91,12 @@ function session(key, ctx, { game, eid, item }) {
       const m = ev.data.t;
       if (m === "ready" && !sent) { sent = true; f.contentWindow.postMessage({ t: "open", opts: frame.opts }, frame.origin); }
       else if (m === "paid") {
-        closeFrame(); s.note = CLAIM; draw(); // after a payment window, only the payment-claim sentence until the server says paid
+        closeFrame(); s.windowDone = true; s.note = CLAIM; draw(); // after a payment window, only the payment-claim sentence until the server says paid
         const r = await call("POST", "/pay/confirm", { ...ask(), orderId: frame.orderId, resp: ev.data.resp });
         if (s.gone || s.paid) return;
         if (r.j?.paid) return paid();
         s.note = r.j?.message || CLAIM; watch(); draw();
-      } else if (m === "failed") { closeFrame(); s.note = CLAIM; watch(); draw(); } // a failed window proves neither a payment nor none
+      } else if (m === "failed") { closeFrame(); s.windowDone = true; s.note = CLAIM; watch(); draw(); } // a failed window proves neither a payment nor none
       else if (m === "dismissed") { closeFrame(); draw(); }
     };
     window.addEventListener("message", listener);
@@ -162,7 +162,8 @@ function session(key, ctx, { game, eid, item }) {
     clear(box);
     const parts = s.paid ? result() : [
       s.note ? el("p", { class: "banner", id: "pay-note", role: "status", text: s.note }) : null,
-      s.waiting ? el("p", { class: "hintline", id: "pay-wait", role: "status" }, WINDOW_OPEN, " ", s.frame ? el("button", { type: "button", class: "btn sm", id: "pay-again", onclick: () => openFrame(s.frame), text: "Open the payment window again" }) : null) : null,
+      // AUD-CON-03: once the payment window finished, no "window is open" line and no reopen button beside "do not pay again"
+      s.waiting && !s.windowDone ? el("p", { class: "hintline", id: "pay-wait", role: "status" }, WINDOW_OPEN, " ", s.frame ? el("button", { type: "button", class: "btn sm", id: "pay-again", onclick: () => openFrame(s.frame), text: "Open the payment window again" }) : null) : null,
       s.q ? order() : s.loading ? el("p", { class: "hintline", text: "Checking your credits." }) : [
         s.note === s.err ? null : el("p", { class: "banner", id: "pay-err", role: "status", text: s.err }),
         s.signIn ? el("p", {}, el("a", { class: "btn sm", href: "#/home", text: "Sign in" })) : null,

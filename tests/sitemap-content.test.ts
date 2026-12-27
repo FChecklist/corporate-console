@@ -40,25 +40,25 @@ test("every address in the sitemap is the canonical address of a page that says 
   for (const bad of ["/signin.html", "/pay-link.html", "/pay/", "/owner-funnel", "/auth/", "/report/", "/stats/", "/404", "#/"]) expect([bad, xml.includes(bad)]).toEqual([bad, false]);
 });
 
-test("lastmod is given only where it is true: What's new carries the date of the latest RELEASED entry (0.4.17), never the unreleased 0.4.18, and the other pages carry none", () => {
+test("lastmod is given only where it is true: What's new carries the date of the latest RELEASED entry, never the unreleased 0.4.18, and the other pages carry none", () => {
   const r = rows(rd(live, "sitemap.xml"));
-  expect(releases[2].version).toBe("0.5.6");
-  expect(releases[2].releasedAt).toBeNull();
-  expect(releases[3].version).toBe("0.5.5");
+  expect(releases[3].version).toBe("0.5.6");
   expect(releases[3].releasedAt).toBeNull();
-  expect(releases[4].version).toBe("0.5.4");
+  expect(releases[4].version).toBe("0.5.5");
   expect(releases[4].releasedAt).toBeNull();
-  // 0.5.3 (WO-07, 23 Dec 2026) sits above it too
-  expect(releases[5].version).toBe("0.5.3");
+  expect(releases[5].version).toBe("0.5.4");
   expect(releases[5].releasedAt).toBeNull();
-  expect(releases[10].releasedAt).toBeNull();
-  // 0.5.2 (23 Dec 2026) and every entry down to 0.4.18 are unstamped
-  expect(releases[9].releasedAt).toBeNull();
+  // 0.5.3 (WO-07, 23 Dec 2026) sits above it too
+  expect(releases[6].version).toBe("0.5.3");
   expect(releases[6].releasedAt).toBeNull();
-  expect(releases[8].releasedAt).toBeNull();
-  // stamped at deploy (tools/deploy/stamp-release.mjs); no date is invented here
+  expect(releases[11].releasedAt).toBeNull();
+  // 0.5.2 (23 Dec 2026) and every entry down to 0.4.18 are unstamped
+  expect(releases[10].releasedAt).toBeNull();
   expect(releases[7].releasedAt).toBeNull();
-  expect(r.find((x) => x.loc.endsWith("/changes"))!.lastmod).toBe("2026-12-12"); // round 14: the latest released entry (0.4.17), not 0.4.18
+  expect(releases[9].releasedAt).toBeNull();
+  // stamped at deploy (tools/deploy/stamp-release.mjs); no date is invented here
+  expect(releases[8].releasedAt).toBeNull();
+  expect(r.find((x) => x.loc.endsWith("/changes"))!.lastmod).toBe(releases.find((x: any) => x.releasedAt).releasedAt.slice(0, 10)); // the newest stamped row, so this holds before and after a deploy stamp
   expect(r.filter((x) => !x.loc.endsWith("/changes")).every((x) => x.lastmod === undefined)).toBe(true);
 });
 

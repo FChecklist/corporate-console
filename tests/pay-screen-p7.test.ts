@@ -1,4 +1,4 @@
-// FALSIFIED BY: p7-switch-on, p7-claim-dropped, p7-double-press, p7-payee-changed
+// FALSIFIED BY: p7-switch-on, p7-claim-dropped, p7-double-press, p7-payee-changed, p7-reopen-button
 // P7: the console's payment screen, built and SWITCHED OFF (public/core/flags.js). The whole screen is driven here against a test double:
 // the real pay routes (functions/_lib/pay-core.ts) over a fake Moneypenny and a fake game. No real Moneypenny, game, order or money.
 import { test, expect, afterEach } from "bun:test";
@@ -179,6 +179,8 @@ test("a failed payment window shows only the claim sentence, the same as the ser
   await until(() => txt("pay-note"));
   expect(txt("pay-note")).toBe(CLAIM);
   expect($("pay-done")).toBeNull();
+  expect($("pay-again")).toBeNull(); // AUD-CON-03: no reopen button beside "do not pay again"
+  expect($("pay-wait")).toBeNull();
   expect($("pay-buy").disabled).toBe(true); // no second purchase while the first is being looked for
   win.location.hash = "#/billing"; win.dispatchEvent(new win.HashChangeEvent("hashchange"));
   expect($("pay-overlay")).toBeNull();

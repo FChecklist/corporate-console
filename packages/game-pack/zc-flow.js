@@ -151,8 +151,8 @@
     return [];
   }
   /* ---- Step 4: Brand & Breaks (pure) ---- */
-  const BREAK_MAX = { 1: 3, 2: 5 }; // message breaks: a 1-ticket game, a 2-ticket game
-  const breakMax = (tix, luckyOn) => BREAK_MAX[Number(tix) === 2 ? 2 : 1] - (luckyOn ? 1 : 0); // a lucky draw takes one of the game's break places
+  const BREAK_MAX = { 1: 3, 2: 5, 3: 7 }; // message breaks: a 1-ticket game, a 2-ticket game, a 3-ticket game (only a game that offers 3 tickets reaches 3)
+  const breakMax = (tix, luckyOn) => BREAK_MAX[Number(tix) === 3 ? 3 : Number(tix) === 2 ? 2 : 1] - (luckyOn ? 1 : 0); // a lucky draw takes one of the game's break places
   const BRAND_COLORS = ["#0B3D91", "#1A7A46", "#B3261E", "#7A3EB1", "#C75B00", "#0F6E7A"];
   /** A ticket cannot show & or quote marks: the company name is made safe, and the organizer is told (same rule as the current console). */
   const brandNameClean = (s) => String(s || "").replace(/\s*&\s*/g, " and ").replace(/'/g, "\u2019").replace(/[<>`"\\]/g, "").replace(/\s+/g, " ").trim().slice(0, 40).trim();
@@ -170,7 +170,7 @@
     return out;
   }
   function breakProblems(breaks, tix, luckyOn) {
-    if (breaks.length > breakMax(tix, luckyOn)) return ["You can add up to " + breakMax(tix, luckyOn) + " message breaks for a " + (Number(tix) === 2 ? "2-ticket" : "1-ticket") + " game."];
+    if (breaks.length > breakMax(tix, luckyOn)) return ["You can add up to " + breakMax(tix, luckyOn) + " message breaks for a " + (Number(tix) === 3 ? "3-ticket" : Number(tix) === 2 ? "2-ticket" : "1-ticket") + " game."];
     for (let i = 0; i < breaks.length; i++) if (!linkKind(breaks[i].link)) return ["Message break " + (i + 1) + ": please paste a public link. A YouTube link is best."];
     return [];
   }
@@ -509,7 +509,7 @@
         const z = form.zone === OTHER_ZONE ? form.zoneOther : form.zone, ms = wallToMs(form.date, form.time, z), name = gameName(form.occ, form.oname);
         const startRound = window.ZG.roundAt(ms);
         if (state.eid) await call("PATCH", `/api/z/${state.eid}/settings`, { name, startRound });
-        else { const id = randId(); await call("POST", "/api/z", { id, name, startRound, callSeconds: G.callSeconds, cap: 10 }); state.eid = id; try { window.history.replaceState(null, "", location.pathname + "?flow=new&e=" + id); } catch {} }
+        else { const id = randId(); await call("POST", "/api/z", { id, name, startRound, callSeconds: G.callSeconds, cap: 10 }); state.eid = id; holdTickets(1); /* a game made here starts with 1 ticket */ try { window.history.replaceState(null, "", location.pathname + "?flow=new&e=" + id); } catch {} }
         state.when = { ms, zone: z };
         form.saved = { occ: form.occ, oname: form.oname, date: form.date, time: form.time, zone: form.zone, zoneOther: form.zoneOther }; form.tried = false; // what was really saved
         done(1);
@@ -565,8 +565,20 @@
   };
 
   /* ---- Step 3 ---- */
-  const prizes = { tix: 1, cur: "INR", sel: null, bumper: defaultBumper(), lucky: defaultBumper() };
+  const prizes = { tix: 1, known: false, cur: "INR", sel: null, bumper: defaultBumper(), lucky: defaultBumper() };
   api.prizes = prizes;
+  /** 1.15.0 audit fix: ONE source of truth for the ticket count, resolved at the moment of saving. prizes.saved = what the game holds; prizes.tix = what the screen shows (a chip the Host pressed and has not saved yet: prizes.touched).
+      No step may send a count it only drew earlier. A count is sent only when the Host chose it on the Prizes step, or it is the count the game holds; if that cannot be read, none is sent and the game keeps its own. */
+  let heldRev = 0; // an answer that started before a newer save, or for another game, is ignored
+  function holdTickets(n) { heldRev++; prizes.tix = prizes.saved = n; prizes.known = true; prizes.touched = false; }
+  const loadTickets = () => { const eid = state.eid, rev = heldRev; return call("GET", `/api/z/${eid}/info`).then((i) => { const t = Number(i && i.tickets); if (eid === state.eid && rev === heldRev && G.tickets.indexOf(t) >= 0) { prizes.saved = t; prizes.known = true; if (!prizes.touched) prizes.tix = t; } }); };
+  /** The count the game holds, read again now for a game that offers 3 tickets (it may have been changed elsewhere). null = not known: send no count. Other games make no extra call. */
+  async function resolveTickets() {
+    if (G.tickets.indexOf(3) < 0) return prizes.saved || prizes.tix;
+    if (state.eid && secret()) { try { await loadTickets(); } catch { return null; } }
+    return prizes.known ? prizes.saved || prizes.tix : null;
+  }
+  api.holdTickets = holdTickets; api.resolveTickets = resolveTickets;
   registry[3] = (box) => {
     const houses = housesOf(window.ZG);
     if (!prizes.sel) prizes.sel = defaultPrizes(houses); // the usual prizes are already ticked for you
@@ -574,7 +586,7 @@
     box.append(el("p", { class: "zf-lead", text: "Tick the prizes you want to give. Prizes are gifts." }));
     if (G.tickets.length > 1) box.append(el("h3", { text: "How many tickets does each participant get?" }));
     const tx = el("div", { class: "zf-chips", role: "radiogroup", "aria-label": "Tickets per participant" });
-    for (const n of G.tickets) tx.append(el("button", { type: "button", role: "radio", class: "zf-chip" + (prizes.tix === n ? " on" : ""), "aria-checked": String(prizes.tix === n), "data-tix": String(n), onclick: () => { prizes.tix = n; draw(); } }, n + (n === 1 ? " ticket" : " tickets")));
+    for (const n of G.tickets) tx.append(el("button", { type: "button", role: "radio", class: "zf-chip" + (prizes.tix === n ? " on" : ""), "aria-checked": String(prizes.tix === n), "data-tix": String(n), onclick: () => { prizes.tix = n; prizes.touched = true; draw(); } }, n + (n === 1 ? " ticket" : " tickets")));
     if (G.tickets.length > 1) box.append(tx);
     box.append(el("label", { for: "zf-cur", text: "Currency for “Worth up to” (it stays for every prize)" }));
     const cs = el("select", { id: "zf-cur", onchange: (e) => { prizes.cur = e.target.value; draw(); } });
@@ -614,7 +626,7 @@
       if (bad.length) { msg.textContent = bad[0]; return; }
       if (!state.eid) { msg.textContent = "Please save step 1 first."; return; }
       go.disabled = true; msg.textContent = "Saving…";
-      try { await call("PATCH", `/api/z/${state.eid}/settings`, { tickets: prizes.tix, rewards: buildRewards(prizes.sel, prizes.bumper, prizes.tix, prizes.cur), ...(G.lucky ? { breaks: buildBrandPatch(brandForm, prizes.tix).breaks.concat(luckyBreaks()) } : {}) }); done(3); }
+      try { const send = prizes.touched ? prizes.tix : await resolveTickets(); await call("PATCH", `/api/z/${state.eid}/settings`, { ...(send ? { tickets: send } : {}), rewards: buildRewards(prizes.sel, prizes.bumper, prizes.tix, prizes.cur), ...(G.lucky ? { breaks: buildBrandPatch(brandForm, prizes.tix).breaks.concat(luckyBreaks()) } : {}) }); if (send) holdTickets(send); done(3); }
       catch (e) { go.disabled = false; msg.textContent = e.message; }
     } }, "Save and continue");
     box.append(msg, go);
@@ -643,7 +655,7 @@
   }
   const LOGO_WORDS = { small: "That picture is too small. Please use one at least 64 x 64 pixels.", thin: "That picture is too wide or too tall. Please use a square or slightly wide one.", big: "That picture could not be made small enough. Please try another one.", bad: "That picture could not be read. Please use a PNG, JPEG or WebP." };
   registry[4] = (box) => {
-    const tix = prizes.tix, luckyOn = G.lucky && prizes.lucky.on, max = breakMax(tix, luckyOn), b = brandForm.brand;
+    const tix = prizes.saved || prizes.tix, luckyOn = G.lucky && prizes.lucky.on, max = breakMax(tix, luckyOn), b = brandForm.brand;
     const msg = el("p", { class: "zf-msg", role: "status", id: "zf-msg4" });
     box.append(el("p", { class: "zf-lead", text: "This step is optional. Add your company name and message breaks, or skip it." }));
     box.append(el("h3", { text: "Your company" }));
@@ -667,15 +679,15 @@
         el("button", { type: "button", class: "zf-link", id: "zf-brm" + i, onclick: () => { brandForm.breaks.splice(i, 1); draw(); } }, "Remove")));
     });
     if (brandForm.breaks.length < max) box.append(el("button", { type: "button", class: "zf-add", id: "zf-badd", onclick: () => { brandForm.breaks.push({ title: "", link: "" }); draw(); } }, "Add a message break"));
-    else box.append(el("p", { class: "zf-small", text: "That is the most you can add for a " + (tix === 2 ? "2-ticket" : "1-ticket") + " game." }));
+    else box.append(el("p", { class: "zf-small", text: "That is the most you can add for a " + (tix === 3 ? "3-ticket" : tix === 2 ? "2-ticket" : "1-ticket") + " game." }));
     const save = async (skip) => {
-      const bad = skip ? [] : [...brandProblems(b), ...breakProblems(brandForm.breaks, tix, luckyOn)];
-      if (bad.length) { msg.textContent = bad[0]; return; }
+      const early = skip ? [] : brandProblems(b);
+      if (early.length) { msg.textContent = early[0]; return; }
       if (!state.eid) { msg.textContent = "Please save step 1 first."; return; }
       const cleaned = brandNameClean(b.name);
       msg.textContent = "Saving…";
       try {
-        if (!skip) { const patch = buildBrandPatch(brandForm, tix); patch.breaks = patch.breaks.concat(luckyBreaks()); await call("PATCH", `/api/z/${state.eid}/settings`, patch); }
+        if (!skip) { const now = await resolveTickets(), count = now || tix; /* never the number this step was drawn with */ const bad = breakProblems(brandForm.breaks, count, luckyOn); if (bad.length) { msg.textContent = bad[0]; return; } const patch = buildBrandPatch(brandForm, count); if (!now) delete patch.tickets; patch.breaks = patch.breaks.concat(luckyBreaks()); await call("PATCH", `/api/z/${state.eid}/settings`, patch); }
         if (!skip && cleaned !== String(b.name).trim()) b.name = cleaned;
         done(4);
       } catch (e) { msg.textContent = e.message; }
@@ -688,7 +700,7 @@
   api.pv = pv;
   /** Sample tickets from the game's real ticket maker (ZG.ticketsFor). null if the game files are not loaded. */
   function sampleTickets(eid, tix) {
-    try { const t = window.ZG && window.ZG.ticketsFor ? window.ZG.ticketsFor(eid || "SAMPLE", "sample-player", Number(tix) === 2 ? 2 : 1) : null; return Array.isArray(t) && t.length ? t : null; } catch { return null; }
+    try { const t = window.ZG && window.ZG.ticketsFor ? window.ZG.ticketsFor(eid || "SAMPLE", "sample-player", Number(tix) === 3 ? 3 : Number(tix) === 2 ? 2 : 1) : null; return Array.isArray(t) && t.length ? t : null; } catch { return null; }
   }
   function previewNode() {
     const tix = prizes.tix, tickets = sampleTickets(state.eid, tix), laptop = pv.view === "laptop";
@@ -702,7 +714,7 @@
     frame.append(el("p", { class: "zf-pvlast", text: "Last number: 47" }), el("p", { class: "zf-small", id: "zf-pvlast5", text: "Last 5 (newest first): 47, 21, 88, 5, 63" }));
     if (!tickets) frame.append(el("p", { class: "zf-small", text: "The sample tickets could not be made here." }));
     else tickets.forEach((t, i) => {
-      const label = tix === 2 ? (i === 0 ? "Ticket A" : "Ticket B") : "Your ticket";
+      const label = tix === 3 ? "Ticket " + "ABC"[i] : tix === 2 ? (i === 0 ? "Ticket A" : "Ticket B") : "Your ticket";
       const marked = new Set(t.flat().filter((v) => v !== null).slice(0, 4));
       const grid = el("div", { class: "zticket zf-pvticket", "aria-label": label, style: "grid-template-columns: repeat(" + (t[0] ? t[0].length : 9) + ", 1fr)" });
       for (const v of t.flat()) grid.append(v === null ? el("div", { class: "e" }) : el("div", { class: marked.has(v) ? "m" : "", text: String(v) }));
@@ -971,7 +983,7 @@
     if (pay.q.enough) row.append(el("button", { type: "button", class: "zf-go", id: "zf-payprimary", ...dis, onclick: () => payClick("pay") }, L.primary));
     else row.append(el("button", { type: "button", class: "zf-go", id: "zf-buynow", ...dis, onclick: () => payClick("buy") }, L.primary), " ", el("button", { type: "button", class: "zf-add", id: "zf-copypay", ...(pay.busyBtn ? { disabled: "" } : {}), onclick: () => payClick("link") }, "Copy payment link"));
     box.append(row);
-    if (pay.waiting) box.append(el("div", { class: "zf-warn", id: "zf-paywait", role: "status" }, pay.windowDone ? PAY.claim : PAY.waiting, pay.frame ? [" ", el("button", { type: "button", class: "zf-add", id: "zf-payopen", onclick: () => payOverlay(pay.frame) }, PAY.again)] : null));
+    if (pay.waiting) box.append(el("div", { class: "zf-warn", id: "zf-paywait", role: "status" }, pay.windowDone ? PAY.claim : PAY.waiting, pay.frame && !pay.windowDone ? [" ", el("button", { type: "button", class: "zf-add", id: "zf-payopen", onclick: () => payOverlay(pay.frame) }, PAY.again)] : null));
     if (pay.link) box.append(el("label", { for: "zf-paylink", text: "Payment link" }), el("input", { type: "text", readonly: "", id: "zf-paylink", value: pay.link }));
     box.append(el("p", { class: "zf-msg", id: "zf-paynote", role: "status", text: pay.note }));
     if (!pay.q.enough) box.append(el("p", { class: "zf-small", id: "zf-payprint", text: PAY_PRINT }));
@@ -1118,7 +1130,7 @@ el("span", { class: "zf-pillstatus " + S.tone, id: "zf-status", "data-status": s
     try {
       await call("POST", "/api/z", { id, name: i.name, startRound: window.ZG.roundAt(Date.now() + 2 * 3600000), callSeconds: i.callSeconds || G.callSeconds, cap: i.cap || 10, tickets: i.tickets || 1, rewards: i.rewards || [] });
     } catch (e) { dash.note = e.message; return draw(); }
-    state.eid = id; state.raw = null; state.info = null; state.done = {}; state.open = 1; state.view = "steps"; state.when = null; dash.waiting = []; dash.claims = []; dash.prizes = []; dash.facts = {};
+    state.eid = id; state.raw = null; state.info = null; state.done = {}; state.open = 1; state.view = "steps"; state.when = null; dash.waiting = []; dash.claims = []; dash.prizes = []; dash.facts = {}; holdTickets(Number(i.tickets) >= 1 && Number(i.tickets) <= 3 ? Number(i.tickets) : 1);
     try { window.history.replaceState(null, "", location.pathname + "?flow=new&e=" + id); } catch { /* the address stays */ }
     draw();
   }
@@ -1231,5 +1243,7 @@ el("span", { class: "zf-pillstatus " + S.tone, id: "zf-status", "data-status": s
   api.state = state; api.draw = draw; api.done = done; api.el = el;
   document.title = "Organizer console | " + G.brand;
   draw();
+  /* A game that offers 3 tickets opens a saved game at the number it holds, so saving a step never changes the ticket count by itself. Other games make no extra call and behave as before. */
+  if (G.tickets.indexOf(3) >= 0 && state.eid && secret()) { const drawn = prizes.tix; loadTickets().then(() => { if (state.view === "steps" && (state.open === 3 || (state.open === 4 && prizes.tix !== drawn))) draw(); }).catch(() => {}); }
   if (state.eid && secret()) { call("GET", `/api/z/${state.eid}/info`).then((i) => { if (i && !i.draft && i.startMs) { state.raw = i; state.info = { published: true, paid: !i.unpaid, startMs: i.startMs }; for (const s of STEPS) state.done[s.n] = true; state.view = "dash"; draw(); refreshDash(); } }).catch(() => {}); }
 })();
