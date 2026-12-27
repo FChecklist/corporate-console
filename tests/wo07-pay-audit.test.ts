@@ -123,6 +123,9 @@ test("CON-03: once a payment window finished, neither page offers to open it aga
   expect(zc).toContain("pay.frame && !pay.windowDone ? [");
   expect(pl.match(/textContent = CLAIM; \$\("go"\)\.hidden = true;/g)!.length).toBe(2); // paid-window and failed-window paths
 });
+test("CON-03: a hidden button on the payee page is really hidden (its class sets display)", () => {
+  expect(read("public/pay-link.css")).toMatch(/\.btn\[hidden\] \{ display: none; \}/);
+});
 test("CON-04: a quote that says an order is waiting sets the flag and keeps it for this game; a fresh page with the kept flag shows the owner sentence on a failed look", async () => {
   const t = boot({ ...quoteOk({ ...Q_SHORT, waiting: true }) });
   try { await tick(); expect(t.F.pay.captureIssued).toBe(true); expect(t.win.localStorage.getItem("zf-cap:WAIT001")).toBe("1"); } finally { t.stop(); }
