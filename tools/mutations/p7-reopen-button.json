@@ -1,0 +1,1 @@
+{"id": "p7-reopen-button", "repo": ".", "file": "public/screens/pay.js", "find": "s.waiting && !s.windowDone ?", "replace": "s.waiting ?", "test": "tests/pay-screen-p7.test.ts", "note": "a reopen button shows after the payment window finished"}

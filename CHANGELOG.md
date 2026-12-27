@@ -3,13 +3,30 @@
 Newest first. Rule: every deploy bumps the version and adds an entry here (standard of 20 Nov 2026).
 Numbering: 0.4.0 = `GET /api/me` for Home and the games. 0.3.2 = the line before it (audit fixes for 0.3.1: the one-time sign-in code survives a reload; the offline worker in browsers without `cookieStore`). 0.3.1 = audit fixes for 0.3.0: a decline ends the worker and cache on every page. 0.3.0 = consent order, step banner text, forms, 404 (the same branch; it was audited FAIL on its first head and is not deployed). 0.2.2 = banners, SEO, plain errors (live). 0.1.1 = PR #4 (bridge tests, no code change). 0.2.0 and 0.2.1 = PR #2 (these entries). They deploy together; the build carries 0.2.1.
 
-## Not yet numbered - Games bar v6 (not deployed when written)
+## 0.5.10 - 28 Dec 2026 (payment screen P7, switched OFF; payee page reopen button; not deployed when written; sits on top of the live 0.5.9)
+
+0.5.8 was the first number of the payment screen; it was never released, so no 0.5.8 exists.
+
+### Payment screen, switched OFF (PR 46)
+
+- New screen `public/screens/pay.js` at `#/pay/<game>/<game id>/<size>`: order (Moneypenny credits, payee IT Services by Rajat Agarwal, ₹ or US$), result, invoice. No tick box, no Accept button.
+- OFF: `public/core/flags.js` `payScreen: false`. The address shows Home, nothing links to it, and no new call is made.
+- It calls only the existing `/pay/quote`, `/pay/pay`, `/pay/buy`, `/pay/confirm`, `/pay/check`. No server code, price or live switch changed.
+- After a finished payment window it shows the "do not pay again" words with no button to open the window again.
+- The invoice is the game's own invoice address from Billing. When Billing lists none, the screen says so.
+- Tests: `tests/pay-screen-p7.test.ts` (test double: the real pay routes over a fake Moneypenny and a fake game; mutations `tools/mutations/p7-*.json`).
+
+### Payee page after a payment window (PR 57)
+
+Point id: AUD-CON-03. After a payment window finishes, the page opened from a payment link shows the "do not pay again" words without a button that opens the window again, and a hidden button on that page is really hidden. The game pack source has the same rule for the game page; games take it by re-vendoring.
+
+### Games bar v6 (PR 58)
 
 Point id: REG-S0587. The console now ships the canonical Games bar v6 byte for byte, as Home and the three game sites do; the build no longer rewrites it. Game links in the bar open that game's Create screen inside the console (`public/core/barlinks.js`). Test: `tests/gamesbar.test.ts`.
 
 ## 0.5.9 - 27 Dec 2026 (game link wording, health address, game pack ticket count; not deployed when written; sits on top of the live 0.5.7)
 
-0.5.8 is the number of the payment screen in PR 46, which is not part of this release.
+0.5.8 was the number first given to the payment screen in PR 46, which is not part of this release.
 
 ### "game link" wording
 
