@@ -7,6 +7,10 @@ Numbering: 0.4.0 = `GET /api/me` for Home and the games. 0.3.2 = the line before
 
 `packages/game-pack/zc-flow.js` now carries the 3-ticket support the game site's copy gained (corporate-tambola commit e506a75), so the next re-vendor keeps it: a game that offers 3 opens a saved game at its ticket count, with the break limit, words and sample tickets (A, B, C) for 3. A game that offers only 1 or 2 makes no extra call and is unchanged. Test: `tests/pack-three-tickets.test.ts`.
 
+## Not yet numbered - health address (not deployed)
+
+Added (REG-S0024): /health answers ok and the product name.
+
 ## Not yet numbered - Pay to make a free game bigger (not deployed when written; live in 0.5.7 since 27 Dec 2026, commit 6358838)
 
 A game that has ended takes no payment: a payment link for it is not offered and starts no payment window.
