@@ -1,4 +1,4 @@
-// FALSIFIED BY: hidden3-create-tile-shown, hidden3-switch-ignored-llms, hidden3-bar-not-trimmed, hidden3-starts-hidden-game
+// FALSIFIED BY: hidden3-create-tile-shown, hidden3-switch-ignored-llms, hidden3-starts-hidden-game
 // Boss decision 27 Nov 2026: only Tambola, Bingo and Lucky Draw are shown. ONE switch, "hiddenGames" in config/games.json, decides it. Nothing is deleted:
 // the hidden three stay in the config, the CSP and the API fan-out so a game that already exists stays reachable. "hiddenGames": [] shows all six again.
 import { test, expect } from "bun:test";
@@ -7,7 +7,7 @@ import { readFileSync, readdirSync, statSync, mkdtempSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { build } from "../build.mjs";
-import { hiddenIds, shownGames, hideInGamesBar, searchNamesText, consoleGamesBar } from "../visible-games.mjs";
+import { hiddenIds, shownGames, searchNamesText } from "../visible-games.mjs";
 import { createApi } from "../public/core/api.js";
 
 const root = join(import.meta.dir, "..");
@@ -59,16 +59,13 @@ test("switch ON: the hidden games stay in the CSP and in games.config.js (marked
   for (const g of GAMES) expect([g.id, g.ready, g.status, !!g.origin]).toEqual([g.id, true, "live", true]);
 });
 
-test("switch ON: the built games bar shows three games and is still valid; the canonical source copy is not edited", () => {
+test("switch ON: the shipped games bar shows the three games and no hidden one (it is the canonical bar, unchanged)", () => {
   const bar = read(on, "gamesbar.js");
   expect([...bar.matchAll(/^\s*\{ id: "(\w+)",/gm)].map((m) => m[1])).toEqual(["tambola", "bingo", "draw"]);
   expect(() => new Function(bar)).not.toThrow();
-  expect(/\{ id: "draw"[^\n]*\}\s*\n\s*\];/.test(bar)).toBe(true); // no comma left before the closing bracket
-  expect(read(root, "public/gamesbar.js")).toContain('id: "tictactoe"');
-  expect(() => hideInGamesBar("var GAMES = [\n];", ["tictactoe"])).toThrow();
 });
 
-test("switch OFF ([]): every hidden game is back in every place, and the pages read as before the switch existed", () => {
+test("switch OFF ([]): every hidden game is back in every place the console builds (the shared bar keeps its own list), and the pages read as before the switch existed", () => {
   const chooser = read(off, "games/index.html");
   for (const name of ["Tic Tac Toe", "Snakes and Ladders", "Luck by Chance"]) expect(chooser).toContain(name);
   expect((chooser.match(/class="gcard/g) || []).length).toBe(6);
@@ -76,10 +73,8 @@ test("switch OFF ([]): every hidden game is back in every place, and the pages r
   const llms = read(off, "llms.txt");
   for (const u of ["tictactoe.", "snakes.", "luck."]) expect(llms).toContain(u + "corporatetambola.com");
   expect(read(off, "index.html")).toContain("Tambola, Bingo, Tic Tac Toe and more");
-  expect(read(off, "gamesbar.js")).toBe(consoleGamesBar(read(root, "public/gamesbar.js"), { ...cfg, hiddenGames: [] }, "live")); // the canonical bar with only this site's names and addresses (0.4.4)
   const js = read(off, "core/games.config.js");
   expect(js).not.toContain('"hidden": true');
-  expect(hideInGamesBar(read(root, "public/gamesbar.js"), [])).toBe(read(root, "public/gamesbar.js"));
 });
 
 test("Create screen: ON shows three game cards (radios) and no hidden game; OFF shows six, the first three in the owner's order", async () => {

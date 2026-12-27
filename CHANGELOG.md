@@ -20,6 +20,10 @@ Numbering: 0.4.0 = `GET /api/me` for Home and the games. 0.3.2 = the line before
 
 Point id: AUD-CON-03. After a payment window finishes, the page opened from a payment link shows the "do not pay again" words without a button that opens the window again, and a hidden button on that page is really hidden. The game pack source has the same rule for the game page; games take it by re-vendoring.
 
+### Games bar v6 (PR 58)
+
+Point id: REG-S0587. The console now ships the canonical Games bar v6 byte for byte, as Home and the three game sites do; the build no longer rewrites it. Game links in the bar open that game's Create screen inside the console (`public/core/barlinks.js`). Test: `tests/gamesbar.test.ts`.
+
 ## 0.5.9 - 27 Dec 2026 (game link wording, health address, game pack ticket count; not deployed when written; sits on top of the live 0.5.7)
 
 0.5.8 was the number first given to the payment screen in PR 46, which is not part of this release.

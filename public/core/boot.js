@@ -13,6 +13,7 @@ import { syncOffline } from "./offline.js";
 import { setPageSeo } from "./page-seo.js";
 import { intentRoute, cameFromGame } from "./intent.js";
 import { rememberEntryCurrency } from "./currency.js";
+import { watchBarLinks } from "./barlinks.js";
 
 export { menuItems };
 
@@ -100,6 +101,8 @@ export async function start() {
   clear(root); // the page's first text (for search engines and for visitors without scripts) gives way to the app at once, so a signed-in person never sees a sign-in welcome flash by
   startConsent(); // the cookie banner: stores nothing until the visitor answers
   const copy = await loadCopy();
+  // a game picked in the Games bar opens its Create screen here; before sign-in the pick is kept for after it
+  watchBarLinks(document, GAMES, (id) => { if (!app.signedIn) wanted = "create/" + id; location.hash = "#/create/" + id; });
   app.api = createApi({ games: GAMES, consoleOrigin: location.origin, onExpired: () => { if (app.signedIn) onSignedOut(); } }); // the console sign-in ended: back to the sign-in screen
   const me = await app.api.auth.me();
   app.signedIn = !!me.json?.signedIn; app.email = me.json?.email || null;
