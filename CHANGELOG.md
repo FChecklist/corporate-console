@@ -3,15 +3,19 @@
 Newest first. Rule: every deploy bumps the version and adds an entry here (standard of 20 Nov 2026).
 Numbering: 0.4.0 = `GET /api/me` for Home and the games. 0.3.2 = the line before it (audit fixes for 0.3.1: the one-time sign-in code survives a reload; the offline worker in browsers without `cookieStore`). 0.3.1 = audit fixes for 0.3.0: a decline ends the worker and cache on every page. 0.3.0 = consent order, step banner text, forms, 404 (the same branch; it was audited FAIL on its first head and is not deployed). 0.2.2 = banners, SEO, plain errors (live). 0.1.1 = PR #4 (bridge tests, no code change). 0.2.0 and 0.2.1 = PR #2 (these entries). They deploy together; the build carries 0.2.1.
 
-## Not yet numbered - "game link" wording (not deployed)
+## 0.5.9 - 27 Dec 2026 (game link wording, health address, game pack ticket count; not deployed when written; sits on top of the live 0.5.7)
+
+0.5.8 is the number of the payment screen in PR 46, which is not part of this release.
+
+### "game link" wording
 
 Point id: REG-S0513 (owner answer, 27 Dec 2026). The button that copies the link in the console's live games list is now labelled "Copy the game link of ..." (was "join link").
 
-## Not yet numbered - Game pack: 3 tickets (not deployed)
+### Game pack: 3 tickets
 
 `packages/game-pack/zc-flow.js` now carries the 3-ticket support the game site's copy gained (corporate-tambola commit e506a75), so the next re-vendor keeps it: a game that offers 3 opens a saved game at its ticket count, with the break limit, words and sample tickets (A, B, C) for 3. It also carries the two later fixes to the same file (commits 55fe7d4 and 9b60b8a): a ticket count that cannot be read is never replaced by 1, and the Prizes step, the Brand step and Make a copy keep the game's count. Other differences between the two copies of this file remain, so compare them before any re-vendor. A game that offers only 1 or 2 makes no extra call and is unchanged. Test: `tests/pack-three-tickets.test.ts`.
 
-## Not yet numbered - health address (not deployed)
+### Health address
 
 Added (REG-S0024): /health answers ok and the product name.
 

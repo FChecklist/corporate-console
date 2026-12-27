@@ -1,5 +1,11 @@
 [
  {
+  "version": "0.5.9",
+  "releasedAt": null,
+  "note": "console 0.5.9 (27 Dec 2026; NOT deployed when written; releasedAt is null until tools/deploy/stamp-release.mjs sets it at deploy; sits on top of the live 0.5.7; 0.5.8 is taken by PR 46, not merged). Point ids: REG-S0024, REG-S0513. /health answers ok and the product name (PR 53). The live games list button says \"Copy the game link of ...\" (was \"join link\"). Game pack source (no effect on the console's own pages): the ticket count support and fixes of corporate-tambola e506a75, 55fe7d4 and 9b60b8a. No payment logic, price or switch changed.",
+  "userNote": "You now get the words \"game link\" on the button that copies a game's link. The console also has a health address, /health, which answers ok so you can check that it is up."
+ },
+ {
   "version": "0.5.7",
   "releasedAt": null,
   "note": "console 0.5.7 (24 Dec 2026, work order WO-09 second pass, owner decision D-24; NOT deployed; releasedAt is null until tools/deploy/stamp-release.mjs sets it at deploy; sits on top of the unreleased 0.5.6). Point ids: REG-S0477, REG-S1327, P1-G9. Game pack: a game that sets publishLine in its descriptor gets a publish step with no tick box that sends the version and sha256 of the line shown; a game without it keeps its own boxes, so publish is NOT yet box-free in any game. Sign-in: a request that names no shown text writes no record (before, the current version was assumed). No payment logic, price or switch changed.",
