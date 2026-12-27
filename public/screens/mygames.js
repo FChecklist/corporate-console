@@ -65,6 +65,8 @@ export async function renderMyGames(outlet, ctx, opts = {}) { // opts.game + opt
       else if (a.id === "copy") btns.push(button(a.label, { sm: true, label: `Make a copy of ${g.name}`, onclick: () => copyOf(g) }));
       else if (a.id === "delete-draft") btns.push(button(a.label, { sm: true, danger: true, label: `Delete the draft ${g.name}`, onclick: () => removeDraft(g, c) }));
     }
+    // a free game whose organizer chose a paid size in the game (upgradeTo): paid for here like any other game
+    if (g.upgradeTo && g.role === "organizer") btns.push(button("Pay now", { sm: true, label: `Pay to make ${g.name} bigger: up to ${g.upgradeTo} people`, onclick: () => openGame(ctx, g, "pay") }));
     const upcoming = groupOf(g) === "next" && g.nextAction !== "accept";
     const mainLabel = g.nextAction === "accept" ? null : upcoming ? "Open control room" : groupOf(g) === "completed" ? "View report" : "Open";
     const main = mainLabel ? button(mainLabel, { main: true, sm: true, label: `${mainLabel}: ${g.name}`, onclick: () => openGame(ctx, g) }) : null;
