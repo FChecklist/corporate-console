@@ -3,7 +3,11 @@
 Newest first. Rule: every deploy bumps the version and adds an entry here (standard of 20 Nov 2026).
 Numbering: 0.4.0 = `GET /api/me` for Home and the games. 0.3.2 = the line before it (audit fixes for 0.3.1: the one-time sign-in code survives a reload; the offline worker in browsers without `cookieStore`). 0.3.1 = audit fixes for 0.3.0: a decline ends the worker and cache on every page. 0.3.0 = consent order, step banner text, forms, 404 (the same branch; it was audited FAIL on its first head and is not deployed). 0.2.2 = banners, SEO, plain errors (live). 0.1.1 = PR #4 (bridge tests, no code change). 0.2.0 and 0.2.1 = PR #2 (these entries). They deploy together; the build carries 0.2.1.
 
-## Not yet numbered - Pay to make a free game bigger (not deployed)
+## Not yet numbered - Game pack: 3 tickets (not deployed)
+
+`packages/game-pack/zc-flow.js` now carries the 3-ticket support the game site's copy gained (corporate-tambola commit e506a75), so the next re-vendor keeps it: a game that offers 3 opens a saved game at its ticket count, with the break limit, words and sample tickets (A, B, C) for 3. A game that offers only 1 or 2 makes no extra call and is unchanged. Test: `tests/pack-three-tickets.test.ts`.
+
+## Not yet numbered - Pay to make a free game bigger (not deployed when written; live in 0.5.7 since 27 Dec 2026, commit 6358838)
 
 A game that has ended takes no payment: a payment link for it is not offered and starts no payment window.
 

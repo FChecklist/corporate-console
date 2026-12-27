@@ -151,8 +151,8 @@
     return [];
   }
   /* ---- Step 4: Brand & Breaks (pure) ---- */
-  const BREAK_MAX = { 1: 3, 2: 5 }; // message breaks: a 1-ticket game, a 2-ticket game
-  const breakMax = (tix, luckyOn) => BREAK_MAX[Number(tix) === 2 ? 2 : 1] - (luckyOn ? 1 : 0); // a lucky draw takes one of the game's break places
+  const BREAK_MAX = { 1: 3, 2: 5, 3: 7 }; // message breaks: a 1-ticket game, a 2-ticket game, a 3-ticket game (only a game that offers 3 tickets reaches 3)
+  const breakMax = (tix, luckyOn) => BREAK_MAX[Number(tix) === 3 ? 3 : Number(tix) === 2 ? 2 : 1] - (luckyOn ? 1 : 0); // a lucky draw takes one of the game's break places
   const BRAND_COLORS = ["#0B3D91", "#1A7A46", "#B3261E", "#7A3EB1", "#C75B00", "#0F6E7A"];
   /** A ticket cannot show & or quote marks: the company name is made safe, and the organizer is told (same rule as the current console). */
   const brandNameClean = (s) => String(s || "").replace(/\s*&\s*/g, " and ").replace(/'/g, "\u2019").replace(/[<>`"\\]/g, "").replace(/\s+/g, " ").trim().slice(0, 40).trim();
@@ -170,7 +170,7 @@
     return out;
   }
   function breakProblems(breaks, tix, luckyOn) {
-    if (breaks.length > breakMax(tix, luckyOn)) return ["You can add up to " + breakMax(tix, luckyOn) + " message breaks for a " + (Number(tix) === 2 ? "2-ticket" : "1-ticket") + " game."];
+    if (breaks.length > breakMax(tix, luckyOn)) return ["You can add up to " + breakMax(tix, luckyOn) + " message breaks for a " + (Number(tix) === 3 ? "3-ticket" : Number(tix) === 2 ? "2-ticket" : "1-ticket") + " game."];
     for (let i = 0; i < breaks.length; i++) if (!linkKind(breaks[i].link)) return ["Message break " + (i + 1) + ": please paste a public link. A YouTube link is best."];
     return [];
   }
@@ -574,7 +574,7 @@
     box.append(el("p", { class: "zf-lead", text: "Tick the prizes you want to give. Prizes are gifts." }));
     if (G.tickets.length > 1) box.append(el("h3", { text: "How many tickets does each participant get?" }));
     const tx = el("div", { class: "zf-chips", role: "radiogroup", "aria-label": "Tickets per participant" });
-    for (const n of G.tickets) tx.append(el("button", { type: "button", role: "radio", class: "zf-chip" + (prizes.tix === n ? " on" : ""), "aria-checked": String(prizes.tix === n), "data-tix": String(n), onclick: () => { prizes.tix = n; draw(); } }, n + (n === 1 ? " ticket" : " tickets")));
+    for (const n of G.tickets) tx.append(el("button", { type: "button", role: "radio", class: "zf-chip" + (prizes.tix === n ? " on" : ""), "aria-checked": String(prizes.tix === n), "data-tix": String(n), onclick: () => { prizes.tix = n; prizes.touched = true; draw(); } }, n + (n === 1 ? " ticket" : " tickets")));
     if (G.tickets.length > 1) box.append(tx);
     box.append(el("label", { for: "zf-cur", text: "Currency for “Worth up to” (it stays for every prize)" }));
     const cs = el("select", { id: "zf-cur", onchange: (e) => { prizes.cur = e.target.value; draw(); } });
@@ -667,7 +667,7 @@
         el("button", { type: "button", class: "zf-link", id: "zf-brm" + i, onclick: () => { brandForm.breaks.splice(i, 1); draw(); } }, "Remove")));
     });
     if (brandForm.breaks.length < max) box.append(el("button", { type: "button", class: "zf-add", id: "zf-badd", onclick: () => { brandForm.breaks.push({ title: "", link: "" }); draw(); } }, "Add a message break"));
-    else box.append(el("p", { class: "zf-small", text: "That is the most you can add for a " + (tix === 2 ? "2-ticket" : "1-ticket") + " game." }));
+    else box.append(el("p", { class: "zf-small", text: "That is the most you can add for a " + (tix === 3 ? "3-ticket" : tix === 2 ? "2-ticket" : "1-ticket") + " game." }));
     const save = async (skip) => {
       const bad = skip ? [] : [...brandProblems(b), ...breakProblems(brandForm.breaks, tix, luckyOn)];
       if (bad.length) { msg.textContent = bad[0]; return; }
@@ -688,7 +688,7 @@
   api.pv = pv;
   /** Sample tickets from the game's real ticket maker (ZG.ticketsFor). null if the game files are not loaded. */
   function sampleTickets(eid, tix) {
-    try { const t = window.ZG && window.ZG.ticketsFor ? window.ZG.ticketsFor(eid || "SAMPLE", "sample-player", Number(tix) === 2 ? 2 : 1) : null; return Array.isArray(t) && t.length ? t : null; } catch { return null; }
+    try { const t = window.ZG && window.ZG.ticketsFor ? window.ZG.ticketsFor(eid || "SAMPLE", "sample-player", Number(tix) === 3 ? 3 : Number(tix) === 2 ? 2 : 1) : null; return Array.isArray(t) && t.length ? t : null; } catch { return null; }
   }
   function previewNode() {
     const tix = prizes.tix, tickets = sampleTickets(state.eid, tix), laptop = pv.view === "laptop";
@@ -702,7 +702,7 @@
     frame.append(el("p", { class: "zf-pvlast", text: "Last number: 47" }), el("p", { class: "zf-small", id: "zf-pvlast5", text: "Last 5 (newest first): 47, 21, 88, 5, 63" }));
     if (!tickets) frame.append(el("p", { class: "zf-small", text: "The sample tickets could not be made here." }));
     else tickets.forEach((t, i) => {
-      const label = tix === 2 ? (i === 0 ? "Ticket A" : "Ticket B") : "Your ticket";
+      const label = tix === 3 ? "Ticket " + "ABC"[i] : tix === 2 ? (i === 0 ? "Ticket A" : "Ticket B") : "Your ticket";
       const marked = new Set(t.flat().filter((v) => v !== null).slice(0, 4));
       const grid = el("div", { class: "zticket zf-pvticket", "aria-label": label, style: "grid-template-columns: repeat(" + (t[0] ? t[0].length : 9) + ", 1fr)" });
       for (const v of t.flat()) grid.append(v === null ? el("div", { class: "e" }) : el("div", { class: marked.has(v) ? "m" : "", text: String(v) }));
@@ -1231,5 +1231,7 @@ el("span", { class: "zf-pillstatus " + S.tone, id: "zf-status", "data-status": s
   api.state = state; api.draw = draw; api.done = done; api.el = el;
   document.title = "Organizer console | " + G.brand;
   draw();
+  /* A game that offers 3 tickets opens a saved game at the number it holds, so saving a step never changes the ticket count by itself. Other games make no extra call and behave as before. */
+  if (G.tickets.indexOf(3) >= 0 && state.eid && secret()) { call("GET", `/api/z/${state.eid}/info`).then((i) => { const t = Number(i && i.tickets); if (G.tickets.indexOf(t) >= 0 && !prizes.touched) { prizes.tix = t; prizes.saved = t; if (state.view === "steps" && state.open === 3) draw(); } }).catch(() => {}); }
   if (state.eid && secret()) { call("GET", `/api/z/${state.eid}/info`).then((i) => { if (i && !i.draft && i.startMs) { state.raw = i; state.info = { published: true, paid: !i.unpaid, startMs: i.startMs }; for (const s of STEPS) state.done[s.n] = true; state.view = "dash"; draw(); refreshDash(); } }).catch(() => {}); }
 })();
