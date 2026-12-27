@@ -1,0 +1,1 @@
+{"id": "p7-claim-dropped", "repo": ".", "file": "public/screens/pay.js", "find": "s.err = s.capture ? CLAIM : r.j?.message || NOTNOW;", "replace": "s.err = r.j?.message || NOTNOW;", "test": "tests/pay-screen-p7.test.ts", "note": "a failed look after a possible capture says not available"}

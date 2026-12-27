@@ -1,5 +1,11 @@
 [
  {
+  "version": "0.5.10",
+  "releasedAt": null,
+  "note": "console 0.5.10 (28 Dec 2026; NOT deployed when written; releasedAt is null until tools/deploy/stamp-release.mjs sets it at deploy; sits on top of the live 0.5.9). Carries PR 46 (payment screen P7, first numbered 0.5.8, which was never released) and PR 57 (AUD-CON-03). The console's own payment screen (#/pay/<game>/<game id>/<size>) is built and SWITCHED OFF (public/core/flags.js payScreen: false): the address shows Home and nothing calls the pay routes. It follows the AUD-CON-03 rule too: after a finished payment window it offers no reopen button. PR 57: the payee page (and the game pack source) shows no reopen button beside 'do not pay again'. No server payment code, price, key, mode or switch changed.",
+  "userNote": "On the page opened from a payment link, once the payment window has finished and the page says not to pay again, it no longer offers to open that window again."
+ },
+ {
   "version": "0.5.9",
   "releasedAt": "2026-12-27T17:59:39.217Z",
   "note": "console 0.5.9 (27 Dec 2026; NOT deployed when written; releasedAt is null until tools/deploy/stamp-release.mjs sets it at deploy; sits on top of the live 0.5.7; 0.5.8 is taken by PR 46, not merged). Point ids: REG-S0024, REG-S0513. /health answers ok and the product name (PR 53). The live games list button says \"Copy the game link of ...\" (was \"join link\"). Game pack source (no effect on the console's own pages): the ticket count support and fixes of corporate-tambola e506a75, 55fe7d4 and 9b60b8a. No payment logic, price or switch changed.",

@@ -300,3 +300,11 @@ body.has-tabbar .updatebar { bottom: 92px; }
 .change .when { margin: 2px 0 8px; font-size: 14px; color: var(--muted); }
 .change p { margin: 0 0 4px; }
 @media (max-width: 599px) { .step:not(.now) .stepplain { display: none; } .step { padding: 6px 10px; align-items: center; } .stepbanner { padding: 12px; } } /* on a phone the sentence shows for the current step only, so the six steps do not push the games off the screen */
+/* the payment screen (screens/pay.js, switched off): the order list and the secure payment window on top of the page (the same look as pay-link.css) */
+#pay-order dt { font-weight: 700; margin-top: 8px; }
+#pay-order dd { margin: 0; overflow-wrap: anywhere; }
+#pay-body .btns { margin-top: 12px; }
+.overlay { position: fixed; inset: 0; z-index: 1000; background: rgba(15, 20, 30, .55); display: flex; align-items: center; justify-content: center; padding: 12px; }
+.overlay .frame { background: var(--surface, #fff); border-radius: 14px; width: min(520px, 100%); height: min(720px, 100%); display: flex; flex-direction: column; gap: 8px; padding: 10px; box-sizing: border-box; }
+.overlay .frame iframe { flex: 1; width: 100%; border: 0; border-radius: 8px; background: #fff; }
+.overlay .frame button { align-self: flex-end; }

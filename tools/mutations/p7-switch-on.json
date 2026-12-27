@@ -1,0 +1,1 @@
+{"id": "p7-switch-on", "repo": ".", "file": "public/core/flags.js", "find": "payScreen: false", "replace": "payScreen: true", "test": "tests/pay-screen-p7.test.ts", "note": "the payment screen is switched on"}
