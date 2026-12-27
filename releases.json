@@ -1,7 +1,7 @@
 [
  {
   "version": "0.5.9",
-  "releasedAt": null,
+  "releasedAt": "2026-12-27T17:59:39.217Z",
   "note": "console 0.5.9 (27 Dec 2026; NOT deployed when written; releasedAt is null until tools/deploy/stamp-release.mjs sets it at deploy; sits on top of the live 0.5.7; 0.5.8 is taken by PR 46, not merged). Point ids: REG-S0024, REG-S0513. /health answers ok and the product name (PR 53). The live games list button says \"Copy the game link of ...\" (was \"join link\"). Game pack source (no effect on the console's own pages): the ticket count support and fixes of corporate-tambola e506a75, 55fe7d4 and 9b60b8a. No payment logic, price or switch changed.",
   "userNote": "You now get the words \"game link\" on the button that copies a game's link. The console also has a health address, /health, which answers ok so you can check that it is up."
  },
