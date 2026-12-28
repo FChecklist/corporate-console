@@ -194,7 +194,7 @@ test("O-brand a logo with no company name is refused politely", () => {
   expect(F.brandProblems({ logo: "", name: "" })).toEqual([]);
 });
 const CONTACT: Array<[string, string, string, boolean]> = [
-  ["a plain pair", "asha\u0040acme.in", "9876543210", true], ["phone with +91 and spaces", "asha\u0040acme.in", "+91 98765 43210", true], ["phone with dashes", "asha\u0040acme.in", "98765-43210", true], ["9 digits", "asha\u0040acme.in", "987654321", false], ["16 digits", "asha\u0040acme.in", "9876543210123456", false],
+  ["a plain pair", "asha\u0040acme.in", "9876543210", true], ["phone with +91 and spaces", "asha\u0040acme.in", "+91 98765 43210", true], ["phone with dashes", "asha\u0040acme.in", "98765-43210", true], ["9 digits", "asha\u0040acme.in", "987654321", true], ["UK number", "asha\u0040acme.in", "+44 7700 900123", true], ["US number", "asha\u0040acme.in", "+1 (202) 555-0147", true], ["Singapore, no country code", "asha\u0040acme.in", "8123 4567", true], ["6 digits", "asha\u0040acme.in", "987654", false], ["16 digits", "asha\u0040acme.in", "9876543210123456", false],
   ["phone in letters", "asha\u0040acme.in", "call me", false], ["no @", "asha.acme.in", "9876543210", false], ["spaces in the address", "as ha\u0040acme.in", "9876543210", false], ["empty", "", "", false],
 ];
 for (const [name, e, p, ok] of CONTACT) test(`O-contact ${name} -> ${ok ? "accepted" : "refused in plain words"}`, () => { const bad = F.contactProblems(e, p); expect(bad.length === 0).toBe(ok); if (!ok) expect(bad[0]).toMatch(/Please type your/); });
