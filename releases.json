@@ -1,7 +1,7 @@
 [
  {
   "version": "0.5.13",
-  "releasedAt": null,
+  "releasedAt": "2026-12-28T12:09:33.000Z",
   "note": "console 0.5.13 (28 Dec 2026; NOT deployed when written; releasedAt is null until tools/deploy/stamp-release.mjs sets it at deploy; sits on top of 0.5.12). REG-S0449: the ID is written in full (Employee, Associate, Vendor or Member ID) on the public games page and its search text, llms.txt, the family-link note, the winners table of the PDF report and the ID choice of the shared game pack. REG-S0531: the payment screen (still switched off) also lists the credits needed and the amount to pay. REG-S1161: the shared game pack uses a game's own occasion list when it has one; games get the pack changes when they next take the pack. No price, payment, key or mode change.",
   "userNote": "The games page now says that a game can be played with only an Employee, Associate, Vendor or Member ID, or an e-mail."
  },
