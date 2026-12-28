@@ -349,11 +349,11 @@ const FRAME = { url: "https://window.example/payframe/", origin: "https://window
 const quoteOk = (q: any) => ({ "GET /pay/quote": () => ({ status: 200, body: q }) });
 test("V1: 0.5.3 sits under 0.5.4 (WO-08b) and the newest release 0.5.5 (WO-09), unstamped (not deployed), above 0.5.2; package.json, CHANGELOG and KNOWLEDGE agree and name the point ids", () => {
   const rel = JSON.parse(read("releases.json"));
-  expect([rel[3].version, rel[4].version, rel[5].version, rel[6].version, rel[6].releasedAt, rel[7].version]).toEqual(["0.5.6", "0.5.5", "0.5.4", "0.5.3", null, "0.5.2"]);
-  expect(JSON.parse(read("package.json")).version).toBe("0.5.10");
+  expect([rel[4].version, rel[5].version, rel[6].version, rel[7].version, rel[7].releasedAt, rel[8].version]).toEqual(["0.5.6", "0.5.5", "0.5.4", "0.5.3", null, "0.5.2"]);
+  expect(JSON.parse(read("package.json")).version).toBe("0.5.11");
   const c = read("CHANGELOG.md"), k = read("docs/KNOWLEDGE.md");
   expect(c.indexOf("## 0.5.3 - 23 Dec 2026")).toBeGreaterThan(-1); expect(c.indexOf("## 0.5.3 ")).toBeLessThan(c.indexOf("## 0.5.2 "));
   expect(k.indexOf("## 0.5.3 (23 Dec 2026")).toBeGreaterThan(-1); expect(k.indexOf("## 0.5.3 ")).toBeLessThan(k.indexOf("## 0.5.2 "));
-  for (let n = 1; n <= 8; n++) { expect(c).toContain("AUD-CON-0" + n); expect(rel[6].note).toContain("AUD-CON-0" + n); }
-  expect(/\b(we|our|us|I|my)\b/.test(rel[6].userNote)).toBe(false);
+  for (let n = 1; n <= 8; n++) { expect(c).toContain("AUD-CON-0" + n); expect(rel[7].note).toContain("AUD-CON-0" + n); }
+  expect(/\b(we|our|us|I|my)\b/.test(rel[7].userNote)).toBe(false);
 });

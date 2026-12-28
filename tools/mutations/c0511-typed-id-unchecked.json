@@ -1,0 +1,1 @@
+{"id": "c0511-typed-id-unchecked", "repo": ".", "file": "public/core/boot.js", "find": "namedGame(parts[1], parts[2], GAMES)", "replace": "{ game: parts[1], eid: parts[2] }", "test": "tests/console-points-0-5-11.test.ts", "note": "a typed address skips the Game ID check"}

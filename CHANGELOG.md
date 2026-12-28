@@ -3,6 +3,13 @@
 Newest first. Rule: every deploy bumps the version and adds an entry here (standard of 20 Nov 2026).
 Numbering: 0.4.0 = `GET /api/me` for Home and the games. 0.3.2 = the line before it (audit fixes for 0.3.1: the one-time sign-in code survives a reload; the offline worker in browsers without `cookieStore`). 0.3.1 = audit fixes for 0.3.0: a decline ends the worker and cache on every page. 0.3.0 = consent order, step banner text, forms, 404 (the same branch; it was audited FAIL on its first head and is not deployed). 0.2.2 = banners, SEO, plain errors (live). 0.1.1 = PR #4 (bridge tests, no code change). 0.2.0 and 0.2.1 = PR #2 (these entries). They deploy together; the build carries 0.2.1.
 
+## 0.5.11 - 28 Dec 2026 (console points REG-S1143, REG-S0964; not deployed when written; sits on top of 0.5.10)
+
+- REG-S1143: `/games/` (`chooser.mjs`) no longer has an "Open <game>" button to a game's own site; games are reached only through the console.
+- REG-S0964: a typed `#/mygames/<game>/<id>` passes the same Game ID check as an arriving link (`namedGame`, `public/core/intent.js`); a badly formed one shows the plain list.
+- A games bar pick made before `/auth/me` answered is kept for after sign-in (`public/core/boot.js`).
+- Tests: `tests/console-points-0-5-11.test.ts`; mutations `tools/mutations/c0511-*.json`. Rollback: the deploy that was live before it.
+
 ## 0.5.10 - 28 Dec 2026 (payment screen P7, switched OFF; payee page reopen button; not deployed when written; sits on top of the live 0.5.9)
 
 0.5.8 was the first number of the payment screen; it was never released, so no 0.5.8 exists.

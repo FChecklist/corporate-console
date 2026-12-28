@@ -33,7 +33,9 @@ test("G-2 the first game is called Corporate Housie (Tambola) in the config, the
   expect(cfg.games.find((g: any) => g.id === "tambola").name).toBe("Corporate Housie (Tambola)");
   expect(built("core/games.config.js")).toContain('"name": "Corporate Housie (Tambola)"');
   expect(chooser).toContain("Corporate Housie (Tambola)");
-  expect(chooser).toContain("Open Housie (Tambola)");
+  // REG-S1143: no button leads to a game's own site; every link on the page stays in the console
+  expect(chooser).not.toContain(">Open Housie");
+  for (const [, href] of chooser.matchAll(/<a [^>]*href="([^"]+)"/g)) expect([href, href!.startsWith(cfg.consoleOrigin.preview + "/") || href!.startsWith(cfg.consoleOrigin.live + "/")]).toEqual([href, true]);
   expect(barEntries.find((l) => l.includes('id: "tambola"'))).toContain('name: "Corporate Housie (Tambola)"');
   expect(read("functions/_lib/pay-core.ts")).toContain('tambola: "Corporate Housie (Tambola)"');
   for (const f of readable) expect([f, /Corporate Tambola\b/.test(said(f))]).toEqual([f, false]);

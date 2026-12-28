@@ -1,0 +1,1 @@
+{"id": "c0511-bar-pick-lost", "repo": ".", "file": "public/core/boot.js", "find": "wanted = intentRoute(location.search, GAMES) || wanted;", "replace": "wanted = intentRoute(location.search, GAMES);", "test": "tests/console-points-0-5-11.test.ts", "note": "a bar pick made before /auth/me answers is lost"}
