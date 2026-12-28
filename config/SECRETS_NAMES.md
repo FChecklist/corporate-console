@@ -12,6 +12,17 @@
 | `MAIL_FROM` | sender shown on sign-in mails | `wrangler.toml` | plain variable |
 | `TABLE_PREFIX` | `""` = own database; `"con_"` = same four tables inside an existing database | `wrangler.toml` and `apps/cron/wrangler.toml` | plain variable |
 | `TEST_MODE` | `1` only on a test copy: demo logins demo1/2/3@xyz.in with code 123456, no mail | test copy only | plain variable |
+| `CONSOLE_ALT_ORIGINS` | other addresses the console also answers on (the trial address) | `wrangler.toml` | plain variable |
+| `HOME_ORIGIN` | the home page's address, allowed to send funnel steps (default: home.corporatetambola.com) | `wrangler.toml` if it changes | plain variable |
+| `PAYFRAME_ORIGIN` | where the secure payment window comes from (default: the IT Services address) | `wrangler.toml` if it changes | plain variable |
+| `TICK_SECRET` | opens `POST /report/tick` for the 15-minute GitHub Action (its repository secrets are `CONSOLE_TICK_URL` and `CONSOLE_TICK_SECRET`) | `wrangler pages secret put` (console project) | secret |
+| `REPORT_SECRETS` | one signing secret per game for `/report/submit` | `wrangler pages secret put` | secret |
+| `STATS_OWNER_KEY` | the owner's key for the funnel numbers | `wrangler pages secret put` | secret |
+| `FUNNEL_KEYS` | the key for each game's own funnel | `wrangler pages secret put` | secret |
+| `BOUNCE_TOKEN` | checks the mail service's bounce notices (`/report/bounce`) | `wrangler pages secret put` | secret |
+| `BOUNCE_ADDRESS`, `OWNER_NOTICE_EMAIL` | where replies to report mails and the owner's failure notices go (both have a default) | `wrangler.toml` if they change | plain variable |
+| `PAYTEST_ENABLED`, `PAYTEST_OWNER_EMAIL` | switch and one allowed address of the owner's payment test (off) | `wrangler pages secret put` | secret |
+| `ASSETS`, `MAILER` | the host's static-file binding; a mail stand-in used only by tests | host / tests | binding |
 | `DB` | the console's D1 database `corporate-console` | `wrangler.toml` binding | binding |
 | `MNP_URL` | Moneypenny's address. The console calls ONLY Moneypenny for payment (never IT Services, never Razorpay) | `wrangler.toml` | plain variable |
 | `MNP_KEY`, `MNP_SECRET` | the console's spend key at Moneypenny (made by the owner's signed setup call; one product only) | `wrangler pages secret put` | secret |

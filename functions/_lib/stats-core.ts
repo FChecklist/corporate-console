@@ -1,7 +1,7 @@
 // Funnel statistics for the owner: every game site and the home page report where visitors get to (events of corporate-game-core funnel.ts).
 // The console keeps one row per visit, day, game and step: a random visit id that lives only in the visitor's page, a game id, a step name, a size and a mode. No address, no IP, no cookie, no person.
 // Only the owner key reads the numbers (summary as JSON, or CSV). Rows older than 400 days are deleted.
-import type { Env } from "./auth-core";
+import { bump, type Env } from "./auth-core";
 import { tables } from "./tables";
 import { payFaults } from "./cancel-credit";
 
@@ -9,6 +9,7 @@ import { payFaults } from "./cancel-credit";
 export const FUNNEL_EVENTS = ["viewed", "size_chosen", "signup_started", "game_created", "game_published", "payment_page_reached", "payment_page_opened", "payment_link_copied", "payment_started", "payment_succeeded", "payment_failed", "game_started", "game_completed"] as const;
 const WORD = /^[a-z0-9_-]{1,24}$/;
 const VISIT = /^[a-z0-9]{6,24}$/;
+export const STATS_PER_HOUR = 20_000;
 const DAY_MS = 86400_000, IST_MS = 19_800_000, KEEP_DAYS = 400;
 /** the IST calendar day of a time, as YYYY-MM-DD */
 export const istDay = (ms: number) => new Date(ms + IST_MS).toISOString().slice(0, 10);
@@ -67,10 +68,15 @@ export async function handleStats(req: Request, env: Env, now = Date.now(), doFe
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: h });
     if (req.method !== "POST") return json(405, { ok: false }, h);
     const origin = req.headers.get("origin");
-    if (origin && !allowedOrigins(env).includes(origin)) return json(403, { ok: false }, h);
+    // Only a page of one of the sites above may report: a browser always sends its address on such a call.
+    if (!origin || !allowedOrigins(env).includes(origin)) return json(403, { ok: false }, h);
+    // A visitor who asks not to be tracked (Global Privacy Control or Do Not Track) is not counted, whatever the page sent.
+    if (req.headers.get("sec-gpc") === "1" || req.headers.get("dnt") === "1") return json(202, { ok: true }, h);
     let b: any; try { b = JSON.parse((await req.text()).slice(0, 2000)); } catch { return json(400, { ok: false }, h); }
     const row = cleanEvent(b, now);
     if (!row) return json(400, { ok: false }, h);
+    // One ceiling for all reports in an hour, so the table cannot be filled without end. It keeps no address of any visitor.
+    if (!(await bump(env, "stats:all", STATS_PER_HOUR, now)).ok) return json(429, { ok: false }, h);
     await ensureStatsTable(env);
     await tables(env).prepare("INSERT OR IGNORE INTO funnel_hit(day,game,event,visit,size,mode) VALUES(?,?,?,?,?,?)").bind(row.day, row.game, row.event, row.visit, row.size, row.mode).run();
     return json(202, { ok: true }, h);

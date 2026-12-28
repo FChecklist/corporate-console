@@ -15,7 +15,7 @@ export const CHOICES = ["needed", "prefs"];
 
 export const WORDS = {
   title: "Cookies on this site",
-  intro: "You decide what this site may keep on your device. Until you answer, nothing is stored. The one cookie the console needs, to keep you signed in, is set only after you sign in.",
+  intro: "You decide what this site may keep on your device. Until you answer, nothing optional is stored. The one cookie the console needs, to keep you signed in, is set only after you sign in.",
   needed: "Only what is needed",
   prefs: "Also remember your choices",
   more: "What each answer means",

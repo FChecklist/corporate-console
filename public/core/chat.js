@@ -1,0 +1,16 @@
+// The Moneypenny Help chat (REG-S0517, S0520, S0526): the chat is Moneypenny's own; the console only loads it by one script tag.
+// OFF by default (FLAGS.helpChat). Only a signed-in organizer's screens call this: never a player's screen and never the payee's page.
+import { FLAGS } from "./flags.js";
+
+export const CHAT_HOST = "https://moneypenny.corporatetambola.com";
+export const CHAT_SRC = CHAT_HOST + "/mpc/mpc-embed.js";
+
+export function mountChat({ signedIn, on = FLAGS.helpChat, doc = document, win = window }) {
+  if (!on || !signedIn() || doc.getElementById("mpc-loader")) return false;
+  // the chat reads this: the role is empty for anyone who is not signed in, and it then does not start
+  win.MPC_CONFIG = { enabled: true, site: "console", role: () => (signedIn() ? "organizer" : ""), base: CHAT_HOST + "/mpc", askPersonHref: "https://home.corporatetambola.com/contact" };
+  const s = doc.createElement("script");
+  s.id = "mpc-loader"; s.src = CHAT_SRC; s.defer = true;
+  doc.body.appendChild(s);
+  return true;
+}
