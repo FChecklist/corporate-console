@@ -1,6 +1,8 @@
 // node build.mjs --env live|preview|test [--out dist]   (--env is REQUIRED since 0.4.10: 0.4.9 went live as a preview build because the default was preview)
 // Plain static build, no packages: copies public/ to dist/, writes core/games.config.js and _headers from config/games.json (so the allowed addresses can never disagree),
 // stamps version.json, and refuses to finish if the generated _headers breaks a rule (no '*', no inline script, no framing).
+import { FLAGS } from "./public/core/flags.js";
+import { CHAT_HOST } from "./public/core/chat.js";
 import { readFileSync, writeFileSync, mkdirSync, cpSync, rmSync, existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { execFileSync } from "node:child_process";
@@ -50,15 +52,16 @@ export function gamesConfigJs(cfg, env, core = null) {
 }
 
 /** the CSP: scripts and styles only from the console itself; the browser may talk only to the console and the six games; no framing of the console; the one allowed frame is a game's player-screen view */
-export function headersFile(cfg, env) {
+export function headersFile(cfg, env, helpChat = FLAGS.helpChat) {
   const origins = cfg.games.map((g) => g[env]);
+  const chat = helpChat ? " " + CHAT_HOST : ""; // the Help chat's address is named only while its switch is on
   const csp = [
     "default-src 'self'",
-    "script-src 'self'",
-    "style-src 'self'",
+    `script-src 'self'${chat}`,
+    `style-src 'self'${chat}`,
     "font-src 'self'",
     "img-src 'self' data:",
-    `connect-src 'self' ${origins.join(" ")}`,
+    `connect-src 'self' ${origins.join(" ")}${chat}`,
     `frame-src ${[...origins.map((o) => o + "/screenview/"), ...(((cfg.payframeOrigins || {})[env]) || [])].join(" ")}`, // plus the secure payment window (the payframe of the payment company), shown on top of the console page
     "frame-ancestors 'none'",
     "base-uri 'none'",

@@ -3,6 +3,16 @@
 Newest first. Rule: every deploy bumps the version and adds an entry here (standard of 20 Nov 2026).
 Numbering: 0.4.0 = `GET /api/me` for Home and the games. 0.3.2 = the line before it (audit fixes for 0.3.1: the one-time sign-in code survives a reload; the offline worker in browsers without `cookieStore`). 0.3.1 = audit fixes for 0.3.0: a decline ends the worker and cache on every page. 0.3.0 = consent order, step banner text, forms, 404 (the same branch; it was audited FAIL on its first head and is not deployed). 0.2.2 = banners, SEO, plain errors (live). 0.1.1 = PR #4 (bridge tests, no code change). 0.2.0 and 0.2.1 = PR #2 (these entries). They deploy together; the build carries 0.2.1.
 
+## 0.5.14 - 28 Dec 2026 (minor points of the 21 Dec review; Help chat loader, off; not deployed when written; sits on top of 0.5.13)
+
+- `/stats/e` (funnel intake): a report must come from one of the sites' pages, a visitor with Global Privacy Control or Do Not Track is not counted, and there is one hourly ceiling (no address is kept).
+- `/report/submit`: the same signed report sent again is answered `duplicate` and nobody is mailed twice.
+- Clean-up: one run makes a bounded number of calls to the games (cron: 12, leaving 30 for the credits-back work); the rest are taken on the next run.
+- Billing: US dollars use US grouping and show cents when there are any. Cookie question: "nothing optional is stored".
+- Docs: `docs/PAY_STEP.md` says "already paid" means by the same order; `config/SECRETS_NAMES.md` names every setting the code reads; one price comment corrected.
+- REG-S0517, S0520, S0526: the Moneypenny Help chat loader (`public/core/chat.js`), switched OFF (`FLAGS.helpChat`). Off, nothing is loaded and the security policy is unchanged.
+- Test: `tests/console-minors-0-5-14.test.ts`. No price, payment, key or mode change. Rollback: the deploy that was live before it.
+
 ## 0.5.13 - 28 Dec 2026 (REG-S0449, REG-S0531, REG-S1161; not deployed when written; sits on top of 0.5.12)
 
 - REG-S0449: "Employee, Associate, Vendor or Member ID" is written in full on `/games/` (and its search description), `llms.txt`, the family-link note (`public/core/status.js`), the winners table of the PDF report (the head row now wraps inside its column) and the ID choice of the game pack. The copies under `packages/game-pack-games` are not changed (games lane).

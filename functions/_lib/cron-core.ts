@@ -44,10 +44,10 @@ export async function handleCronSweep(req: Request, env: CronEnv, now: number, d
   try { daily = (await req.json() as any)?.daily === true; } catch { /* no body: the 30-minute sweep */ }
   let purge: unknown = null, unpaidNotes = 0;
   if (daily) {
-    try { purge = await purgeExpired(env, now, deps.fetch ?? fetch); } catch { /* tried again tomorrow */ }
+    try { purge = await purgeExpired(env, now, deps.fetch ?? fetch, { maxCalls: 12 }); } catch { /* tried again tomorrow */ }
     if (env.PAY_VIA_MONEYPENNY === "1") unpaidNotes = await purgeOld(env, now, { mnp: deps.mnp ?? mnpClient(env) }, 5).catch(() => 0);
   }
-  const cancelCredit = await returnCancelled(env, now, deps, { max: 100, fetchBudget: daily ? 40 : 45 });
+  const cancelCredit = await returnCancelled(env, now, deps, { max: 100, fetchBudget: daily ? 30 : 45 });
   if (cancelCredit.faults > 0) console.error(JSON.stringify({ payFault: "a game is on again after its credits came back", count: cancelCredit.faults, see: "/stats/pay-faults" }));
   return json(200, { ok: true, daily, purge, unpaidNotes, cancelCredit }); // counts only, no e-mail addresses
 }

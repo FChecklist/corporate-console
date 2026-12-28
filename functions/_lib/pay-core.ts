@@ -1,5 +1,5 @@
 // The pay step of the organizer's game flow (last step, all six games). The console talks ONLY to Moneypenny; it never calls IT Services or Razorpay.
-// Every number (price, balance, shortfall, dollars, rupees) comes from Moneypenny's answers. Nothing here knows a price.
+// Every number (price, balance, shortfall, dollars, rupees) comes from Moneypenny's answers. The one price held here is PRICE_TABLE below: the list shown before Moneypenny is asked.
 // Moneypenny's game-pay routes (contract/v1/openapi.json, game_pay): the game id is the order reference.
 //   GET  /pay/quote?game=&eid=&item=   price of this game, the organizer's credits, the credits still to buy (the smallest listed pack); says 'paid' once it is paid
 //   POST /pay/pay                      enough credits: Moneypenny reserves and captures in one step; then the game is told it is paid

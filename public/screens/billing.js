@@ -25,7 +25,7 @@ export const creditShown = (mc) => {
 };
 const SYMBOL = { INR: "₹", USD: "US$ " };
 const PAYER = { organizer: "you", host: "a Host", cohost: "a Co-host", link: "a finance link" };
-export const money = (minor, currency) => (SYMBOL[currency] || currency + " ") + Math.round(minor / 100).toLocaleString("en-IN");
+export const money = (minor, currency) => (SYMBOL[currency] || currency + " ") + (minor / 100).toLocaleString(currency === "INR" ? "en-IN" : "en-US", { minimumFractionDigits: minor % 100 ? 2 : 0, maximumFractionDigits: 2 });
 const dayText = (ms) => new Date(ms).toLocaleDateString("en-GB", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric" });
 /** the number printed on an invoice link: the last 8 letters of its id */
 export const invoiceNo = (path) => "inv_" + String(path || "").slice(-8);

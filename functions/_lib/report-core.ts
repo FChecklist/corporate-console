@@ -10,7 +10,7 @@ import { buildReportPdf, reportProblems, SEND_WINDOW_MS, SEND_LAST_MS, istStamp,
 import { purgeExpired } from "./purge";
 import { normEmail } from "../../packages/bridge/src/email";
 import { b64uEncode } from "../../packages/bridge/src/assertion";
-import { sendMailEx, sealText, unsealText, isTestAddress, type Env } from "./auth-core";
+import { sendMailEx, sealText, unsealText, isTestAddress, sha256hex, type Env } from "./auth-core";
 import { tables } from "./tables";
 
 export const RETRY_AFTER_MS = [24 * 3600_000, 36 * 3600_000, 72 * 3600_000] as const; // after the FIRST failure
@@ -103,7 +103,7 @@ export async function handleReport(req: Request, env: Env, now: number): Promise
   if (path === "/report/tick") { // the scheduled caller (GitHub Actions, every 15 minutes): due resends and the clean-up, whether or not anybody opens the console
     if (!env.TICK_SECRET || !sameText(req.headers.get("x-tick-token") || "", env.TICK_SECRET)) return fail(401, "auth", "Not allowed.");
     const reports = await retryHeldReports(env, now);
-    let purge: unknown = null; try { purge = await purgeExpired(env, now, fetch, { maxEmails: 20 }); } catch { /* the clean-up is tried again at the next tick */ }
+    let purge: unknown = null; try { purge = await purgeExpired(env, now, fetch, { maxEmails: 20, maxCalls: 36 }); } catch { /* the clean-up is tried again at the next tick */ }
     return json(200, { ok: true, reports, purged: purge ? { ...(purge as object) } : null });
   }
   if (path !== "/report/submit") return fail(404, "not_found", "No such page.");
@@ -121,6 +121,14 @@ export async function handleReport(req: Request, env: Env, now: number): Promise
   if (now - r.gameOverMs > SEND_LAST_MS) return fail(409, "too_late", "The game data has been auto-deleted, so the report can no longer be made.");
   if (late) console.log(`report late: game ${r.gameId}, ${Math.round((now - r.gameOverMs) / 60_000)} minutes after game over`); // no names, no addresses
 
+  // The same signed report sent a second time (a repeat by the game, or a copy of the request) must not mail everybody again.
+  // A mark is kept for as long as a report may still be sent; it is taken back if nothing was mailed or held.
+  const mark = "report:" + (await sha256hex(text));
+  const claim = await tables(env).prepare("INSERT INTO rate(k,n,win_start_ms) VALUES(?,1,?) ON CONFLICT(k) DO UPDATE SET n=n+1, win_start_ms=excluded.win_start_ms WHERE rate.win_start_ms<=?").bind(mark, now + SEND_LAST_MS, now).run();
+  if (claim.meta.changes !== 1) return json(200, { ok: true, sent: 0, held: 0, duplicate: true, late });
+  try { return await send(); } catch (e) { await tables(env).prepare("DELETE FROM rate WHERE k=?").bind(mark).run(); throw e; }
+
+  async function send(): Promise<Response> {
   const pdf = buildReportPdf(r, now), pdfB64 = b64(pdf), to = recipientsOf(r);
   const filename = `game-report-${r.gameId}.pdf`, mail = reportMail(r);
   try {
@@ -136,6 +144,7 @@ export async function handleReport(req: Request, env: Env, now: number): Promise
     return json(202, { ok: true, sent: 0, held: to.filter((x) => !isTestAddress(x)).length, recipients: to.length, late });
   }
   return json(200, { ok: true, sent: to.length, held: 0, recipients: to.length, late, bytes: pdf.length }); // nothing of the PDF is kept
+  }
 }
 
 /** Resends what is due. Called from the console's own pages (at most once an hour, see lazyReportRetry) because the cron Worker cannot be deployed. */
