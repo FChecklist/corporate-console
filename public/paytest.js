@@ -32,22 +32,23 @@ const win = (frame) => new Promise((ok, no) => {
 });
 const check = async () => { await ask("confirm", done); await new Promise((r) => setTimeout(r, 5000)); await ask("webhook", done); };
 const guard = async (work) => {
-  for (const id of ["inr", "usd", "again"]) $(id).disabled = true;
+  for (const id of ["inr", "usd", "again", "game"]) $(id).disabled = true;
   $("msg").textContent = "Working...";
   try { await work(); $("msg").textContent = ""; } catch (e) { $("msg").textContent = e.message; }
-  for (const id of ["inr", "usd", "again"]) $(id).disabled = false;
+  for (const id of ["inr", "usd", "again", "game"]) $(id).disabled = false;
   $("again").hidden = !done;
 };
 const run = (currency) => guard(async () => {
   done = null; items.forEach((li, i) => { li.textContent = "- " + NAMES[i]; });
-  const q = await ask("quote", { currency });
+  const game = $("game").value;
+  const q = await ask("quote", { currency, game });
   if (q.steps[0].result !== "PASS") return;
-  const s = await ask("start", { ref: q.ref });
+  const s = await ask("start", { ref: q.ref, game });
   if (!s.frame) return;
   let resp;
   try { resp = await win(s.frame); } catch (e) { show([{ n: 3, result: "FAIL", detail: e.message }]); return; }
   show([{ n: 3, result: "PASS", detail: "Paid." }]);
-  done = { ref: q.ref, orderId: s.frame.orderId, resp };
+  done = { ref: q.ref, game, orderId: s.frame.orderId, resp };
   await check();
 });
 $("inr").addEventListener("click", () => run("INR"));
