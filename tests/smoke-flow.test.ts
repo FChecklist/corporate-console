@@ -152,7 +152,7 @@ for (const tix of [1, 2]) for (const nWin of [1, 2, 3]) {
 const PRIZE_CASES: Array<[string, any[], string]> = [
   ["a plain gift", ["Gift voucher", "", "", "INR"], "Gift voucher"],
   ["a gift with an amount", ["Smartphone", "", "25000", "INR"], "Smartphone (worth up to ₹25,000)"],
-  ["an amount in dollars", ["Gift hamper", "", "100", "USD"], "Gift hamper (worth up to $100)"],
+  ["an amount in dollars", ["Gift hamper", "", "100", "USD"], "Gift hamper (worth up to US$100)"],
   ["an amount with commas and a rupee sign typed by hand", ["Smartphone", "", "₹ 25,000", "INR"], "Smartphone (worth up to ₹25,000)"],
   ["an amount of zero is ignored", ["Smartphone", "", "0", "INR"], "Smartphone"],
   ["an amount in letters is ignored", ["Smartphone", "", "abc", "INR"], "Smartphone"],
