@@ -1,7 +1,7 @@
 [
  {
   "version": "0.5.14",
-  "releasedAt": null,
+  "releasedAt": "2026-12-28T14:15:17.000Z",
   "note": "console 0.5.14 (28 Dec 2026; NOT deployed when written; releasedAt is null until tools/deploy/stamp-release.mjs sets it at deploy; sits on top of 0.5.13). Minor points of the 21 Dec review (funnel intake limits, a repeated signed report is not mailed twice, the clean-up is bounded in calls out, US dollar grouping on Billing, cookie-question wording, setting names and notes) and the Moneypenny Help chat loader, built and switched off. No price, payment, key or mode change.",
   "userNote": "The cookie question now says that nothing optional is stored until you answer, and amounts in US dollars are written in the usual US style."
  },
