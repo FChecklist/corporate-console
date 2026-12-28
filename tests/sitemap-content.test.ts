@@ -63,12 +63,12 @@ test("lastmod is given only where it is true: What's new carries the date of the
 });
 
 
-test("robots.txt: public pages open, private paths closed, training crawlers told no, and the sitemap named with its full live address", () => {
+test("robots.txt: public pages open, private paths closed, no crawler singled out, and the sitemap named with its full live address", () => {
   const t = rd(live, "robots.txt");
   expect(t).toContain(`Sitemap: ${LIVE}/sitemap.xml`);
   for (const a of ["Allow: /$", "Allow: /games/", "Allow: /changes"]) expect([a, t.includes(a)]).toEqual([a, true]);
   for (const d of ["/auth/", "/pay/", "/pay-link.html", "/signin.html", "/report/", "/stats/", "/owner-funnel/"]) expect([d, t.includes("Disallow: " + d)]).toEqual([d, true]);
-  expect(t).toMatch(/User-agent: GPTBot\nDisallow: \//);
+  expect(t.match(/^User-agent: .*$/gm)).toEqual(["User-agent: *"]);
   expect(t.split("\n").filter((l) => l.startsWith("Sitemap:")).length).toBe(1);
   for (const r of rows(rd(live, "sitemap.xml"))) { const p = r.loc.slice(LIVE.length); expect([p, /Disallow: \/(\s|$)/.test(t.split("User-agent: *")[1].split("User-agent:")[0])]).toEqual([p, false]); }
 });

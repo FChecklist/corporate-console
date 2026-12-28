@@ -12,9 +12,6 @@ export const LOGO_PATH = "/icons/icon-512.png";
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const ldText = (o) => JSON.stringify(o).replace(/</g, "\\u003c").replace(/>/g, "\\u003e").replace(/&/g, "\\u0026");
 
-/** Crawlers that collect text to TRAIN a model are told no. Search and answer crawlers (Googlebot, Bingbot, OAI-SearchBot, ChatGPT-User, PerplexityBot, Claude-SearchBot, Claude-User, Applebot) are not named: they follow the general rules below, which let them read the public pages. */
-export const TRAINING_BOTS = ["GPTBot", "ClaudeBot", "anthropic-ai", "Google-Extended", "Applebot-Extended", "CCBot", "Bytespider", "cohere-ai", "Meta-ExternalAgent"];
-
 /** the pages of the console and how each one speaks to search. `path` is what a visitor types after the address. */
 export function pageList(cfg) {
   return {
@@ -69,9 +66,11 @@ export function applyHead(html, block, name = "page") {
 export const robotsTxt = (cfg, env) => {
   const origin = cfg.consoleOrigin[env];
   if (env !== "live") return "# A trial copy of the console: nothing here is for search.\nUser-agent: *\nDisallow: /\n";
-  const lines = ["# Corporate Games console. Public pages are open to search and answer engines. Sign-in, payment, report and owner pages are not for search.",
-    "User-agent: *", "Allow: /$", "Allow: /games/", "Allow: /changes", "Allow: /llms.txt", "Disallow: /auth/", "Disallow: /pay/", "Disallow: /pay-link.html", "Disallow: /signin.html", "Disallow: /report/", "Disallow: /stats/", "Disallow: /owner-funnel/", "",
-    "# Crawlers that collect text to train models are not welcome.", ...TRAINING_BOTS.flatMap((b) => [`User-agent: ${b}`, "Disallow: /", ""]),
+  const lines = ["# Corporate Games console. Public pages are open to search engines and AI crawlers. Sign-in, payment, report and owner pages are not for search.",
+    "User-agent: *", "Allow: /$", "Allow: /games/", "Allow: /changes", "Allow: /llms.txt", "Disallow: /auth/", "Disallow: /pay/", "Disallow: /pay-link.html", "Disallow: /signin.html", "Disallow: /report/", "Disallow: /stats/", "Disallow: /owner-funnel/",
+    // Pages also answers these at the address without ".html" or the last slash; /api/ and /cron/ are not public pages
+    "Disallow: /signin", "Disallow: /pay-link", "Disallow: /owner-funnel", "Disallow: /api/", "Disallow: /cron/", "",
+    // no crawler is named: a group for one bot would replace the group above, and that bot would no longer see the Disallow lines (owner decision, 28 Dec 2026)
     `Sitemap: ${origin}/sitemap.xml`, ""];
   return lines.join("\n");
 };

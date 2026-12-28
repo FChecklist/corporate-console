@@ -70,16 +70,16 @@ export function headersFile(cfg, env) {
     "/*", ...common, "",
     "/auth/*", "  Cache-Control: no-store", "  X-Robots-Tag: noindex, nofollow", "",
     "/pay/*", "  X-Robots-Tag: noindex, nofollow", "",
-    "/pay-link.html", "  X-Robots-Tag: noindex, nofollow", "",
-    "/signin.html", "  X-Robots-Tag: noindex, nofollow", "",
-    "/signin", "  X-Robots-Tag: noindex, nofollow", "", // Pages also answers these pages at the address without ".html"
-    "/pay-link", "  X-Robots-Tag: noindex, nofollow", "",
+    "/pay-link.html", "  X-Robots-Tag: noindex, nofollow", "  Cache-Control: no-cache", "",
+    "/signin.html", "  X-Robots-Tag: noindex, nofollow", "  Cache-Control: no-cache", "",
+    "/signin", "  X-Robots-Tag: noindex, nofollow", "  Cache-Control: no-cache", "", // Pages also answers these pages at the address without ".html"
+    "/pay-link", "  X-Robots-Tag: noindex, nofollow", "  Cache-Control: no-cache", "",
     "/owner-funnel", "  X-Robots-Tag: noindex, nofollow", "",
     "/404", "  X-Robots-Tag: noindex, nofollow", "",
     "/report/*", "  X-Robots-Tag: noindex, nofollow", "",
     "/stats/*", "  X-Robots-Tag: noindex, nofollow", "",
     "/owner-funnel/*", "  X-Robots-Tag: noindex, nofollow", "",
-    "/404.html", "  X-Robots-Tag: noindex, nofollow", "",
+    "/404.html", "  X-Robots-Tag: noindex, nofollow", "  Cache-Control: no-cache", "",
     "/sw.js", "  Cache-Control: no-cache", "",
     "/gamesbar.js", "  Cache-Control: no-cache", "",
     "/gamesbar.css", "  Cache-Control: no-cache", "",
@@ -88,7 +88,7 @@ export function headersFile(cfg, env) {
     "/games/*", "  Cache-Control: no-cache", "",
     "/copy/*", "  Cache-Control: no-cache", "",
     // 0.4.10: every page is asked for again on each visit, so a browser that held an older page gets the new script addresses (?v=<commit>) on its next normal load
-    ...["/", "/index.html", "/signin.html", "/signin", "/pay-link.html", "/pay-link", "/changes.html", "/changes", "/404.html", "/games/", "/games/index.html", "/owner-funnel/", "/owner-funnel/index.html"].flatMap((p) => [p, "  Cache-Control: no-cache", ""]),
+    ...["/", "/index.html", "/changes.html", "/changes", "/games/", "/games/index.html", "/owner-funnel/", "/owner-funnel/index.html"].flatMap((p) => [p, "  Cache-Control: no-cache", ""]),
     "/version.json", "  Cache-Control: no-store", "",
     "/sw-config.json", "  Cache-Control: no-store", "",
   ].join("\n");
