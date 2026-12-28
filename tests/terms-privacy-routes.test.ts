@@ -20,6 +20,9 @@ const ROUTES: Record<string, string> = {
   "/terms.html": TERMS_URL,
   "/privacy": TERMS_URL + "#privacy",
   "/privacy.html": TERMS_URL + "#privacy",
+  // REG-S1337: the data processing terms are a part of the same document
+  "/dpa": TERMS_URL + "#processors",
+  "/dpa.html": TERMS_URL + "#processors",
 };
 
 // Parse the Pages routes file: "from to status" per line, ignoring blank lines and # comments.
@@ -49,7 +52,7 @@ test("the sign-in screen gets the Terms address from boot.js and links to it (no
 test("the Account screen's Terms and Privacy links are covered by the routes file", () => {
   const legal = /export const LEGAL = (\[[\s\S]*?\]);/.exec(read("public/screens/account.js"))![1];
   const paths = [...legal.matchAll(/\["([^"]+)", "([^"]+)"\]/g)].map((m) => m[2]);
-  for (const p of ["/terms.html", "/privacy.html"]) {
+  for (const p of ["/terms.html", "/privacy.html", "/dpa.html"]) {
     expect(paths).toContain(p);
     expect(Object.keys(ROUTES)).toContain(p);
   }

@@ -97,6 +97,9 @@ export async function bump(env: Env, key: string, limit: number, now: number): P
 const cookieHeader = (sid: string, maxAgeS: number) => `${COOKIE}=${sid}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${maxAgeS}`;
 const readSid = (req: Request) => { const m = new RegExp(`(?:^|;\\s*)${COOKIE}=([0-9a-f]{64})`).exec(req.headers.get("cookie") || ""); return m ? m[1] : null; };
 
+/** Sends the sign-in cookie again, unchanged and with the same flags. Browsers keep a cookie for at most 400 days, so every visit (the console page AND the "am I signed in?" question from Home and the games) must send it again, or a person who never presses Sign out would be signed out by their own browser. Call only after sessionOf said the sign-in is live. */
+export const renewedCookie = (req: Request) => cookieHeader(readSid(req)!, SESSION_MS / 1000);
+
 async function startSession(env: Env, emailHash: string, sealed: string, consentMs: number | null, now: number) {
   await tables(env).prepare("INSERT INTO console_email(email_hash,email_sealed,created_ms,last_seen_ms,consent_ms) VALUES(?,?,?,?,?) ON CONFLICT(email_hash) DO UPDATE SET last_seen_ms=excluded.last_seen_ms, email_sealed=excluded.email_sealed, consent_ms=COALESCE(excluded.consent_ms, console_email.consent_ms)").bind(emailHash, sealed, now, now, consentMs).run();
   const sid = randHex(32);

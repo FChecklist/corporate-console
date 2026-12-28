@@ -1,4 +1,4 @@
-// FALSIFIED BY: me-cors-any-origin, me-no-credentials-header, me-leaks-email, me-ignores-cookie, me-outside-origin-allowed, me-leaks-join-key
+// FALSIFIED BY: me-no-cookie-renewal, me-cors-any-origin, me-no-credentials-header, me-leaks-email, me-ignores-cookie, me-outside-origin-allowed, me-leaks-join-key
 // Console 0.4.0 "stay signed in": GET /api/me tells Home and the games who is signed in, from the one console cookie (HttpOnly, host-only on the console address).
 import { test, expect } from "bun:test";
 import { makeD1 } from "./support/d1-sqlite";
@@ -45,7 +45,7 @@ test("signed in: the name and the ID, to Home and to every game, with credential
     expect(r.headers.get("access-control-allow-credentials")).toBe("true");
     expect(r.headers.get("vary")).toMatch(/Origin/i);
     expect(r.headers.get("cache-control")).toBe("no-store");
-    expect(r.headers.get("set-cookie")).toBeNull(); // this route never sets or renews the cookie
+    expect(r.headers.get("set-cookie")).toBe(`${cookie}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=157680000`); // the same sign-in sent again, same flags, never a new value
   }
 });
 
@@ -63,11 +63,35 @@ test("not signed in (no cookie, a made-up cookie, a signed-out cookie): exactly 
   expect(after.headers.get("access-control-allow-origin")).toBe(HOME); // the page can still read the plain "no"
 });
 
+test("stay signed in: visits to Home alone keep the sign-in alive for years (server expiry slides, cookie sent again each time); Sign out ends it for good", async () => {
+  const s = await setup();
+  const cookie = await s.signIn(at("long.stay"));
+  const day = 86400_000;
+  const expiry = () => (s.raw.prepare("SELECT expires_ms FROM session").get() as { expires_ms: number }).expires_ms;
+  const first = expiry();
+  let now = NOW;
+  for (let i = 0; i < 24; i++) { // every 300 days for almost 20 years, never opening the console itself
+    now += 300 * day;
+    const r = await s.me({ cookie, origin: HOME, now });
+    expect([i, r.json.signedIn]).toEqual([i, true]);
+    expect(r.headers.get("set-cookie")).toContain(cookie + ";");
+  }
+  expect(expiry()).toBe(first + 24 * 300 * day);
+  const out = await handleAuth(new Request(CONSOLE + "/auth/signout", { method: "POST", headers: { "content-type": "application/json", origin: CONSOLE, "x-console": "1", cookie }, body: "{}" }), s.env, now);
+  expect(out.headers.get("set-cookie")).toContain("Max-Age=0");
+  expect(s.raw.prepare("SELECT COUNT(*) AS n FROM session").get()).toEqual({ n: 0 }); // ended on the server, not only in the browser
+  const after = await s.me({ cookie, origin: HOME, now });
+  expect(after.json).toEqual({ signedIn: false });
+  expect(after.headers.get("set-cookie")).toBeNull(); // a signed-out cookie is never sent again
+});
+
 test("an account that was closed is not signed in, even if the session row were left behind", async () => {
   const s = await setup();
   const cookie = await s.signIn(at("closed.person"));
   s.raw.prepare("DELETE FROM console_email").run();
-  expect((await s.me({ origin: HOME, cookie })).json).toEqual({ signedIn: false });
+  const r = await s.me({ origin: HOME, cookie });
+  expect(r.json).toEqual({ signedIn: false });
+  expect(r.headers.get("set-cookie")).toBeNull();
 });
 
 test("the answer holds no e-mail address and no join key, and no cookie value", async () => {

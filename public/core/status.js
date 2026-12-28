@@ -41,7 +41,7 @@ export function bannerFor(status, g, when) {
     case "overdue": return helper ? "Payment is pending and the start time has passed, so the game has not started. The organizer decides what to do." : "Payment is pending and the start time has passed, so the game has not started. Pay now, change the date, or cancel it.";
     case "live": return "The game is live now. The participants are playing.";
     case "completed": return "Thank you for playing! The report was also sent to the organizer’s email. It can be downloaded within 24 hours.";
-    case "cancelled": return "This game was cancelled. A cancelled or unused amount stays with the game as credit for 365 days; a wrong or double charge is refunded in full.";
+    case "cancelled": return "This game was cancelled. If a paid game is cancelled before its start, the payment comes back as Moneypenny Credits in the same currency, valid for at least 365 days from the day of cancellation; a wrong or double charge is refunded in full.";
     case "deleted": return "The details of this game's participants have been auto-deleted. The Game ID, the winners and the result record stay for 365 days, and billing records stay as the law requires.";
     default: return "";
   }
@@ -80,19 +80,18 @@ export function rowActions(g, caps = {}, status = rowStatus(g)) {
 }
 
 /** who lets whom in, by the kind of link a person came with, for a game. Organizer and Host links are the same everywhere. The rest is told only for a game whose engine does it (null = nothing is shown). */
-export const LINK_TYPES = ["organizer-link", "host-link", "cohost-link", "open-link", "family-link"];
+export const LINK_TYPES = ["organizer-link", "host-link", "cohost-link", "family-link"];
 export function approverFor(linkType, game) {
   if (linkType === "organizer-link" || linkType === "host-link") return "The organizer or a Host lets in a person who is not on the list.";
   if (!supports(game, linkType)) return null;
   if (linkType === "cohost-link") return "A person who came with a Co-host\u2019s link is let in by that Co-host, a Host or the organizer.";
   if (linkType === "family-link") return "A family host lets in their own family and friends, up to 15 minutes before the game begins. They need no ID.";
-  if (linkType === "open-link") return "In an open game nobody needs to let anyone in. A person gives their name, mobile number and email ID, and comes in.";
   return null;
 }
 /** the lines My games shows under its title: the two that hold everywhere, then one line for each kind of link that only some games do */
 export function approvalNote(games = []) {
   const lines = ["A person who is on your list comes in with nothing else.", approverFor("organizer-link")];
-  for (const lt of ["cohost-link", "family-link", "open-link"]) {
+  for (const lt of ["cohost-link", "family-link"]) {
     const who = games.filter((g) => !g.hidden && supports(g, lt)).map((g) => g.name); // a hidden game is never named here
     if (who.length) lines.push(who.join(", ") + ": " + approverFor(lt, { approvals: [lt] }));
   }

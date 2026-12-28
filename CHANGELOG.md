@@ -3,6 +3,15 @@
 Newest first. Rule: every deploy bumps the version and adds an entry here (standard of 20 Nov 2026).
 Numbering: 0.4.0 = `GET /api/me` for Home and the games. 0.3.2 = the line before it (audit fixes for 0.3.1: the one-time sign-in code survives a reload; the offline worker in browsers without `cookieStore`). 0.3.1 = audit fixes for 0.3.0: a decline ends the worker and cache on every page. 0.3.0 = consent order, step banner text, forms, 404 (the same branch; it was audited FAIL on its first head and is not deployed). 0.2.2 = banners, SEO, plain errors (live). 0.1.1 = PR #4 (bridge tests, no code change). 0.2.0 and 0.2.1 = PR #2 (these entries). They deploy together; the build carries 0.2.1.
 
+## 0.5.12 - 28 Dec 2026 (REG-S0445, REG-S0458, REG-S1337; not deployed when written; sits on top of 0.5.11)
+
+- REG-S0445: the game pack (`packages/game-pack/zc-flow.js` and the Bingo and Tambola copies) writes a US-dollar prize worth as "US$", not "$". The games get it when they next take the pack; no console page changes.
+- REG-S0458 (owner decision 28 Dec: only name, location and ID): the My games line about an open Housie game asking for a mobile number and e-mail is removed (`public/core/status.js`, `open-link` in `config/games.json`).
+- REG-S1337: `/dpa` and `/dpa.html` (Account > Legal) forward to `https://home.corporatetambola.com/terms#processors`; they were 404.
+- Owner, 28 Dec 2026, "All say credits" (supersedes D-06 of 23 Dec): the refund sentence on Billing, the pay step, the cancelled banner, the shared setup screens and the cancel-credit answer now reads: "If a paid game is cancelled before its start, the payment comes back as Moneypenny Credits in the same currency, valid for at least 365 days from the day of cancellation; a wrong or double charge is refunded in full." Words and tests only; no payment code, price or switch changed.
+- Staying signed in: a visit to Home or a game (`GET /api/me`) now also renews the sign-in cookie, as opening the console already did. A person stays signed in until Sign out, as long as they come back within the existing 365-day rule for the sign-in e-mail. Owner and server settings, database and prices are unchanged. Test `tests/me-api.test.ts`, mutation `me-no-cookie-renewal`.
+- Tests: `tests/smoke-flow.test.ts`, `tests/status-matrix.test.ts`, `tests/terms-privacy-routes.test.ts`. No payment code, price, key or mode change. Rollback: the deploy that was live before it.
+
 ## 0.5.11 - 28 Dec 2026 (console points REG-S1143, REG-S0964; any-country mobile numbers; AI crawlers; owner payment test, off; not deployed when written; sits on top of 0.5.10)
 
 - REG-S1143: `/games/` (`chooser.mjs`) no longer has an "Open <game>" button to a game's own site; games are reached only through the console.

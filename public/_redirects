@@ -7,3 +7,6 @@
 /terms.html https://home.corporatetambola.com/terms 302
 /privacy https://home.corporatetambola.com/terms#privacy 302
 /privacy.html https://home.corporatetambola.com/terms#privacy 302
+# REG-S1337: the Account screen's "Data Processing Agreement" link was a 404. The data processing terms are part 6 (#processors) of the one legal document on Home.
+/dpa https://home.corporatetambola.com/terms#processors 302
+/dpa.html https://home.corporatetambola.com/terms#processors 302

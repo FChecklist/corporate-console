@@ -1,7 +1,7 @@
 // FALSIFIED BY: status-tap-too-small, status-short-name, status-pill-same-colours, status-theme-contrast, status-helper-gets-pay, status-late-reads-pending, status-banner-we, status-cohost-approves, status-approval-everywhere, status-family-unlimited, status-pill-class
 // Master console rows (2026-10-30): Game ID, ONE status pill with its plain banner, the role line (who lets whom in, for what each game's engine does), the buttons a person may press, and the wording rules.
 // Logic tests, a wire test (the built config), regression of the console's own words, and a STREAMED scenario matrix over games x roles x row status x payment x next action x start time x preview x link type x device x theme x answered
-// (1,451,520 scenarios, none stored: each is checked and forgotten). What a scenario really asserts: its row's status, banner, buttons and approval line (rows, preview, link type), the answer of the game (answered), the REAL designFor of the console at that width (device),
+// (1,161,216 scenarios, none stored: each is checked and forgotten). What a scenario really asserts: its row's status, banner, buttons and approval line (rows, preview, link type), the answer of the game (answered), the REAL designFor of the console at that width (device),
 // and the WCAG contrast of that status's pill, the banner and the role line in that theme read from the css (theme). Tap sizes are NOT a per-scenario check: they are one fact per control and design, asserted once each in 'tap sizes' below and not counted.
 import { test, expect } from "bun:test";
 import { readFileSync, mkdtempSync } from "node:fs";
@@ -83,14 +83,15 @@ test("the organizer's buttons follow the status: Publish on a draft, Pay now whi
   expect(rowActions(row({ nextAction: "accept", role: "host" })).map((a: any) => a.id)).toEqual(["open-in-game"]);
 });
 
-test("who lets whom in: organizer and Host links everywhere; Co-host, family and open links only for a game whose engine does them (Corporate Tambola today)", () => {
+test("who lets whom in: organizer and Host links everywhere; Co-host and family links only for a game whose engine does them (Corporate Tambola today)", () => {
   expect(approverFor("organizer-link", GAMES[2])).toContain("organizer or a Host");
   expect(approverFor("host-link", GAMES[2])).toBe(approverFor("organizer-link", GAMES[2]));
-  expect(TAMBOLA.approvals).toEqual(["cohost-link", "family-link", "open-link"]);
+  expect(TAMBOLA.approvals).toEqual(["cohost-link", "family-link"]);
   expect(approverFor("cohost-link", TAMBOLA)).toContain("that Co-host, a Host or the organizer");
   expect(approverFor("family-link", TAMBOLA)).toContain("up to 15 minutes before the game begins");
-  expect(approverFor("open-link", TAMBOLA)).toContain("nobody needs to let anyone in");
-  for (const g of GAMES.filter((x: any) => x.id !== "tambola")) for (const t of ["cohost-link", "family-link", "open-link"]) expect(approverFor(t, g)).toBe(null);
+  expect(approverFor("open-link", TAMBOLA)).toBe(null); // REG-S0458 (owner 28 Dec): a person gives only name, location and ID; no line may say a mobile number or e-mail is asked
+  expect(approvalNote(GAMES).join(" ")).not.toMatch(/open game|mobile number|email ID/i);
+  for (const g of GAMES.filter((x: any) => x.id !== "tambola")) for (const t of ["cohost-link", "family-link"]) expect(approverFor(t, g)).toBe(null);
   expect(roleLine("cohost", TAMBOLA)).toContain("let in the people who came with your link");
   expect(roleLine("cohost", GAMES[1])).toBe(ROLE_LINE.cohost);
   expect(roleLine("cohost", GAMES[1])).not.toMatch(/you (let|approve)/i);
@@ -131,7 +132,7 @@ test("the pill colours exist in light and in dark for every status", () => {
   for (const cls of ["s-pending", "s-paid", "s-overdue", "s-done"]) expect(css).toContain(`:root[data-theme="dark"] .chip.${cls}`);
 });
 
-test("scenario matrix, streamed: 1,451,520 scenarios keep every rule", () => {
+test("scenario matrix, streamed: 1,161,216 scenarios keep every rule", () => {
   const fails: string[] = [];
   const must = (ok: boolean, what: string) => { if (!ok && fails.length < 20) fails.push(what); };
   const STATUS_KEYS = new Set(Object.keys(STATUSES)), CLS = new Set(Object.values(STATUSES).map((s: any) => s.cls));
@@ -185,7 +186,7 @@ test("scenario matrix, streamed: 1,451,520 scenarios keep every rule", () => {
     must(actsBy["true"].length === actsBy["false"].length + (next === "accept" ? 0 : 1), "preview adds exactly one " + tag);
   }
   expect(fails).toEqual([]);
-  expect(scen).toBe(1451520);
+  expect(scen).toBe(1161216);
   expect(gamesFailedLine(["Corporate Tambola"])).toContain("Corporate Tambola");
 }, 60000); // 0.4.5: the walk takes about 7 s on a small laptop and bun's default is 5 s; an explicit limit keeps it from failing on a slow machine
 

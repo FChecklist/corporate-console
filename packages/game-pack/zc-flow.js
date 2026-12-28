@@ -119,7 +119,7 @@
   const tagsOf = (id) => [POPULAR.includes(id) ? "(Popular)" : "", RECOMMENDED.includes(id) ? "(Recommended)" : ""].filter(Boolean);
   const GIFTS = ["Gift voucher", "Gift hamper", "Smartphone", "Smart watch", "Earbuds or headphones", "Tablet or laptop", "Holiday or weekend stay", "Dinner or restaurant voucher", "Movie tickets", "Extra day off"]; // no cash, ever
   const OTHER_GIFT = "Other";
-  const CURRENCIES = [["INR", "₹", "en-IN"], ["USD", "$", "en-US"], ["EUR", "€", "en-US"], ["GBP", "£", "en-GB"], ["AED", "AED ", "en-US"], ["SGD", "S$", "en-US"]];
+  const CURRENCIES = [["INR", "₹", "en-IN"], ["USD", "US$", "en-US"], ["EUR", "€", "en-US"], ["GBP", "£", "en-GB"], ["AED", "AED ", "en-US"], ["SGD", "S$", "en-US"]];
   const symbolOf = (cur) => (CURRENCIES.find((c) => c[0] === cur) || CURRENCIES[0])[1];
   /** The words saved for one prize: the gift, and "worth up to" when the organizer gave an amount. */
   function prizeLine(gift, other, worth, cur) {
@@ -307,7 +307,7 @@
     live: "Your game is live now. Your participants are playing.",
     paused: "Your game is paused. It continues when it is resumed.",
     completed: "Thank you for playing! The report was also sent to your email. Download it within 24 hours.",
-    cancelled: "This game was cancelled. A cancelled or unused amount stays with the game as credit for 365 days; a wrong or double charge is refunded in full. You can make a copy of it any time.",
+    cancelled: "This game was cancelled. If a paid game is cancelled before its start, the payment comes back as Moneypenny Credits in the same currency, valid for at least 365 days from the day of cancellation; a wrong or double charge is refunded in full. You can make a copy of it any time.",
     refund: "This game was cancelled and a refund was requested. Please keep the Game ID for any question.",
     deleted: "The details of this game's participants have been auto-deleted. The Game ID, the winners and the result record stay for 365 days, and billing records stay as the law requires.",
   };

@@ -110,7 +110,7 @@
   const tagsOf = (id) => [POPULAR.includes(id) ? "(Popular)" : "", RECOMMENDED.includes(id) ? "(Recommended)" : ""].filter(Boolean);
   const GIFTS = ["Gift voucher", "Gift hamper", "Smartphone", "Smart watch", "Earbuds or headphones", "Tablet or laptop", "Holiday or weekend stay", "Dinner or restaurant voucher", "Movie tickets", "Extra day off"]; // no cash, ever
   const OTHER_GIFT = "Other";
-  const CURRENCIES = [["INR", "₹", "en-IN"], ["USD", "$", "en-US"], ["EUR", "€", "en-US"], ["GBP", "£", "en-GB"], ["AED", "AED ", "en-US"], ["SGD", "S$", "en-US"]];
+  const CURRENCIES = [["INR", "₹", "en-IN"], ["USD", "US$", "en-US"], ["EUR", "€", "en-US"], ["GBP", "£", "en-GB"], ["AED", "AED ", "en-US"], ["SGD", "S$", "en-US"]];
   const symbolOf = (cur) => (CURRENCIES.find((c) => c[0] === cur) || CURRENCIES[0])[1];
   /** The words saved for one prize: the gift, and "worth up to" when the organizer gave an amount. */
   function prizeLine(gift, other, worth, cur) {
@@ -262,7 +262,7 @@
     refund: "This game was cancelled and a refund was requested. Please keep the Game ID for any question.",
     deleted: "The information of this game has been deleted. Only the Game ID and the payment record remain.",
   };
-  const CANCELLED_CONSOLE = "This game was cancelled. A cancelled or unused amount stays with the game as credit for 365 days; a wrong or double charge is refunded in full. You can make a copy of it any time."; // WO-10 (1.17.20): the owner's one refund sentence (D-06 A)
+  const CANCELLED_CONSOLE = "This game was cancelled. If a paid game is cancelled before its start, the payment comes back as Moneypenny Credits in the same currency, valid for at least 365 days from the day of cancellation; a wrong or double charge is refunded in full. You can make a copy of it any time."; // WO-10 (1.17.20): the owner's one refund sentence (D-06 A)
   const BANNER_KIND = { draft: "off", pending: "unpaid", paid: "paid", free: "paid", overdue: "overdue", live: "live", paused: "paused", completed: "done", cancelled: "off", refund: "paused", deleted: "off" };
   /** The one banner of a status. Pending and paid keep the owner's exact words (bannerOf); a free game reads like a paid one. */
   function statusBanner(status, startText) {
