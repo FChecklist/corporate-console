@@ -1,7 +1,7 @@
 [
  {
   "version": "0.5.12",
-  "releasedAt": null,
+  "releasedAt": "2026-12-28T07:53:55.189Z",
   "note": "console 0.5.12 (28 Dec 2026; NOT deployed when written; releasedAt is null until tools/deploy/stamp-release.mjs sets it at deploy; sits on top of 0.5.11). REG-S0445: the shared game pack (and the Bingo and Tambola copies) writes a US-dollar prize worth as US$, not $; games get it when they next take the pack, so the console's own pages do not change. REG-S0458: the My games note about an open Housie game (mobile number and email ID) is removed, with open-link in config/games.json. REG-S1337: /dpa and /dpa.html forward (302) to the data processing part of the Terms page on Home. PR 67: the refund sentence now says a cancelled payment comes back as Moneypenny Credits (words only). PR 69: a signed-in GET /api/me renews the sign-in cookie; the 365-day rule for the sign-in e-mail is unchanged. No payment code, price, key or mode change.",
   "userNote": "Billing and cancelled games now say: If a paid game is cancelled before its start, the payment comes back as Moneypenny Credits in the same currency, valid for at least 365 days from the day of cancellation; a wrong or double charge is refunded in full. You stay signed in on this browser until you sign out, as long as you open the console at least once every 365 days and the browser keeps its cookies. An account left unused for 365 days still has its sign-in e-mail auto-deleted. My games no longer says that a person joining an open Housie game gives a mobile number and email ID. The Data Processing Agreement link under Account now opens the data processing part of the Terms page, where before it showed a page not found."
  },
