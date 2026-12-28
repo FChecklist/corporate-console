@@ -23,12 +23,12 @@ test("every way of writing the same ID becomes the same cleaned ID", () => {
 test("the hint, the refusal of an empty ID and the 30-letter cap (counted after cleaning; an ID is never cut short)", () => {
   expect(checkEmployeeId("1B-678")).toEqual({ ok: true, id: "1B678", hint: "The system will read this as 1B678" });
   expect(checkEmployeeId("--//  ").ok).toBe(false);
-  expect(checkEmployeeId("--//  ")).toEqual({ ok: false, error: "Please type an employee ID. It needs at least one letter or number." });
+  expect(checkEmployeeId("--//  ")).toEqual({ ok: false, error: "Please type an Employee, Associate, Vendor or Member ID. It needs at least one letter or number." });
   expect(EMPLOYEE_ID_MAX).toBe(30);
   expect(checkEmployeeId("A".repeat(30) + "---").ok).toBe(true);      // dashes do not count
   expect(checkEmployeeId("A".repeat(31)).ok).toBe(false);
   expect(checkEmployeeId("A-".repeat(32)).ok).toBe(false);            // 32 letters after cleaning
-  expect(checkEmployeeId("A".repeat(31)).error).toContain("at most 30");
+  expect(checkEmployeeId("A".repeat(31)).error).toContain("up to 30 characters");
 });
 
 test("streamed: 200,000 random strings always come out as A-Z0-9 only, the same again when cleaned twice, and never longer than they went in", () => {
@@ -49,9 +49,9 @@ test("the table in the new screens shows an ID only in the cleaned form (the wai
   win.document.body.innerHTML = '<main id="app"></main>';
   new Function("window", "document", "location", "fetch", read("packages/game-pack/zc-flow.js"))(win, win.document, win.location, async () => ({ ok: true, json: async () => ({}) }));
   const F = win.ZFLOW;
-  const col = F.waitColumns([{ id: "1", empId: "1b-678" }, { id: "2", employeeId: "1B/678" }]).find((c: any) => c.label === "Employee ID");
+  const col = F.waitColumns([{ id: "1", empId: "1b-678" }, { id: "2", employeeId: "1B/678" }]).find((c: any) => c.label === "Employee, Associate, Vendor or Member ID");
   expect([col.get({ empId: "1b-678" }), col.get({ employeeId: "1B 678" })]).toEqual(["1B678", "1B678"]);
-  expect(F.winnerDetails({ empId: "1b-678" })).toBe("Employee ID: 1B678");
+  expect(F.winnerDetails({ empId: "1b-678" })).toBe("Employee, Associate, Vendor or Member ID: 1B678");
   expect(F.waitLabel({ id: "1", empId: "1b-678" })).toContain("1B678");
   expect(F.waitLabel({ id: "1", empId: "1b-678" })).not.toContain("1b-678");
 });
