@@ -5,7 +5,7 @@ Numbering: 0.4.0 = `GET /api/me` for Home and the games. 0.3.2 = the line before
 
 ## Unreleased - 28 Dec 2026 (mobile numbers from any country)
 
-- The publish step of the game pack accepts a mobile number from any country (7 to 15 digits; it asked for 10). Owner decision 28 Dec 2026. No price, currency or payment change.
+- The publish step of the game pack accepts a mobile number from any country (7 to 15 digits; it asked for 10), also in the Bingo and Tambola copies. Owner decision 28 Dec 2026. No price, currency or payment change.
 
 ## 0.5.10 - 28 Dec 2026 (payment screen P7, switched OFF; payee page reopen button; not deployed when written; sits on top of the live 0.5.9)
 

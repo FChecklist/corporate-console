@@ -273,3 +273,10 @@ test("S-signin-mail-slow after 'the e-mail is taking longer than usual' the code
   const again = [...o.querySelectorAll("button")].find((b: any) => /Send a new code/.test(b.textContent)) as any;
   expect(again.disabled).toBe(true); // a second mail would replace the code in the first
 });
+
+// The games with their own copy of the setup screens must keep the same mobile number rule as the shared one (owner, 28 Dec 2026: any country).
+test("O-contact: every forked zc-flow.js has the shared mobile number rule and example", () => {
+  const read = (p: string) => require("node:fs").readFileSync(new URL("../packages/" + p, import.meta.url), "utf8");
+  const rule = (s: string) => [/function contactProblems[\s\S]*?\n  }/.exec(s)?.[0].replace(/\r/g, ""), /id: "zf-pphone"[^}]*?placeholder: "([^"]*)"/.exec(s)?.[1]];
+  for (const g of ["corporate-bingo", "corporate-tambola"]) expect(rule(read("game-pack-games/" + g + "/zc-flow.js"))).toEqual(rule(read("game-pack/zc-flow.js")));
+});
