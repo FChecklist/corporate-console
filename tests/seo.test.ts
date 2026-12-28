@@ -5,7 +5,7 @@ import { mkdtempSync, readFileSync, existsSync, readdirSync, statSync } from "no
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { build } from "../build.mjs";
-import { headBlock, applyHead, pageList, jsonLdGraph, robotsTxt, sitemapXml, llmsTxt, changesHtml, TRAINING_BOTS } from "../seo.mjs";
+import { headBlock, applyHead, pageList, jsonLdGraph, robotsTxt, sitemapXml, llmsTxt, changesHtml } from "../seo.mjs";
 
 const root = join(import.meta.dir, "..");
 const cfg = JSON.parse(readFileSync(join(root, "config/games.json"), "utf8"));
@@ -83,14 +83,19 @@ test("only a LIVE build asks to be found: the trial address says noindex on ever
   expect(rd(prev, "robots.txt").includes(LIVE)).toBe(false);
 });
 
-test("robots.txt (live): public pages open; sign-in, payment, report, stats and owner paths closed; training crawlers told no; the sitemap is named; no wildcard that opens everything", () => {
+test("robots.txt (live): public pages open; sign-in, payment, report, stats and owner paths closed to every crawler, AI crawlers included; the sitemap is named", () => {
   const r = rd(live, "robots.txt");
   const star = /User-agent: \*\n([\s\S]*?)\n\n/.exec(r)![1].split("\n");
-  for (const a of ["Allow: /$", "Allow: /games/", "Allow: /changes", "Disallow: /auth/", "Disallow: /pay/", "Disallow: /pay-link.html", "Disallow: /signin.html", "Disallow: /report/", "Disallow: /stats/", "Disallow: /owner-funnel/"]) expect([a, star.includes(a)]).toEqual([a, true]);
+  for (const a of ["Allow: /$", "Allow: /games/", "Allow: /changes", "Disallow: /auth/", "Disallow: /pay/", "Disallow: /pay-link.html", "Disallow: /pay-link", "Disallow: /signin.html", "Disallow: /signin", "Disallow: /report/", "Disallow: /stats/", "Disallow: /owner-funnel/", "Disallow: /owner-funnel", "Disallow: /api/", "Disallow: /cron/"]) expect([a, star.includes(a)]).toEqual([a, true]);
   expect(star.includes("Disallow: /")).toBe(false); // the general rule never closes the whole site
-  for (const b of TRAINING_BOTS) expect([b, new RegExp(`User-agent: ${b}\\nDisallow: /\\n`).test(r)]).toEqual([b, true]);
-  for (const b of ["Googlebot", "bingbot", "OAI-SearchBot", "ChatGPT-User", "PerplexityBot", "Claude-SearchBot", "Claude-User"]) expect([b, r.includes(`User-agent: ${b}`)]).toEqual([b, false]); // search and answer crawlers follow the general rule
+  // owner decision, 28 Dec 2026: one group for all. A group for one bot would replace the general one and open the closed paths to it
+  expect(r.match(/^User-agent: .*$/gm)).toEqual(["User-agent: *"]);
   expect(r).toContain(`Sitemap: ${LIVE}/sitemap.xml`);
+});
+
+test("_headers names each path once: Cloudflare keeps one block per path, so a second block would drop the noindex header", () => {
+  const paths = rd(live, "_headers").split("\n").filter((l) => l.startsWith("/"));
+  expect(paths).toEqual([...new Set(paths)]);
 });
 
 test("sitemap.xml: exactly the three public pages, live addresses, valid XML shape, lastmod only on what's new and only as a real date; every row is a page that is shipped", () => {
