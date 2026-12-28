@@ -319,7 +319,7 @@ test("B1b: Billing shows To pay first with Pay on the same row, a status word an
   const paid = o.querySelector("details.donebox");
   expect(paid.hasAttribute("open")).toBe(false);
   expect(paid.querySelector("#bill-paid")).toBeTruthy();
-  expect(o.querySelector(".lead").textContent).toContain("stays with the game as credit for 365 days"); // 0.5.1: the one refund sentence (owner decision D-06, 23 Dec 2026)
+  expect(o.querySelector(".lead").textContent).toContain("comes back as Moneypenny Credits in the same currency"); // the one refund sentence (owner, 28 Dec 2026, "All say credits")
   expect(o.querySelector("#bill-payee").textContent).toContain("IT Services by Rajat Agarwal through Razorpay");
 });
 

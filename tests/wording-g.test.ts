@@ -82,9 +82,9 @@ test("G-5 sign-in: no agree box, a plain button, one link line to the Terms, and
   expect(read("public/core/boot.js")).toContain('export const TERMS_URL = "https://home.corporatetambola.com/terms";');
 });
 
-test("G-5 billing: the 'No refunds' line is gone; it says kindly that the unused amount stays as credit for 365 days; the cookie line says deleted, not erased", async () => {
+test("G-5 billing: the 'No refunds' line is gone; it says a cancelled payment comes back as Moneypenny Credits; the cookie line says deleted, not erased", async () => {
   const { NO_REFUND } = await import("../public/screens/billing.js");
-  expect(NO_REFUND).toBe("A cancelled or unused amount stays with the game as credit for 365 days; a wrong or double charge is refunded in full."); // the one refund sentence (owner decision D-06, 23 Dec 2026; it replaced the sentence of 5 Dec 2026, which had replaced the G-5 line)
+  expect(NO_REFUND).toBe("If a paid game is cancelled before its start, the payment comes back as Moneypenny Credits in the same currency, valid for at least 365 days from the day of cancellation; a wrong or double charge is refunded in full."); // the one refund sentence (owner, 28 Dec 2026; supersedes D-06, 23 Dec 2026; it replaced the sentence of 5 Dec 2026, which had replaced the G-5 line)
   expect(NO_REFUND).not.toMatch(/no refund/i);
   const { WORDS } = await import("../public/core/consent.js");
   expect(WORDS.saved("needed")).toContain("deleted from this device");
