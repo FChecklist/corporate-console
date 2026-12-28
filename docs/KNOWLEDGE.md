@@ -9,6 +9,7 @@ One sign-in, six games, billing. The organizer/host website: set up, invite, pay
 
 ## 0.5.12 (28 Dec 2026, REG-S0445, REG-S0458, REG-S1337, NOT deployed)
 - Game pack: US-dollar prize worth reads "US$". No "open game" mobile/e-mail line on My games. `/dpa(.html)` forwards to Home `/terms#processors` (`public/_redirects`).
+- A cancelled paid game's payment is worded as coming back as Moneypenny Credits (PR 67). A signed-in `GET /api/me` renews the sign-in cookie, so sign-in lasts until Sign out, within the 365-day rule (PR 69).
 
 ## 0.5.11 (28 Dec 2026, REG-S1143 and REG-S0964, NOT deployed)
 - `/games/` has one button per game (Create a game); nothing on it links to a game's own site.
@@ -117,7 +118,7 @@ Players and organizers reach the suite like this: home.corporatetambola.com (log
 
 ## 2e. What 0.4.0 added (22 Nov 2026) and where it lives
 - **`GET /api/me`: "who is signed in?" for Home and the games.** `functions/api/me.ts` (route) calls `handleMe` in `functions/_lib/me-core.ts`. It reads the one sign-in cookie `cbsess` (HttpOnly, Secure, SameSite=Lax, host-only on the console address; never widen it with a `Domain`) through `sessionOf`, and answers `{ signedIn: true, name, id }` or exactly `{ signedIn: false }`. Home, games and console are one site, so a credentialed `fetch` with `credentials: "include"` from Home carries the cookie; that is the "one sign-in" rule.
-- **CORS rules (tested).** Only `HOME_ORIGIN` (default `https://home.corporatetambola.com`) and the `GAME_ORIGINS` addresses, each an exact https origin on `corporatetambola.com` (`meOrigins`); they get `Access-Control-Allow-Origin: <that address>` and `Access-Control-Allow-Credentials: true`. Any other Origin: 403, no CORS header. Never `*`. The answer holds no e-mail, no e-mail hash and no cookie value; the route sets no cookie; GET and OPTIONS only; 1200 asks an hour per sign-in (429).
+- **CORS rules (tested).** Only `HOME_ORIGIN` (default `https://home.corporatetambola.com`) and the `GAME_ORIGINS` addresses, each an exact https origin on `corporatetambola.com` (`meOrigins`); they get `Access-Control-Allow-Origin: <that address>` and `Access-Control-Allow-Credentials: true`. Any other Origin: 403, no CORS header. Never `*`. The answer holds no e-mail, no e-mail hash and no cookie value; a signed-in answer sends the person's own sign-in cookie again (same value and flags), because browsers keep a cookie for at most 400 days; no other answer sets a cookie; GET and OPTIONS only; 1200 asks an hour per sign-in (429).
 - **Name and ID.** There is no stored name: `displayNameOf` makes it from the e-mail's first part (letters only, 40 characters at most, "Organizer" as the fallback). `organizerIdOf` = `org_` + 16 hex of `sha256("organizer|" + email hash)`; it is NOT the join key games match on (games get that only in a signed assertion from `/auth/assert`). A real name needs a sign-in form field and a migration: not built.
 - Still to do elsewhere: Home and each game must call the route (their own releases). The live base was not readable from the build session (network refused the console host): check `/version.json` before deploying.
 - Tests: `me-api`, `release-0-4-0`; mutations `me-*`, `release40-*`.

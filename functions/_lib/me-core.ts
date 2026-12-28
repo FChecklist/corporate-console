@@ -1,9 +1,9 @@
 // GET /api/me: "who is signed in?" for Home and the games, so one sign-in is enough (Console 0.4.0, "stay signed in").
 // It reads the ONE console sign-in cookie (cbsess: HttpOnly, host-only on the console address, SameSite=Lax). Home and the games sit on the same site (corporatetambola.com),
 // so their browser sends that cookie to the console on a credentialed fetch; this route answers with a name and an ID, or { signedIn: false }.
-// Safe by design: GET only, no write except the hourly "last seen" the session already does, no e-mail, no e-mail hash, no cookie set or renewed, CORS only for Home and the six game addresses
+// Safe by design: GET only, no write except the hourly "last seen" the session already does, no e-mail, no e-mail hash, no new cookie (a signed-in answer only sends the person's own sign-in cookie again, so the browser does not drop it), CORS only for Home and the six game addresses
 // (https, on corporatetambola.com), credentials allowed only for those, and nothing is cached.
-import { sessionOf, unsealText, sha256hex, bump, type Env } from "./auth-core";
+import { sessionOf, renewedCookie, unsealText, sha256hex, bump, type Env } from "./auth-core";
 import { tables } from "./tables";
 
 export const ME_PER_HOUR = 1200; // per sign-in (a home page may ask on every load and every focus; a loop of requests is stopped)
@@ -49,5 +49,5 @@ export async function handleMe(req: Request, env: Env, now: number): Promise<Res
   const r = await tables(env).prepare("SELECT email_sealed FROM console_email WHERE email_hash=?").bind(s.emailHash).first<{ email_sealed: string }>();
   if (!r) return reply(200, { signedIn: false }, cors); // the account was closed: the session is not real any more
   let email = ""; try { email = await unsealText(env, r.email_sealed); } catch { /* unreadable: still signed in, with the default name */ }
-  return reply(200, { signedIn: true, name: displayNameOf(email), id: await organizerIdOf(s.emailHash) }, cors);
+  return reply(200, { signedIn: true, name: displayNameOf(email), id: await organizerIdOf(s.emailHash) }, { ...cors, "set-cookie": renewedCookie(req) }); // a visit to Home or a game counts: the browser's cookie life starts again
 }
