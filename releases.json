@@ -1,7 +1,7 @@
 [
  {
   "version": "0.5.15",
-  "releasedAt": "2026-12-28T16:40:25.000Z",
+  "releasedAt": "2026-12-28T16:54:08.745Z",
   "note": "console 0.5.15 (28 Dec 2026; releasedAt is stamped at deploy; sits on top of 0.5.14). The owner-only payment test page /paytest can test the rs1_test entry of Housie (tambola), Bingo or Lucky Draw; the steps and amounts are the same as before. No public price, payment key or mode change.",
   "userNote": "The owner-only payment test page can now be run for Housie, Bingo or Lucky Draw."
  },
