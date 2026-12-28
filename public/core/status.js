@@ -80,19 +80,18 @@ export function rowActions(g, caps = {}, status = rowStatus(g)) {
 }
 
 /** who lets whom in, by the kind of link a person came with, for a game. Organizer and Host links are the same everywhere. The rest is told only for a game whose engine does it (null = nothing is shown). */
-export const LINK_TYPES = ["organizer-link", "host-link", "cohost-link", "open-link", "family-link"];
+export const LINK_TYPES = ["organizer-link", "host-link", "cohost-link", "family-link"];
 export function approverFor(linkType, game) {
   if (linkType === "organizer-link" || linkType === "host-link") return "The organizer or a Host lets in a person who is not on the list.";
   if (!supports(game, linkType)) return null;
   if (linkType === "cohost-link") return "A person who came with a Co-host\u2019s link is let in by that Co-host, a Host or the organizer.";
   if (linkType === "family-link") return "A family host lets in their own family and friends, up to 15 minutes before the game begins. They need no ID.";
-  if (linkType === "open-link") return "In an open game nobody needs to let anyone in. A person gives their name, mobile number and email ID, and comes in.";
   return null;
 }
 /** the lines My games shows under its title: the two that hold everywhere, then one line for each kind of link that only some games do */
 export function approvalNote(games = []) {
   const lines = ["A person who is on your list comes in with nothing else.", approverFor("organizer-link")];
-  for (const lt of ["cohost-link", "family-link", "open-link"]) {
+  for (const lt of ["cohost-link", "family-link"]) {
     const who = games.filter((g) => !g.hidden && supports(g, lt)).map((g) => g.name); // a hidden game is never named here
     if (who.length) lines.push(who.join(", ") + ": " + approverFor(lt, { approvals: [lt] }));
   }
