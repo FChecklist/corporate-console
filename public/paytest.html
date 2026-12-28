@@ -16,6 +16,10 @@
 <main class="wrap"><div class="page">
   <h1>Payment test (owner only)</h1>
   <p>A real payment of ₹1 or US$ 1 through the live payment services. Sign in to the console first. Keep this tab open until step 7 shows.</p>
+  <p class="field"><label for="game">Game to test (each has its own test entry)</label>
+  <select id="game" aria-describedby="game-hint game-err"><option value="tambola">Housie</option><option value="bingo">Bingo</option><option value="luckydraw">Lucky Draw</option></select></p>
+  <p class="hintline" id="game-hint">For example: Housie. Choose the game before pressing a Pay button.</p>
+  <p class="hintline" id="game-err" role="alert"></p>
   <p><button class="btn main" type="button" id="inr">Pay ₹1 (test)</button> <button class="btn" type="button" id="usd">Pay US$ 1 (test)</button></p>
   <ol id="steps"></ol>
   <p id="msg" role="status"></p>

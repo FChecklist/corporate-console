@@ -12,7 +12,10 @@ import { sessionOf, unsealText, type Env as BaseEnv } from "./auth-core";
 import { tables } from "./tables";
 
 export type Env = BaseEnv & { PAYTEST_ENABLED?: string; PAYTEST_OWNER_EMAIL?: string };
-export const GAME = "tambola", ITEM = "rs1_test", CREDITS = 100, AMOUNT_MINOR = 100;
+// Each of the three games has its own "rs1_test" entry in Moneypenny's price list; the page sends the chosen one with every step (none sent = Housie).
+export const GAMES = ["tambola", "bingo", "luckydraw"] as const;
+export const ITEM = "rs1_test", CREDITS = 100, AMOUNT_MINOR = 100;
+type Game = (typeof GAMES)[number];
 type Cur = "INR" | "USD";
 export type Step = { n: number; result: "PASS" | "FAIL" | "CHECK BY HAND"; detail: string };
 
@@ -31,8 +34,8 @@ async function isOwner(req: Request, env: Env, now: number): Promise<boolean> {
 }
 
 /** Stands in for the game's two answers about the test item; every other call (Moneypenny) goes out as usual. */
-const noGame = (env: Env, doFetch: typeof fetch): typeof fetch => {
-  const origin = JSON.parse(env.GAME_ORIGINS)[GAME];
+const noGame = (env: Env, doFetch: typeof fetch, game: Game): typeof fetch => {
+  const origin = JSON.parse(env.GAME_ORIGINS)[game];
   return (async (input: any, init?: any) => {
     const u = String(input);
     if (u === origin + "/api/console/payable") return json(200, { ok: true, owner: true, item: ITEM, paid: false });
@@ -50,6 +53,8 @@ export async function handlePaytest(req: Request, env: Env, now: number, deps: P
   const b: any = await req.json().catch(() => null);
   if (!b || typeof b !== "object") return json(400, { ok: false, message: "The request is not complete." });
 
+  const game = GAMES.find((g) => g === (b.game ?? "tambola"));
+  if (!game) return json(400, { ok: false, message: "Choose Housie, Bingo or Lucky Draw." });
   const doFetch = deps.fetch ?? fetch;
   const mnp = deps.mnp ?? mnpClient(env, doFetch);
   const testEnv: Env = { ...env, RAZORPAY_INTERNATIONAL: "1" }; // this call only
@@ -57,11 +62,11 @@ export async function handlePaytest(req: Request, env: Env, now: number, deps: P
   const pay = async (method: "GET" | "POST", p: string, body?: unknown) => {
     const h: Record<string, string> = { "x-console": "1", "content-type": "application/json" };
     for (const k of ["cookie", "origin"]) { const v = req.headers.get(k); if (v) h[k] = v; }
-    const r = await handlePay(new Request(url.origin + p, { method, headers: h, body: body === undefined ? undefined : JSON.stringify(body) }), testEnv, now, { ...deps, mnp, fetch: noGame(env, doFetch) });
+    const r = await handlePay(new Request(url.origin + p, { method, headers: h, body: body === undefined ? undefined : JSON.stringify(body) }), testEnv, now, { ...deps, mnp, fetch: noGame(env, doFetch, game) });
     return { status: r.status, j: (await r.json().catch(() => ({}))) as any };
   };
   const why = (a: { status: number; j: any }) => `The pay step answered ${a.status}${a.j?.error ? ` (${a.j.error})` : ""}. ${a.j?.message ?? ""}`;
-  const quote = (ref: string, cur: Cur) => pay("GET", `/pay/quote?game=${GAME}&eid=${ref}&item=${ITEM}&currency=${cur}`);
+  const quote = (ref: string, cur: Cur) => pay("GET", `/pay/quote?game=${game}&eid=${ref}&item=${ITEM}&currency=${cur}`);
   const priced = (q: { status: number; j: any }) => q.status === 200 && q.j.ok === true && q.j.paid === false && q.j.price?.credits === CREDITS && q.j.short?.credits === CREDITS && q.j.balance?.credits === 0 && q.j.enough === false;
 
   const cur: Cur | null = path === "quote" ? (b.currency === "INR" || b.currency === "USD" ? b.currency : null) : ((REF.exec(String(b.ref ?? ""))?.[1] as Cur) ?? null);
@@ -76,13 +81,13 @@ export async function handlePaytest(req: Request, env: Env, now: number, deps: P
   if (path === "start") {
     const q = await quote(ref, cur); // asked again: no order unless the price is exactly the test price
     if (!priced(q)) return json(200, { ok: true, steps: [step(1, false, q.status === 200 ? "The price or balance is no longer the test one." : why(q))] });
-    const s = await pay("POST", "/pay/buy", { game: GAME, eid: ref, item: ITEM, price: CREDITS, currency: cur });
+    const s = await pay("POST", "/pay/buy", { game, eid: ref, item: ITEM, price: CREDITS, currency: cur });
     const f = s.j.frame;
     const ok = !!f && f.opts?.amount === AMOUNT_MINOR && f.opts?.currency === cur;
     return json(200, { ok: true, steps: [step(2, ok, ok ? `Payment order for ${cur} 1.00.` : f ? `The order is for ${f.opts?.amount} ${f.opts?.currency}, not the test amount.` : why(s))], ...(ok ? { frame: f } : {}) });
   }
   if (path === "confirm") {
-    const c = await pay("POST", "/pay/confirm", { game: GAME, eid: ref, item: ITEM, orderId: b.orderId, resp: b.resp });
+    const c = await pay("POST", "/pay/confirm", { game, eid: ref, item: ITEM, orderId: b.orderId, resp: b.resp });
     const st = await mnp.get(`/v1/game_pay/status?order_ref=${ref}`).catch(() => null);
     const m = st?.status === 200 ? st.body : null, o = m?.order;
     const credited = o?.status === "paid" && o.credits === CREDITS && o.amount_minor === AMOUNT_MINOR && o.currency === cur;

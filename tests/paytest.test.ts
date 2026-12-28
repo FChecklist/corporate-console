@@ -13,12 +13,12 @@ const MIGRATIONS = readdirSync(new URL("../migrations/", import.meta.url)).filte
 async function world(who = OWNER, flag = "1") {
   const { db, raw } = makeD1(MIGRATIONS);
   const k = await crypto.subtle.generateKey("Ed25519", true, ["sign", "verify"]) as CryptoKeyPair;
-  const env = { DB: db, SESSION_PEPPER: "pepper", CONSOLE_SIGNING_KEY: btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.exportKey("pkcs8", k.privateKey)))), CONSOLE_ORIGIN: CONSOLE, GAME_ORIGINS: JSON.stringify({ tambola: "https://game.test" }), PAY_VIA_MONEYPENNY: "1", PAYTEST_ENABLED: flag, PAYTEST_OWNER_EMAIL: OWNER } as unknown as Env;
+  const env = { DB: db, SESSION_PEPPER: "pepper", CONSOLE_SIGNING_KEY: btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.exportKey("pkcs8", k.privateKey)))), CONSOLE_ORIGIN: CONSOLE, GAME_ORIGINS: JSON.stringify({ tambola: "https://game.test", bingo: "https://bingo.test", luckydraw: "https://draw.test" }), PAY_VIA_MONEYPENNY: "1", PAYTEST_ENABLED: flag, PAYTEST_OWNER_EMAIL: OWNER } as unknown as Env;
   const now = Date.now();
   raw.query("INSERT INTO console_email(email_hash,email_sealed,created_ms,last_seen_ms,consent_ms) VALUES('h',?,?,?,?)").run(await sealText(env, who), now, now, now);
   raw.query("INSERT INTO session(sid_hash,email_hash,created_ms,last_seen_ms,expires_ms) VALUES(?,'h',?,?,?)").run(await sha256hex("sid|" + SID), now, now, now + 86400_000);
   const rail = async (a: any) => ({ rail_order_id: "order_" + a.order_id, payframe: { key: "rzp_test", order_id: "order_" + a.order_id, amount: a.amount_minor, currency: a.currency } });
-  const fake = makeFakeMoneypenny({ catalogue: [{ product: "tambola", item: "rs1_test", credits: 100 }], packs: [100, 3400], inrPacks: { 100: 100 }, rail });
+  const fake = makeFakeMoneypenny({ catalogue: ["tambola", "bingo", "luckydraw"].map((product) => ({ product, item: "rs1_test", credits: 100 })), packs: [100, 3400], inrPacks: { 100: 100 }, rail });
   // the real Moneypenny's status answer also names the order; the shared stand-in does not, so it is added here
   const get = fake.mnp.get;
   fake.mnp.get = async (path: string) => {
@@ -62,6 +62,24 @@ describe("Rs 1 payment test", () => {
     const h = await w.call("webhook", { ref: q.j.ref, resp });
     expect(results(h)).toEqual(["7:PASS"]);
     expect(w.asked.every((u) => u.endsWith("/api/pay/webhook-seen"))).toBe(true);
+  });
+  test("Bingo and Lucky Draw each run the chain on their own price-list entry", async () => {
+    for (const game of ["bingo", "luckydraw"]) {
+      const w = await world();
+      const q = await w.call("quote", { currency: "INR", game });
+      expect(results(q)).toEqual(["1:PASS"]);
+      const s = await w.call("start", { ref: q.j.ref, game });
+      expect(results(s)).toEqual(["2:PASS"]);
+      const c = await w.call("confirm", { ref: q.j.ref, game, orderId: s.j.frame.orderId, resp: w.fake.windowAnswer(s.j.frame.orderId) });
+      expect(results(c)).toEqual(["4:PASS", "5:PASS", "6:PASS"]);
+      expect([...w.fake.orders.values()].length).toBe(1);
+      expect(w.asked.length).toBe(0); // no game site is called
+    }
+  });
+  test("a game without a test entry is refused and Moneypenny is not asked", async () => {
+    const w = await world();
+    expect((await w.call("quote", { currency: "INR", game: "tictactoe" })).status).toBe(400);
+    expect(w.fake.state.calls).toEqual([]);
   });
   test("a price that is not the test price opens no order", async () => {
     const w = await world();
