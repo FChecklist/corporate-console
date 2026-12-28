@@ -232,7 +232,7 @@ test("I-same the shared flow and the console read an ID the same way, for 500 st
 test("I-check an ID that is empty after cleaning, or longer than 30 after cleaning, is refused in plain words and never cut short", () => {
   expect(checkEmployeeId("---").ok).toBe(false); expect((checkEmployeeId("---") as any).error).toMatch(/at least one letter or number/);
   expect(checkEmployeeId("A".repeat(EMPLOYEE_ID_MAX)).ok).toBe(true);
-  const long = checkEmployeeId("A".repeat(EMPLOYEE_ID_MAX + 1)); expect(long.ok).toBe(false); expect((long as any).error).toMatch(/at most 30/);
+  const long = checkEmployeeId("A".repeat(EMPLOYEE_ID_MAX + 1)); expect(long.ok).toBe(false); expect((long as any).error).toMatch(/up to 30 characters/);
   const ok: any = checkEmployeeId("1b-678"); expect(ok.id).toBe("1B678"); expect(ok.hint).toBe("The system will read this as 1B678");
 });
 test("I-one-id-field the screen offers ONE ID field with no choice menu in the invite text (owner rule 20 Nov), not an Employee/E-mail choice", () => {
