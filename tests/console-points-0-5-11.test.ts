@@ -25,7 +25,7 @@ let signedIn = false, meCalls = 0;
 globalThis.fetch = (async (url: any) => {
   const u = String(url);
   if (u.includes("/copy/en.json")) return json(JSON.parse(readFileSync(join(out, "copy/en.json"), "utf8")));
-  if (u.endsWith("/auth/me")) return ++meCalls === 1 ? new Promise((r) => { answerMe = r; }) : json(signedIn ? { signedIn: true, email: "a@b.co" } : { signedIn: false });
+  if (u.endsWith("/auth/me")) return ++meCalls === 1 ? new Promise((r) => { answerMe = r; }) : json(signedIn ? { signedIn: true, email: "demo1@demo-test.invalid" } : { signedIn: false });
   if (u.endsWith("/auth/request")) return json({ ok: true, codeMinutes: 30 });
   if (u.endsWith("/auth/verify")) { signedIn = true; return json({ ok: true }); }
   return json({ ok: false });
@@ -41,7 +41,7 @@ test("a game picked in the bar before /auth/me answers is still there after sign
   answerMe(json({ signedIn: false }));
   await running;
   const email: any = await until(() => document.querySelector("#si-email"));
-  email.value = "a@b.co";
+  email.value = "demo1@demo-test.invalid";
   email.closest("form").dispatchEvent(new win.Event("submit", { cancelable: true }));
   const code: any = document.querySelector("#si-code");
   await until(() => !code.closest("form").classList.contains("hide"));
@@ -49,7 +49,7 @@ test("a game picked in the bar before /auth/me answers is still there after sign
   location.hash = "#/home"; // the person looks elsewhere on the sign-in screen: only the kept pick can bring Create back
   await wait();
   const again: any = document.querySelector("#si-email");
-  again.value = "a@b.co";
+  again.value = "demo1@demo-test.invalid";
   again.closest("form").dispatchEvent(new win.Event("submit", { cancelable: true }));
   const code2: any = document.querySelector("#si-code");
   await until(() => !code2.closest("form").classList.contains("hide"));
