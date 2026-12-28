@@ -189,7 +189,7 @@
   function contactProblems(email, phone) {
     if (!EMAIL.test(String(email || "").trim())) return ["Please type your email ID, for example name@company.com."];
     const d = String(phone || "").replace(/\D/g, "");
-    if (d.length < 10 || d.length > 15) return ["Please type your mobile number, with 10 digits."];
+    if (d.length < 7 || d.length > 15) return ["Please type your mobile number. Any country is fine: add the country code, for example +44."]; // owner, 28 Dec 2026: the product is for anyone in the world; 15 is the longest number there is (E.164)
     return [];
   }
   /** Everything chosen in steps 1 to 4, in plain words, to read back before publishing. */
@@ -703,7 +703,7 @@
     box.append(el("h3", { text: "Your contact" }));
     box.append(el("p", { class: "zf-small", text: "Only you see these. The invoice and your game report are sent here. They are never shown to participants." }));
     box.append(el("label", { for: "zf-pemail", text: "Your email ID" }), el("input", { type: "email", id: "zf-pemail", autocomplete: "email", value: pub.email, oninput: (e) => { pub.email = e.target.value; } }));
-    box.append(el("label", { for: "zf-pphone", text: "Your mobile number" }), el("input", { type: "tel", id: "zf-pphone", autocomplete: "tel", placeholder: "98765 43210", value: pub.phone, oninput: (e) => { pub.phone = e.target.value; } }));
+    box.append(el("label", { for: "zf-pphone", text: "Your mobile number" }), el("input", { type: "tel", id: "zf-pphone", autocomplete: "tel", placeholder: "+44 7700 900123", value: pub.phone, oninput: (e) => { pub.phone = e.target.value; } }));
     if (G.rehearsal) box.append(rehearsalPreview());
     const consent = el("div", { id: "zf-consent" });
     let ctl = null; // the terms ticks, whichever way this game draws them (see mountConsent)

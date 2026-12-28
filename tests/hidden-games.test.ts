@@ -43,7 +43,7 @@ test("switch ON: no built page, file or search text offers a hidden game (only t
   expect((chooser.match(/class="gcard/g) || []).length).toBe(3);
   expect(chooser).not.toMatch(/#\/create\/(tictactoe|snakesladders|luckbychance)/);
   const llms = read(on, "llms.txt");
-  for (const u of ["housie.", "bingo.", "luckydraw."]) expect(llms).toContain(u + "corporatetambola.com");
+  for (const id of SHOWN) expect(llms).toContain("/#/create/" + id + ")"); // REG-S1143: console addresses, not the game sites' own
   expect(llms).not.toMatch(NAMES);
   expect(read(on, "index.html")).toContain("Housie (Tambola), Bingo and Lucky Draw");
   expect(read(on, "games/index.html")).toContain("Games for your team: Housie (Tambola), Bingo and Lucky Draw");
@@ -71,7 +71,7 @@ test("switch OFF ([]): every hidden game is back in every place the console buil
   expect((chooser.match(/class="gcard/g) || []).length).toBe(6);
   for (const id of HIDDEN) expect(chooser).toContain("#/create/" + id);
   const llms = read(off, "llms.txt");
-  for (const u of ["tictactoe.", "snakes.", "luck."]) expect(llms).toContain(u + "corporatetambola.com");
+  for (const id of HIDDEN) expect(llms).toContain("/#/create/" + id + ")");
   expect(read(off, "index.html")).toContain("Tambola, Bingo, Tic Tac Toe and more");
   const js = read(off, "core/games.config.js");
   expect(js).not.toContain('"hidden": true');

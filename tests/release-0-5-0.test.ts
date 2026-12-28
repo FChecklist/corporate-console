@@ -94,23 +94,23 @@ test("OD-2: the console's start reads the came-from game once (memory only), pas
 
 test("V1: 0.5.0 sits under the newest release 0.5.1, unstamped (not deployed), above 0.4.19; package.json, CHANGELOG and KNOWLEDGE agree and name OD-2", () => {
   const rel = JSON.parse(read("releases.json"));
-  expect(rel[3].version).toBe("0.5.6");
-  expect(rel[3].releasedAt).toBeNull();
-  expect(rel[4].version).toBe("0.5.5");
+  expect(rel[4].version).toBe("0.5.6");
   expect(rel[4].releasedAt).toBeNull();
-  expect(rel[5].version).toBe("0.5.4");
+  expect(rel[5].version).toBe("0.5.5");
   expect(rel[5].releasedAt).toBeNull();
+  expect(rel[6].version).toBe("0.5.4");
+  expect(rel[6].releasedAt).toBeNull();
   // 0.5.3 (WO-07), 0.5.2 (WO-08) and 0.5.1 (WO-03) sit above it too
-  expect(rel[6].version).toBe("0.5.3");
-  expect(rel[7].version).toBe("0.5.2");
-  expect(rel[8].version).toBe("0.5.1");
-  expect(rel[9].version).toBe("0.5.0");
-  expect(rel[9].releasedAt).toBeNull();
-  expect(rel[10].version).toBe("0.4.19");
-  expect(rel[9].userNote).toMatch(/\byou\b/i);
-  expect(/\b(we|our|us|I|my)\b/.test(rel[9].userNote)).toBe(false);
+  expect(rel[7].version).toBe("0.5.3");
+  expect(rel[8].version).toBe("0.5.2");
+  expect(rel[9].version).toBe("0.5.1");
+  expect(rel[10].version).toBe("0.5.0");
+  expect(rel[10].releasedAt).toBeNull();
+  expect(rel[11].version).toBe("0.4.19");
+  expect(rel[10].userNote).toMatch(/\byou\b/i);
+  expect(/\b(we|our|us|I|my)\b/.test(rel[10].userNote)).toBe(false);
   // WO-08c 0.5.6 is the newest
-  expect(JSON.parse(read("package.json")).version).toBe("0.5.10");
+  expect(JSON.parse(read("package.json")).version).toBe("0.5.11");
   const c = read("CHANGELOG.md"), k = read("docs/KNOWLEDGE.md");
   expect(c.indexOf("## 0.5.0 - 23 Dec 2026")).toBeGreaterThan(-1);
   expect(c.indexOf("## 0.5.0 ")).toBeLessThan(c.indexOf("## 0.4.19 "));

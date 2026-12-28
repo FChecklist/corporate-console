@@ -11,7 +11,7 @@ import { showVersion } from "./version.js";
 import { startConsent, readOptional, currentState } from "./consent.js";
 import { syncOffline } from "./offline.js";
 import { setPageSeo } from "./page-seo.js";
-import { intentRoute, cameFromGame } from "./intent.js";
+import { intentRoute, cameFromGame, namedGame } from "./intent.js";
 import { rememberEntryCurrency } from "./currency.js";
 import { watchBarLinks } from "./barlinks.js";
 
@@ -49,7 +49,7 @@ async function screenFor(route, outlet, copy) {
   const ctx = { api: app.api, copy, names, colors, games: GAMES, designIsPhone: window.innerWidth < BREAKPOINT, email: app.email, onSignedIn, onSignedOut, termsUrl: TERMS_URL };
   if (!app.signedIn) return (await import("../screens/signin.js")).renderSignIn(outlet, ctx);
   const parts = partsOf("#/" + route), first = parts[0];
-  if (first === "mygames") return (await import("../screens/mygames.js")).renderMyGames(outlet, ctx, { game: parts[1], eid: parts[2] });
+  if (first === "mygames") return (await import("../screens/mygames.js")).renderMyGames(outlet, ctx, namedGame(parts[1], parts[2], GAMES)); // a typed address is checked like an arriving link
   if (first === "create" && parts[1] === "from") return (await import("../screens/createfrom.js")).renderCreateFrom(outlet, ctx);
   if (first === "create") return (await import("../screens/create.js")).renderCreate(outlet, ctx, { pick: parts[1], free: parts[2] === "free", from: cameFrom });
   if (first === "control") return (await import("../screens/control.js")).renderControl(outlet, ctx);
@@ -108,7 +108,7 @@ export async function start() {
   app.signedIn = !!me.json?.signedIn; app.email = me.json?.email || null;
   if (app.signedIn) app.api.connect(); // keys arrive in the background; each game on its own
   rememberEntryCurrency(location.search); // ?currency=INR|USD on entry: kept for the session before the question part leaves the address bar (0.4.10)
-  wanted = intentRoute(location.search, GAMES);
+  wanted = intentRoute(location.search, GAMES) || wanted; // a bar pick made while /auth/me was still answering is kept
   cameFrom = cameFromGame(location.search, document.referrer, GAMES); // read before the question part leaves the address bar
   if (wanted) history.replaceState(null, "", location.pathname + "#/" + wanted); // the question part leaves the address bar; the screen it asked for stays
   if (app.signedIn) wanted = null;
