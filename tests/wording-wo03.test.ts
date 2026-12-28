@@ -31,7 +31,7 @@ const readable = files(out).filter((f) => /\.(html|js|css|txt|xml|json|webmanife
 const pack = noComments(read("packages/game-pack/zc-flow.js"));
 
 // THE fixed sentences (owner answers of 23 Dec 2026), word for word
-const REFUND = "A cancelled or unused amount stays with the game as credit for 365 days; a wrong or double charge is refunded in full.";
+const REFUND = "If a paid game is cancelled before its start, the payment comes back as Moneypenny Credits in the same currency, valid for at least 365 days from the day of cancellation; a wrong or double charge is refunded in full.";
 const RETENTION = "No personal details needed. Participant details are auto-deleted within 24 hours of the game. Winners and the result record are kept 365 days. Billing records are kept as the law requires.";
 
 test("D-06 the one refund sentence: Billing, the server's cancel-credit words, the cancelled banner of the console and of the shared game screens", async () => {
@@ -45,9 +45,9 @@ test("D-06 the one refund sentence: Billing, the server's cancel-credit words, t
   // the older sentences are gone from everything a person reads
   for (const f of readable.filter((x) => x !== "version.json")) { // version.json is the list of past release notes (history): the 0.4.7 note quotes the sentence of its day
     const t = said(f);
-    expect([f, /comes back as Moneypenny Credits|Unused credits end at the end|within 365 days of payment|no refund is given|No refunds|money back/i.test(t)]).toEqual([f, false]);
+    expect([f, /your payment comes back as Moneypenny Credits|cancelled or unused amount stays|Unused credits end at the end|within 365 days of payment|no refund is given|No refunds|money back/i.test(t)]).toEqual([f, false]);
   }
-  expect(/comes back as Moneypenny Credits|money back/i.test(pack)).toBe(false);
+  expect(/your payment comes back as Moneypenny Credits|cancelled or unused amount stays|money back/i.test(pack)).toBe(false);
 });
 
 test("D-15 retention: what the timer does is 'auto-deleted', on every page, the copy file, the Account table, the e-mail and the shared game screens; never 'erased'", async () => {

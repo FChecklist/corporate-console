@@ -26,8 +26,8 @@ const files = (d: string, base = d): string[] => readdirSync(d).flatMap((n) => {
 const words = (h: string) => h.replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<!--[\s\S]*?-->/g, " ").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ");
 const pages = files(out).filter((f) => f.endsWith(".html"));
 
-// the one refund sentence (owner decision D-06, answer A, 23 Dec 2026)
-const REFUND = "A cancelled or unused amount stays with the game as credit for 365 days; a wrong or double charge is refunded in full.";
+// the one refund sentence (owner, 28 Dec 2026; supersedes D-06, answer A, 23 Dec 2026)
+const REFUND = "If a paid game is cancelled before its start, the payment comes back as Moneypenny Credits in the same currency, valid for at least 365 days from the day of cancellation; a wrong or double charge is refunded in full.";
 // the sign-in sentence decided on 23 Dec 2026 (decision 40 of 1 Nov), kept exactly
 const LINE = "By continuing, you agree to the Terms and Conditions, Privacy and Data, and Game rules.";
 /** R41's word list: each is a problem wherever a person can read it */
