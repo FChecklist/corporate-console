@@ -18,7 +18,8 @@ test("funnel intake: a page's address is required and a no-tracking visitor is n
   const { db, raw } = makeD1();
   const env = { DB: db, CONSOLE_ORIGIN: ORIGIN, GAME_ORIGINS: "{}" } as any;
   const send = (headers: Record<string, string>) => handleStats(new Request(ORIGIN + "/stats/e", { method: "POST", headers, body: JSON.stringify({ event: "viewed", at: NOW, visit: "abcdef123", game: "tambola" }) }), env, NOW);
-  const rows = () => (raw.query("SELECT COUNT(*) c FROM funnel_hit").get() as any).c;
+  // the table is made by the first counted report, so no table means nothing was counted
+  const rows = () => (raw.query("SELECT 1 FROM sqlite_master WHERE name='funnel_hit'").get() ? (raw.query("SELECT COUNT(*) c FROM funnel_hit").get() as any).c : 0);
   expect((await send({})).status).toBe(403);
   expect((await send({ origin: ORIGIN, "sec-gpc": "1" })).status).toBe(202);
   expect((await send({ origin: ORIGIN, dnt: "1" })).status).toBe(202);
