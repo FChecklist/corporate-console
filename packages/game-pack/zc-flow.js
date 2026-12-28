@@ -36,7 +36,7 @@
   const BANNED = [/\binvit/i, new RegExp("\\bpriv" + "ate\\b", "i"), /\bwe\b/i, /\bRs\.?\s?\d/, /\bseats?\b/i, /\bplaces\b/i, /in the office/i, /\bcash\b/i];
   const badWords = (text) => BANNED.filter((r) => r.test(text)).map(String);
   /* ---- Step 1: date, time and zone (pure) ---- */
-  const OCC = ["Diwali party", "Dealer meet", "Annual day", "Team party", "Customer event", "Family day", "Weekend Fun", "Christmas Party", "Eid Party", "Holi Party", "Other"];
+  const OCC = Array.isArray(G.occasions) && G.occasions.length ? G.occasions.slice() : ["Diwali party", "Dealer meet", "Annual day", "Team party", "Customer event", "Family day", "Weekend Fun", "Christmas Party", "Eid Party", "Holi Party", "Other"];
   const ZONES = [
     { id: "Asia/Kolkata", label: "India (IST)" }, { id: "Asia/Dubai", label: "Gulf time (UTC+4)" }, { id: "Asia/Singapore", label: "Singapore time (UTC+8)" },
     { id: "Europe/London", label: "UK time (UTC+0/+1)" }, { id: "America/New_York", label: "US Eastern time (UTC-5/-4)" }, { id: "America/Los_Angeles", label: "US Pacific time (UTC-8/-7)" }, { id: "Australia/Sydney", label: "Australia East time (UTC+10/+11)" },
@@ -548,8 +548,8 @@
     if (showAll) box.append(sel);
     else box.append(el("p", {}, el("button", { type: "button", class: "zf-link", id: "zf-allsizes", onclick: () => { who.allSizes = true; draw(); } }, SEE_ALL_SIZES)));
     if (G.idKind) {
-      box.append(el("h3", { text: "Which ID?" }), el("p", { class: "zf-small", text: "Your people are known to the system by one ID. Choose the one your list has." }));
-      const ids = el("div", { class: "zf-chips", role: "radiogroup", "aria-label": "Which ID", id: "zf-idkind" });
+      box.append(el("h3", { text: "Employee, Associate, Vendor or Member ID, or Email ID?" }), el("p", { class: "zf-small", text: "Your people are known to the system by one of these. Choose the one your list has." }));
+      const ids = el("div", { class: "zf-chips", role: "radiogroup", "aria-label": "Employee, Associate, Vendor or Member ID, or Email ID", id: "zf-idkind" });
       for (const k of ["emp", "email"]) ids.append(el("button", { type: "button", role: "radio", class: "zf-chip" + (who.idKind === k ? " on" : ""), "aria-checked": String(who.idKind === k), "data-idkind": k, onclick: () => { who.idKind = k; draw(); } }, ID_WORDS[k].choice));
       box.append(ids, el("p", { class: "zf-small", id: "zf-idhint", text: ID_WORDS[who.idKind].hint }));
     }

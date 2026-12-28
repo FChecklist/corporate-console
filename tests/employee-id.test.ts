@@ -70,7 +70,8 @@ test("the master console never touches an employee ID: no screen, no sign-in cod
       if (/(^|\/)(node_modules|dist|\.wrangler|\.git|\.claude|tests|tools\/mutations)(\/|$)/.test(rel)) continue;
       if (statSync(p).isDirectory()) { walk(p); continue; }
       if (!/\.(js|mjs|ts|json|html|css|md|sql|toml)$/.test(rel) || ALLOWED.has(rel)) continue;
-      if (/employee|emp[_-]?id|staff[_-]?id/i.test(readFileSync(p, "utf8").replace(/\/\/ .*$/gm, ""))) {
+      // the fixed wording "Employee, Associate, Vendor or Member ID" is a label shown to people, not code that handles an ID (REG-S0449)
+      if (/employee|emp[_-]?id|staff[_-]?id/i.test(readFileSync(p, "utf8").replace(/\/\/ .*$/gm, "").replaceAll("Employee, Associate, Vendor or Member ID", ""))) {
         const text = readFileSync(p, "utf8");
         if (!/cleanEmployeeId/.test(text)) hits.push(rel); // a file that talks about employee IDs must import the cleaner
       }

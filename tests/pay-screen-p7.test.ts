@@ -96,6 +96,8 @@ test("order: Moneypenny credits, IT Services as payee, ₹ then US$; no tick box
   expect(txt("pay-cost")).toContain("5,000 Moneypenny credits (₹");
   expect(txt("pay-have")).toBe("6,000 credits");
   expect(txt("pay-need")).toBeNull();
+  expect(txt("pay-mcn")).toBe("5,000");
+  expect(txt("pay-due")).toBeNull(); // the credits cover the price
   expect(txt("pay-order")).toContain("IT Services by Rajat Agarwal");
   expect(txt("pay-payee")).toBe(PAYEE);
   expect($("pay-now")).not.toBeNull();
@@ -155,6 +157,13 @@ test("short of credits: the window opens on top, only the confirmed answer is Pa
   const w = await world({ credits: 1000 });
   await w.open();
   expect(txt("pay-need")).toContain("Moneypenny credits (₹");
+  expect(txt("pay-mcn")).toBe("5,000");
+  expect(txt("pay-due")).toStartWith("₹");
+  (win.document.querySelector('#pay-cur [data-cur="USD"]') as any).click();
+  await until(() => txt("pay-due")?.startsWith("US$ "));
+  expect(txt("pay-mcn")).toBe("5,000");
+  (win.document.querySelector('#pay-cur [data-cur="INR"]') as any).click();
+  await until(() => txt("pay-due")?.startsWith("₹"));
   $("pay-buy").click();
   await until(() => $("pay-iframe"));
   const orderId = [...w.fake.orders.keys()][0] as string;

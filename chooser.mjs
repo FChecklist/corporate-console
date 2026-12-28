@@ -3,7 +3,7 @@
 import { headBlock, pageList, PRIVACY_LINE as SEO_PRIVACY } from "./seo.mjs";
 import { hiddenIds } from "./visible-games.mjs";
 export const PRIVACY_LINE = SEO_PRIVACY;
-export const ID_LINE = "A game can be played with only an employee ID or an e-mail.";
+export const ID_LINE = "A game can be played with only an Employee, Associate, Vendor or Member ID, or an e-mail.";
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 /** the one wording of the free offer, everywhere (owner, 2 Dec 2026): "Free up to 10 people" */
 export const FREE_LINE = (n) => `Free up to ${n} people`;

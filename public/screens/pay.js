@@ -134,6 +134,8 @@ function session(key, ctx, { game, eid, item }) {
         line("Game", names[game] || q.gameName || game), line("Game ID", eid), line("Size", `Up to ${num(item)} people`),
         line("Cost of this game", credits(q.price, cur), "pay-cost"),
         line("Your Moneypenny credits for this game", `${num(q.balance.credits)} credits`, "pay-have"),
+        line("Moneypenny Credits needed", num(q.price.credits), "pay-mcn"),
+        q.enough ? null : line("You need to pay", worthText(q.short, cur), "pay-due"),
         q.enough ? null : line("Credits to buy", credits(q.short, cur), "pay-need"),
         line("Paid to", "IT Services by Rajat Agarwal")),
       sw,
