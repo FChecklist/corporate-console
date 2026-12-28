@@ -3,7 +3,7 @@
 Newest first. Rule: every deploy bumps the version and adds an entry here (standard of 20 Nov 2026).
 Numbering: 0.4.0 = `GET /api/me` for Home and the games. 0.3.2 = the line before it (audit fixes for 0.3.1: the one-time sign-in code survives a reload; the offline worker in browsers without `cookieStore`). 0.3.1 = audit fixes for 0.3.0: a decline ends the worker and cache on every page. 0.3.0 = consent order, step banner text, forms, 404 (the same branch; it was audited FAIL on its first head and is not deployed). 0.2.2 = banners, SEO, plain errors (live). 0.1.1 = PR #4 (bridge tests, no code change). 0.2.0 and 0.2.1 = PR #2 (these entries). They deploy together; the build carries 0.2.1.
 
-## 0.5.11 - 28 Dec 2026 (console points REG-S1143, REG-S0964; any-country mobile numbers; AI crawlers; not deployed when written; sits on top of 0.5.10)
+## 0.5.11 - 28 Dec 2026 (console points REG-S1143, REG-S0964; any-country mobile numbers; AI crawlers; owner payment test, off; not deployed when written; sits on top of 0.5.10)
 
 - REG-S1143: `/games/` (`chooser.mjs`) no longer has an "Open <game>" button to a game's own site; games are reached only through the console.
 - REG-S1143 (second part): the game list in the structured data of `/games/` (`chooser.mjs`) and in `llms.txt` (`seo.mjs`) now gives each game's console address (`<console>/#/create/<id>`), not the game site's own address. Tests: `tests/seo.test.ts`; mutations `tools/mutations/c0511-games-list-own-address.json`, `c0511-llms-own-address.json`.
@@ -12,6 +12,7 @@ Numbering: 0.4.0 = `GET /api/me` for Home and the games. 0.3.2 = the line before
 - Tests: `tests/console-points-0-5-11.test.ts`; mutations `tools/mutations/c0511-*.json`. Rollback: the deploy that was live before it.
 - Changed (owner decision 28 Dec 2026): robots.txt no longer blocks AI training crawlers on the public pages; sign-in, payment, report, stats and owner paths stay closed to every crawler (also `/signin`, `/pay-link`, `/api/`, `/cron/`). Fixed: `_headers` named some paths twice, so `/signin` and `/pay-link` lost their noindex header.
 - The publish step of the game pack accepts a mobile number from any country (7 to 15 digits; it asked for 10), also in the Bingo and Tambola copies. Owner decision 28 Dec 2026. No price, currency or payment change.
+- Added, SWITCHED OFF (PR 62, CHG-CORP_TAMBOLA-20261228-PAYTEST): an owner-only Rs 1 / US$ 1 payment test (`/paytest`, `/pay/test/*`, `functions/_lib/paytest.ts`, test `tests/paytest.test.ts`). It runs only when the server variable `PAYTEST_ENABLED` is "1" and the signed-in e-mail equals `PAYTEST_OWNER_EMAIL`; neither is set in `wrangler.toml`. While off, `/pay/test/*` answers 404. The files `paytest.html` and `paytest.js` are published, and the front page asks `/pay/test/state` once on each load. No price, key, pack or public switch changed.
 
 ## 0.5.10 - 28 Dec 2026 (payment screen P7, switched OFF; payee page reopen button; not deployed when written; sits on top of the live 0.5.9)
 
