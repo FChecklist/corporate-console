@@ -3,6 +3,13 @@
 Newest first. Rule: every deploy bumps the version and adds an entry here (standard of 20 Nov 2026).
 Numbering: 0.4.0 = `GET /api/me` for Home and the games. 0.3.2 = the line before it (audit fixes for 0.3.1: the one-time sign-in code survives a reload; the offline worker in browsers without `cookieStore`). 0.3.1 = audit fixes for 0.3.0: a decline ends the worker and cache on every page. 0.3.0 = consent order, step banner text, forms, 404 (the same branch; it was audited FAIL on its first head and is not deployed). 0.2.2 = banners, SEO, plain errors (live). 0.1.1 = PR #4 (bridge tests, no code change). 0.2.0 and 0.2.1 = PR #2 (these entries). They deploy together; the build carries 0.2.1.
 
+## 0.5.13 - 28 Dec 2026 (REG-S0449, REG-S0531, REG-S1161; not deployed when written; sits on top of 0.5.12)
+
+- REG-S0449: "Employee, Associate, Vendor or Member ID" is written in full on `/games/` (and its search description), `llms.txt`, the family-link note (`public/core/status.js`), the winners table of the PDF report (the head row now wraps inside its column) and the ID choice of the game pack. The copies under `packages/game-pack-games` are not changed (games lane).
+- REG-S0531: the payment screen, still switched off (`FLAGS.payScreen`), adds "Moneypenny Credits needed" and, when the credits are short, "You need to pay" in the chosen currency (default A). The other lines are unchanged. The rate date, rate source and price-hold lines are not built: Moneypenny's quote does not supply them.
+- REG-S1161: the game pack takes a game's own occasion list when it has one.
+- Tests: `tests/pay-screen-p7.test.ts`, `tests/flow-pack.test.ts`, `tests/rules-410/report-pdf.test.ts`; `tests/employee-id.test.ts` now lets the fixed ID label through. No price, payment, key or mode change. Rollback: the deploy that was live before it.
+
 ## 0.5.12 - 28 Dec 2026 (REG-S0445, REG-S0458, REG-S1337; not deployed when written; sits on top of 0.5.11)
 
 - REG-S0445: the game pack (`packages/game-pack/zc-flow.js` and the Bingo and Tambola copies) writes a US-dollar prize worth as "US$", not "$". The games get it when they next take the pack; no console page changes.

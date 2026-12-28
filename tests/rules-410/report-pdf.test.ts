@@ -29,7 +29,7 @@ test("R11 sections are in the fixed order: game info, winners, statistics, how p
 });
 test("R11 winners in full: name, employee ID, e-mail, mobile, who invited them, prize, tie yes/no", () => {
   const s = strings(buildReportPdf(mk()));
-  for (const h of ["Prize", "Winner", "Employee ID", "E-mail", "Mobile", "Who brought them in", "Tie"]) expect(s, h).toContain(h);
+  for (const h of ["Prize", "Winner", "Employee,", "Associate,", "Member ID", "E-mail", "Mobile", "Who brought them in", "Tie"]) expect(s, h).toContain(h);
   for (const v of ["Full House", "Asha Rao", "E1", "demo1@demo-test.invalid", "9000000001", "Host Ravi", "Yes"]) expect(s.some((x) => x.includes(v)), v).toBe(true);
   expect(strings(buildReportPdf(mk({ winners: [{ prize: "P", tie: false }] }))).includes("No")).toBe(true);
 });

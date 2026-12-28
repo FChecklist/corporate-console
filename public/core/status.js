@@ -85,7 +85,7 @@ export function approverFor(linkType, game) {
   if (linkType === "organizer-link" || linkType === "host-link") return "The organizer or a Host lets in a person who is not on the list.";
   if (!supports(game, linkType)) return null;
   if (linkType === "cohost-link") return "A person who came with a Co-host\u2019s link is let in by that Co-host, a Host or the organizer.";
-  if (linkType === "family-link") return "A family host lets in their own family and friends, up to 15 minutes before the game begins. They need no ID.";
+  if (linkType === "family-link") return "A family host lets in their own family and friends, up to 15 minutes before the game begins. They need no Employee, Associate, Vendor or Member ID.";
   return null;
 }
 /** the lines My games shows under its title: the two that hold everywhere, then one line for each kind of link that only some games do */

@@ -210,7 +210,7 @@ test("Which ID?: the control appears in step 2 only for a game that declares idK
     const F = win.ZFLOW, box = win.document.createElement("div");
     F.state.packs = []; F.registry[2](box);
     expect([shown, !!box.querySelector("#zf-idkind")]).toEqual([shown, shown]);
-    expect([shown, box.textContent.includes("Which ID?")]).toEqual([shown, shown]);
+    expect([shown, box.textContent.includes("Employee, Associate, Vendor or Member ID, or Email ID?")]).toEqual([shown, shown]);
   }
   const F = withIt.ZFLOW, box = withIt.document.createElement("div");
   F.state.packs = []; F.registry[2](box);
@@ -240,4 +240,12 @@ test("the pack never gives a native append() a null: the Ready check no longer p
   expect(/i\.label, i\.optional \? el\("i"[^)]*\) : null\)/.test(src)).toBe(false);
   const bad = src.split("\n").filter((l) => /(^|[^a-zA-Z])(li|row|card|frame|bar|ul|box)\.append\(/.test(l) && /\) : null\)/.test(l) && !/bar\.append\(el\("li"/.test(l)); // el(...) skips a null child, a native append does not
   expect(bad).toEqual([]);
+});
+
+test("REG-S1161: a game's own occasion list replaces the pack's list; without one the pack's list is unchanged", () => {
+  const own = page('window.ZFLOW_GAME = { occasions: ["Team night", "Other"] };'), none = page("window.ZFLOW_GAME = { occasions: [] };");
+  for (const [win, has, lacks] of [[own, "Team night", "Diwali party"], [none, "Diwali party", "Team night"]] as const) {
+    const box = win.document.createElement("div"); win.ZFLOW.state.packs = []; win.ZFLOW.registry[1](box);
+    expect([box.textContent.includes(has), box.textContent.includes(lacks)]).toEqual([true, false]);
+  }
 });

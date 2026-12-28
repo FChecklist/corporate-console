@@ -104,7 +104,9 @@ export function buildReportPdf(r: GameReport, now: number = r.gameOverMs): Uint8
   };
   const table = (head: string[], rows: string[][], widths: number[], size = 8.5) => {
     const tot = widths.reduce((a, b) => a + b, 0), ws = widths.map((x) => (x / tot) * CW);
-    const drawHead = () => { need(20); d.rect(M.l, y - 4, CW, 14, accent); let x = M.l; head.forEach((t, i) => { d.text(x + 4, y, t, size, [1, 1, 1], true); x += ws[i]; }); y -= 16; };
+    // A long column name wraps inside its own column (REG-S0449); the head band grows by one line for each extra line.
+    const heads = head.map((t, i) => wrap(t, ws[i] - 8, size, true)), more = (Math.max(...heads.map((h) => h.length)) - 1) * (size + 3);
+    const drawHead = () => { need(20 + more); d.rect(M.l, y - 4 - more, CW, 14 + more, accent); let x = M.l; heads.forEach((h, i) => { h.forEach((ln, k) => d.text(x + 4, y - k * (size + 3), ln, size, [1, 1, 1], true)); x += ws[i]; }); y -= 16 + more; };
     drawHead();
     rows.forEach((row, ri) => {
       const cells = row.map((c, i) => wrap(c || "-", ws[i] - 8, size)), lines = Math.max(...cells.map((c) => c.length)), h = lines * (size + 3) + 4;
@@ -130,7 +132,7 @@ export function buildReportPdf(r: GameReport, now: number = r.gameOverMs): Uint8
   // 2. Winners in full
   h1("2  Winners");
   if (!r.winners.length) para("No prize was won in this game.", 9.5, MUTE);
-  else table(["Prize", "Winner", "Employee ID", "E-mail", "Mobile", "Who brought them in", "Tie", "Won"], r.winners.map((w) => [
+  else table(["Prize", "Winner", "Employee, Associate, Vendor or Member ID", "E-mail", "Mobile", "Who brought them in", "Tie", "Won"], r.winners.map((w) => [
     (w.position ? w.position + ": " : "") + w.prize, w.name || "", w.empId || "", w.email || "", w.mobile || "", w.chain || "", w.tie ? "Yes" : "No", String(w.wonCount ?? 1)]),
     [1.5, 1.3, 0.9, 1.7, 1.0, 1.5, 0.45, 0.45], 7.8);
   para("This winners record is the audit record. It is kept for 365 days and then deleted. It is the only place in this report where people are named.", 8, MUTE);

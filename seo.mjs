@@ -16,7 +16,7 @@ const ldText = (o) => JSON.stringify(o).replace(/</g, "\\u003c").replace(/>/g, "
 export function pageList(cfg) {
   return {
     home: { path: "/", file: "index.html", index: true, title: "Corporate Games console: set up and run your team game", description: "Sign in with your email to set up, share, pay for and run a company game. " + searchNamesText(cfg) + ". No password." },
-    games: { path: "/games/", file: "games/index.html", index: true, title: "Games for your team: " + searchNamesText(cfg), description: "Pick a game for your team, create it in a few minutes and share one link. A game can be played with only an employee ID or an e-mail." },
+    games: { path: "/games/", file: "games/index.html", index: true, title: "Games for your team: " + searchNamesText(cfg), description: "Pick a game for your team, create it in a few minutes and share one link. A game can be played with only an Employee, Associate, Vendor or Member ID, or an e-mail." },
     changes: { path: "/changes", file: "changes.html", index: true, title: "What's new in the Corporate Games console", description: "The latest changes to the Corporate Games console, in plain words: what is new for organizers and hosts, newest first." },
     signin: { path: "/signin.html", file: "signin.html", index: false, title: "Finish signing in: Corporate Games console", description: "Press one button to finish signing in to the Corporate Games console." },
     pay: { path: "/pay-link.html", file: "pay-link.html", index: false, title: "Pay for a game: Corporate Games console", description: "A page for paying for one game. It shows only the amount due." },
@@ -90,7 +90,7 @@ export function llmsTxt(cfg, env, liveGames) {
 
 > The organizer's console for Corporate Games. Organizers and hosts sign in with an email (no password) to set up, share, pay for and run company games, with one sign-in for all of them.
 
-${PRIVACY_LINE} A game can be played with only an employee ID or an e-mail. Participants do not sign in to this console: they open the link the organizer shares.
+${PRIVACY_LINE} A game can be played with only an Employee, Associate, Vendor or Member ID, or an e-mail. Participants do not sign in to this console: they open the link the organizer shares.
 
 ## Pages
 - [Games for your team](${origin}/games/): the games an organizer can create, with a Create button for each.
