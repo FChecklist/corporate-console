@@ -91,13 +91,13 @@ test("Message to everyone: six ready messages or one line of at most 160 letters
   expect(calls[0]).toBe("announce:" + "x".repeat(160));
 });
 
-test("prizes won show the seat number and a 'Prize given' tick only where the game can record it", async () => {
+test("prizes won show the participant number and a 'Prize given' tick only where the game can record it", async () => {
   const given: Array<[string, boolean]> = [];
   const g: any = mk(ALL); g.givePrize = async (id: string, v: boolean) => { given.push([id, v]); };
   const o = fresh(); const bar = mountRunBar(o, g);
   bar.update({ phase: "running", story: "Running.", prizes: [{ id: "p1", name: "Early five", seat: 17, given: false }, { id: "p2", name: "Full house", seat: null }] });
   const lis = [...o.querySelectorAll(".ctp-prizes li")] as any[];
-  expect(lis[0].textContent).toContain("Early five - seat 17");
+  expect(lis[0].textContent).toContain("Early five - participant 17");
   expect(lis[1].textContent).toContain("Full house - not won yet");
   expect(lis[1].querySelector("input")).toBe(null);
   const cb = lis[0].querySelector("input"); cb.checked = true; cb.dispatchEvent(new win.Event("change", { bubbles: true }));
@@ -124,7 +124,7 @@ test("polish: typing marks the page as unsaved (__ctDirty), saving clears it, an
   expect(host.querySelector(".ctp-email")!.textContent).toBe("<b>x</b>@demo-test.invalid"); expect(host.querySelector("b")).toBe(null);
 });
 
-test("the game log shows time + sentence + seat number only, escapes markup, and never reads a name, e-mail or mobile field", () => {
+test("the game log shows time + sentence + participant number only, escapes markup, and never reads a name, e-mail or mobile field", () => {
   const o = fresh();
   const rows = [
     { ts: Date.UTC(2026, 9, 29, 13, 30), text: "Early five won", seat: 17, name: "Asha Verma", email: "demo17@demo-test.invalid", mobile: "9876512345" },
@@ -135,7 +135,7 @@ test("the game log shows time + sentence + seat number only, escapes markup, and
   expect(n).toBe(2);
   const lines = [...o.querySelectorAll("li")] as any[];
   expect(lines[0].textContent).toContain("Game started"); // oldest first
-  expect(lines[1].textContent).toContain("Early five won (seat 17)");
+  expect(lines[1].textContent).toContain("Early five won (participant 17)");
   expect(o.querySelector("img")).toBe(null);
   expect(o.textContent).not.toMatch(/Asha|asha@|9876512345/);
   expect(lines[0].querySelector("time")!.textContent).toMatch(/IST$/);
@@ -167,4 +167,22 @@ test("the pack holds no game rules and no outside address (no number, prize or g
     expect([f, /tambola|bingo|snakes|luck by chance|luckbychance|housie/i.test(t)]).toEqual([f, false]);
     expect([f, /private/i.test(t)]).toEqual([f, false]);
   }
+});
+
+test("per-game settings (28 Dec 2026): each game keeps its own words, forked files and file list", () => {
+  const made = (slug: string) => { const d = mkdtempSync(join(tmpdir(), "pack-")); writeFileSync(join(d, "package.json"), JSON.stringify({ name: slug })); const m = vendorPack(d); expect(packDrift(d)).toEqual([]); return { files: Object.keys(m.files), read: (f: string) => readFileSync(join(d, PACK_DEST_REL, f), "utf8") }; };
+  const t = made("corporate-tambola");
+  expect(t.files).not.toContain("employee-id.js");
+  expect(t.read("runbar.js")).toContain('" - ticket " + p.seat');
+  expect(t.read("gamelog.js")).toContain('" (ticket " + r.seat');
+  expect(t.read("gamelog.html")).toContain("<title>Game log | Corporate Housie (Tambola)</title>");
+  const b = made("corporate-bingo");
+  expect(b.read("runbar.js")).toContain('" - card " + p.seat');
+  expect(b.read("zc-flow.js")).toContain("Free up to 10 people");
+  const l = made("corporate-luckydraw");
+  expect(l.files).not.toContain("zc-flow.js");
+  expect(l.read("runbar.js")).toContain("There is a short break.");
+  expect(l.read("gamelog.js")).toContain('" (entry " + r.seat');
+  const other = made("corporate-something-else");
+  expect(other.read("runbar.js")).toContain('" - participant " + p.seat');
 });

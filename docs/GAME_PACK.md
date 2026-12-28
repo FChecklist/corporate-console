@@ -19,3 +19,12 @@ A game switches its publish step to the box-free form by adding `publishLine: { 
 - The pack shows the sentence above **Publish**, draws no box, and sends `consent: { v, sha256 }` (`sha256` of the sentence shown; left out only where the browser cannot hash).
 - **Change the game's server first.** It must accept this form, refuse a version or hash it does not know, and store version, sha256 and its own time, with no extra personal data. Setting `publishLine` before that stops publishing.
 - Without `publishLine` the game's own terms boxes are drawn as before.
+
+## Per-game settings (pack sync, 28 December 2026)
+
+Where games differ, the difference is kept in `packages/game-pack-games/`, and the vendor tool applies it:
+
+- `<slug>.json`: `skip` (files that game does not take) and `replace` (pairs of shared text and that game's text: the seat noun, a title, a message). A pair that no longer finds its text stops the run.
+- `<slug>/<file>`: a whole file that game has forked. Today: Tambola `zc-flow.js` and `zc-flow.css`, Bingo `zc-flow.js`. **A change to the shared `zc-flow.js` does not reach these two games; make it in the forked file too, or merge the fork back.**
+
+The slug is the `name` in the game's `package.json`; `--as <slug>` overrides it. After editing, run `node tools/vendor-pack.mjs --game <game copy> --check` against a temporary copy of each game.
