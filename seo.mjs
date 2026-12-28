@@ -85,7 +85,7 @@ export function sitemapXml(cfg, env, releaseDate = "") {
 /** llms.txt (the llmstxt.org layout): a short, true summary for AI assistants, with links to the pages worth reading */
 export function llmsTxt(cfg, env, liveGames) {
   const origin = cfg.consoleOrigin[env];
-  const games = liveGames.map((g) => `- [${g.name}](${g[env]}/)`).join("\n");
+  const games = liveGames.map((g) => `- [${g.name}](${origin}/#/create/${g.id})`).join("\n"); // console addresses only (REG-S1143): a game is reached through the console
   return `# ${SITE_NAME}
 
 > The organizer's console for Corporate Games. Organizers and hosts sign in with an email (no password) to set up, share, pay for and run company games, with one sign-in for all of them.

@@ -1,0 +1,1 @@
+{"id":"c0511-games-list-own-address","repo":".","file":"chooser.mjs","find":"url: consoleOrigin + \"/#/create/\" + g.id","replace":"url: g[env] + \"/\"","test":"tests/seo.test.ts","note":"the games list in structured data points at the game sites again"}

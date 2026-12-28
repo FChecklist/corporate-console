@@ -1,0 +1,1 @@
+{"id":"c0511-llms-own-address","repo":".","file":"seo.mjs","find":"](${origin}/#/create/${g.id})","replace":"](${g[env]}/)","test":"tests/seo.test.ts","note":"llms.txt points at the game sites again"}
