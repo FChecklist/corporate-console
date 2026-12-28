@@ -7,7 +7,7 @@ import { makeFakeMoneypenny } from "./support/fake-moneypenny";
 import { handlePaytest, type Env } from "../functions/_lib/paytest";
 import { sealText, sha256hex } from "../functions/_lib/auth-core";
 
-const CONSOLE = "https://console.test", OWNER = "owner@example.com", SID = "a".repeat(64);
+const CONSOLE = "https://console.test", OWNER = "demo1@demo-test.invalid", SID = "a".repeat(64);
 const MIGRATIONS = readdirSync(new URL("../migrations/", import.meta.url)).filter((f) => f.endsWith(".sql")).sort().map((f) => "migrations/" + f);
 
 async function world(who = OWNER, flag = "1") {
@@ -39,7 +39,7 @@ const results = (a: any) => a.j.steps.map((s: any) => s.n + ":" + s.result);
 
 describe("Rs 1 payment test", () => {
   test("off by default, not signed in, or not the owner: nothing there and Moneypenny is not asked", async () => {
-    for (const [who, flag, signedIn] of [[OWNER, "0", true], [OWNER, "", true], [OWNER, "1", false], ["other@example.com", "1", true]] as const) {
+    for (const [who, flag, signedIn] of [[OWNER, "0", true], [OWNER, "", true], [OWNER, "1", false], ["demo2@demo-test.invalid", "1", true]] as const) {
       const w = await world(who, flag);
       expect((await w.call("state", undefined, signedIn)).status).toBe(404);
       expect((await w.call("quote", { currency: "INR" }, signedIn)).status).toBe(404);

@@ -65,7 +65,7 @@ export async function handlePaytest(req: Request, env: Env, now: number, deps: P
   const priced = (q: { status: number; j: any }) => q.status === 200 && q.j.ok === true && q.j.paid === false && q.j.price?.credits === CREDITS && q.j.short?.credits === CREDITS && q.j.balance?.credits === 0 && q.j.enough === false;
 
   const cur: Cur | null = path === "quote" ? (b.currency === "INR" || b.currency === "USD" ? b.currency : null) : ((REF.exec(String(b.ref ?? ""))?.[1] as Cur) ?? null);
-  if (!cur) return json(400, { ok: false, message: "Choose Rs 1 or US$ 1." });
+  if (!cur) return json(400, { ok: false, message: "Choose ₹1 or US$ 1." });
   const ref = path === "quote" ? newRef(cur) : String(b.ref);
 
   if (path === "quote") {
@@ -79,7 +79,7 @@ export async function handlePaytest(req: Request, env: Env, now: number, deps: P
     const s = await pay("POST", "/pay/buy", { game: GAME, eid: ref, item: ITEM, price: CREDITS, currency: cur });
     const f = s.j.frame;
     const ok = !!f && f.opts?.amount === AMOUNT_MINOR && f.opts?.currency === cur;
-    return json(200, { ok: true, steps: [step(2, ok, ok ? `Razorpay order for ${cur} 1.00.` : f ? `The order is for ${f.opts?.amount} ${f.opts?.currency}, not the test amount.` : why(s))], ...(ok ? { frame: f } : {}) });
+    return json(200, { ok: true, steps: [step(2, ok, ok ? `Payment order for ${cur} 1.00.` : f ? `The order is for ${f.opts?.amount} ${f.opts?.currency}, not the test amount.` : why(s))], ...(ok ? { frame: f } : {}) });
   }
   if (path === "confirm") {
     const c = await pay("POST", "/pay/confirm", { game: GAME, eid: ref, item: ITEM, orderId: b.orderId, resp: b.resp });
@@ -101,7 +101,7 @@ export async function handlePaytest(req: Request, env: Env, now: number, deps: P
     let w: any = null, status = 0;
     try { const r = await doFetch(site(env) + "/api/pay/webhook-seen", { method: "POST", signal: AbortSignal.timeout(8000), headers: { "content-type": "application/json" }, body: JSON.stringify(b.resp ?? {}) }); status = r.status; w = await r.json().catch(() => null); }
     catch { /* reported below */ }
-    if (status !== 200 || w?.ok !== true) return json(200, { ok: true, steps: [{ n: 7, result: "CHECK BY HAND", detail: `IT Services could not be asked (${status || "no answer"}). Check the webhook log in the Razorpay dashboard.` }] });
+    if (status !== 200 || w?.ok !== true) return json(200, { ok: true, steps: [{ n: 7, result: "CHECK BY HAND", detail: `IT Services could not be asked (${status || "no answer"}). Check the webhook log in the payment dashboard.` }] });
     return json(200, { ok: true, steps: [step(7, w.received === true, w.received ? `Received: ${(w.events ?? []).join(", ")}.` : w.badSignature ? "A webhook arrived but its signature did not match: check the webhook secret." : "No webhook yet. Wait a minute and check again.")] });
   }
   return json(404, { ok: false, message: "There is nothing at this address." });

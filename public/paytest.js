@@ -1,6 +1,7 @@
-// Project CORP_TAMBOLA, CHG-CORP_TAMBOLA-20261228-PAYTEST. The screen of the owner's temporary Rs 1 / US$ 1 test.
+// Project CORP_TAMBOLA, CHG-CORP_TAMBOLA-20261228-PAYTEST. The screen of the owner's temporary ₹1 / US$ 1 test.
 // The server (/pay/test/*) decides who may run it and what is charged; this page asks, opens the same payment window a customer sees, and shows PASS or FAIL.
-const NAMES = ["Price check (quote)", "Order created", "Payment window", "Credit added", "Credit spent on the test item", "Balance back to 0", "Razorpay webhook received"];
+import { showVersion } from "/core/version.js";
+const NAMES = ["Price check (quote)", "Order created", "Payment window", "Credit added", "Credit spent on the test item", "Balance back to 0", "Payment webhook received"];
 const $ = (id) => document.getElementById(id);
 let done = null;
 const items = NAMES.map((n) => { const li = document.createElement("li"); li.textContent = "- " + n; $("steps").append(li); return li; });
@@ -45,10 +46,11 @@ const run = (currency) => guard(async () => {
   if (!s.frame) return;
   let resp;
   try { resp = await win(s.frame); } catch (e) { show([{ n: 3, result: "FAIL", detail: e.message }]); return; }
-  show([{ n: 3, result: "PASS", detail: "Paid. Payment ID " + resp.razorpay_payment_id + "." }]);
+  show([{ n: 3, result: "PASS", detail: "Paid." }]);
   done = { ref: q.ref, orderId: s.frame.orderId, resp };
   await check();
 });
 $("inr").addEventListener("click", () => run("INR"));
 $("usd").addEventListener("click", () => run("USD"));
 $("again").addEventListener("click", () => guard(check));
+showVersion();
