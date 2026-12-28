@@ -3,15 +3,17 @@
 // Console 0.5.0 (23 Dec 2026): cameFromGame() added for OD-2 (tick the game the person came for).
 const EID = /^[A-Za-z0-9_-]{4,40}$/;
 
+/** the one Game ID check: a known game and a well-formed id, for an arriving link and for a typed #/mygames/<game>/<id> address alike (REG-S0964); else {} and nothing is marked */
+export const namedGame = (game, eid, games) => (games.some((g) => g.id === game) && EID.test(eid || "") ? { game, eid } : {});
+
 /** "?demo=bingo" -> "create/bingo/free"; "?game=bingo&eid=AB-12" -> "mygames/bingo/AB-12"; anything else (unknown game, odd game id, home's own from= / visit=) -> null */
 export function intentRoute(search, games) {
   const q = new URLSearchParams(search || "");
   const known = (id) => !!id && games.some((g) => g.id === id);
   const demo = q.get("demo");
   if (known(demo)) return `create/${demo}/free`;
-  const game = q.get("game"), eid = q.get("eid") || "";
-  if (known(game) && EID.test(eid)) return `mygames/${game}/${eid}`;
-  return null;
+  const { game, eid } = namedGame(q.get("game"), q.get("eid") || "", games);
+  return game ? `mygames/${game}/${eid}` : null;
 }
 
 /**

@@ -1,0 +1,1 @@
+{"id": "c0511-open-button-back", "repo": ".", "file": "chooser.mjs", "find": "Create a game</a></p>", "replace": "Create a game</a> <a class=\"btn\" href=\"${esc(g[env])}/\">Open</a></p>", "test": "tests/console-points-0-5-11.test.ts", "note": "the games page links to a game site again"}

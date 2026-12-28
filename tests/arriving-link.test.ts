@@ -67,8 +67,8 @@ test("a game redirect: the named game is marked in My games; a game that is not 
 
 test("the console's start passes the arriving link on to those screens, also after signing in", () => {
   const boot = readFileSync(join(import.meta.dir, "../public/core/boot.js"), "utf8");
-  expect(boot).toContain('wanted = intentRoute(location.search, GAMES);');
+  expect(boot).toContain('wanted = intentRoute(location.search, GAMES) || wanted;');
   expect(boot).toContain('location.hash = "#/" + (wanted || "home")');
   expect(boot).toContain('free: parts[2] === "free"');
-  expect(boot).toContain("{ game: parts[1], eid: parts[2] }");
+  expect(boot).toContain("namedGame(parts[1], parts[2], GAMES)");
 });

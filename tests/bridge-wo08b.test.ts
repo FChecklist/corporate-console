@@ -266,19 +266,19 @@ test("M3: the 0.5.2 sentence the public What's-new page shows states only what t
 
 test("V1: 0.5.4 (WO-08b) sits directly under the newest release 0.5.5 (WO-09), unstamped (not deployed), directly above 0.5.3 (WO-07); package.json, CHANGELOG, KNOWLEDGE and the contract text agree and name the three points", () => {
   const rel = JSON.parse(read("releases.json"));
-  expect([rel[3].version, rel[4].version, rel[5].version, rel[6].version, rel[7].version]).toEqual(["0.5.6", "0.5.5", "0.5.4", "0.5.3", "0.5.2"]);
-  expect([rel[3].releasedAt, rel[4].releasedAt, rel[5].releasedAt]).toEqual([null, null, null]);
-  expect(JSON.parse(read("package.json")).version).toBe("0.5.10");
-  expect(rel[5].userNote.length).toBeGreaterThan(40);
-  expect(/\b(you|your|we|our|us|I|my)\b/i.test(rel[5].userNote)).toBe(false);
-  expect(/audit|commit|rollback|bridge|re-vendor|token|secret|worker|cache/i.test(rel[5].userNote)).toBe(false);
+  expect([rel[4].version, rel[5].version, rel[6].version, rel[7].version, rel[8].version]).toEqual(["0.5.6", "0.5.5", "0.5.4", "0.5.3", "0.5.2"]);
+  expect([rel[4].releasedAt, rel[5].releasedAt, rel[6].releasedAt]).toEqual([null, null, null]);
+  expect(JSON.parse(read("package.json")).version).toBe("0.5.11");
+  expect(rel[6].userNote.length).toBeGreaterThan(40);
+  expect(/\b(you|your|we|our|us|I|my)\b/i.test(rel[6].userNote)).toBe(false);
+  expect(/audit|commit|rollback|bridge|re-vendor|token|secret|worker|cache/i.test(rel[6].userNote)).toBe(false);
   const c = read("CHANGELOG.md"), k = read("docs/KNOWLEDGE.md");
   expect(c.indexOf("## 0.5.4 - 24 Dec 2026")).toBeGreaterThan(-1);
   expect(c.indexOf("## 0.5.4 ")).toBeLessThan(c.indexOf("## 0.5.2 "));
   expect(k).toContain("## 0.5.4 (24 Dec 2026");
   expect(k.indexOf("## 0.5.4 ")).toBeLessThan(k.indexOf("## 0.5.2 "));
-  for (const id of ["M1", "M2", "M3", "PR 40", "WO-08b"]) { expect([id, c.includes(id)]).toEqual([id, true]); expect([id, k.includes(id)]).toEqual([id, true]); expect([id, rel[5].note.includes(id)]).toEqual([id, true]); }
-  expect(rel[5].note).toContain("NOT deployed");
+  for (const id of ["M1", "M2", "M3", "PR 40", "WO-08b"]) { expect([id, c.includes(id)]).toEqual([id, true]); expect([id, k.includes(id)]).toEqual([id, true]); expect([id, rel[6].note.includes(id)]).toEqual([id, true]); }
+  expect(rel[6].note).toContain("NOT deployed");
   const doc = read("docs/CONTRACT_V1.md");
   expect(doc).toContain("`unavailable` 503");
   expect(doc).toContain("one trailing dot");

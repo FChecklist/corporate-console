@@ -3,7 +3,13 @@
 Newest first. Rule: every deploy bumps the version and adds an entry here (standard of 20 Nov 2026).
 Numbering: 0.4.0 = `GET /api/me` for Home and the games. 0.3.2 = the line before it (audit fixes for 0.3.1: the one-time sign-in code survives a reload; the offline worker in browsers without `cookieStore`). 0.3.1 = audit fixes for 0.3.0: a decline ends the worker and cache on every page. 0.3.0 = consent order, step banner text, forms, 404 (the same branch; it was audited FAIL on its first head and is not deployed). 0.2.2 = banners, SEO, plain errors (live). 0.1.1 = PR #4 (bridge tests, no code change). 0.2.0 and 0.2.1 = PR #2 (these entries). They deploy together; the build carries 0.2.1.
 
-## Not released yet
+## 0.5.11 - 28 Dec 2026 (console points REG-S1143, REG-S0964; AI crawlers; not deployed when written; sits on top of 0.5.10)
+
+- REG-S1143: `/games/` (`chooser.mjs`) no longer has an "Open <game>" button to a game's own site; games are reached only through the console.
+- REG-S1143 (second part): the game list in the structured data of `/games/` (`chooser.mjs`) and in `llms.txt` (`seo.mjs`) now gives each game's console address (`<console>/#/create/<id>`), not the game site's own address. Tests: `tests/seo.test.ts`; mutations `tools/mutations/c0511-games-list-own-address.json`, `c0511-llms-own-address.json`.
+- REG-S0964: a typed `#/mygames/<game>/<id>` passes the same Game ID check as an arriving link (`namedGame`, `public/core/intent.js`); a badly formed one shows the plain list.
+- A games bar pick made before `/auth/me` answered is kept for after sign-in (`public/core/boot.js`).
+- Tests: `tests/console-points-0-5-11.test.ts`; mutations `tools/mutations/c0511-*.json`. Rollback: the deploy that was live before it.
 - Changed (owner decision 28 Dec 2026): robots.txt no longer blocks AI training crawlers on the public pages; sign-in, payment, report, stats and owner paths stay closed to every crawler (also `/signin`, `/pay-link`, `/api/`, `/cron/`). Fixed: `_headers` named some paths twice, so `/signin` and `/pay-link` lost their noindex header.
 
 ## 0.5.10 - 28 Dec 2026 (payment screen P7, switched OFF; payee page reopen button; not deployed when written; sits on top of the live 0.5.9)
