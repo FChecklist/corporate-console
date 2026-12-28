@@ -1,0 +1,1 @@
+{"id": "me-no-cookie-renewal", "repo": ".", "file": "functions/_lib/me-core.ts", "find": "{ ...cors, \"set-cookie\": renewedCookie(req) }", "replace": "cors", "test": "tests/me-api.test.ts", "note": "Home and game visits no longer renew the sign-in cookie"}
