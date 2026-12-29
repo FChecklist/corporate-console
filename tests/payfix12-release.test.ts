@@ -20,9 +20,10 @@ test("the unreleased 0.4.18 (releasedAt null) is not shown on the public What's 
 });
 
 test("a stamped release is shown (the filter is by releasedAt, not by version alone)", () => {
-  const stamped = releases.find((r: any) => r.version === "0.4.17");
+  // an old row leaves the page as newer ones arrive, so the check uses the stamped release just below the newest
+  const stamped = releases.filter((r: any) => r.releasedAt)[1];
   expect(stamped.releasedAt).toBeTruthy();
-  expect(changesHtml(cfg, env, releases, istText)).toContain("Version 0.4.17");
+  expect(changesHtml(cfg, env, releases, istText)).toContain("Version " + stamped.version);
 });
 
 test("the public user note of 0.4.18 has no payment-claim wording", () => {
