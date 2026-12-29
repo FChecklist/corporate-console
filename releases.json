@@ -1,7 +1,7 @@
 [
  {
   "version": "0.5.17",
-  "releasedAt": "2026-12-29T06:30:00.000Z",
+  "releasedAt": "2026-12-29T05:48:56.503Z",
   "note": "console 0.5.17 (29 Dec 2026; releasedAt is stamped at deploy; sits on top of 0.5.16). REG-S1324: the old legal addresses on the console (/terms, /privacy, /dpa and their .html forms) forward with 301 (was 302). No price, payment, key or mode change.",
   "userNote": "Old Terms, Privacy and data processing links on the console now point permanently to the Terms page on Home."
  },
