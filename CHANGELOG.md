@@ -3,6 +3,11 @@
 Newest first. Rule: every deploy bumps the version and adds an entry here (standard of 20 Nov 2026).
 Numbering: 0.4.0 = `GET /api/me` for Home and the games. 0.3.2 = the line before it (audit fixes for 0.3.1: the one-time sign-in code survives a reload; the offline worker in browsers without `cookieStore`). 0.3.1 = audit fixes for 0.3.0: a decline ends the worker and cache on every page. 0.3.0 = consent order, step banner text, forms, 404 (the same branch; it was audited FAIL on its first head and is not deployed). 0.2.2 = banners, SEO, plain errors (live). 0.1.1 = PR #4 (bridge tests, no code change). 0.2.0 and 0.2.1 = PR #2 (these entries). They deploy together; the build carries 0.2.1.
 
+## Unreleased (REG-S0449; no version bump until it is deployed)
+
+- REG-S0449: the Tambola copy of the setup screens (`packages/game-pack-games/corporate-tambola/zc-flow.js`) named the ID column in the waiting table "ID"; it now says "Employee, Associate, Vendor or Member ID", like the shared pack and the Bingo copy. Housie's own copy of this file (`apps/web/public/pack/zc-flow.js`) takes the same change from the vendor tool after this is merged.
+- Test: `tests/employee-id.test.ts`. No price, payment, key or mode change.
+
 ## 0.5.18 - 29 Dec 2026 (payment screen on; sits on top of 0.5.17)
 
 - The console payment screen is switched on (`public/core/flags.js`, `payScreen`); Pay opens it, so Moneypenny Credits can be spent. One switch turns it off.
