@@ -41,7 +41,11 @@ function session(key, ctx, { game, eid, item }) {
   const closeFrame = () => { document.getElementById("pay-overlay")?.remove(); if (listener) { window.removeEventListener("message", listener); listener = null; } };
   const stopWatch = () => { if (timer) clearInterval(timer); timer = null; s.waiting = false; };
   function stop() { s.gone = true; stopWatch(); closeFrame(); window.removeEventListener("hashchange", left); if (live && live.key === key) live = null; }
-  const left = () => { if (!location.hash.startsWith("#/pay/" + key)) stop(); };
+  // While the payment window is open the screen is kept, so a Back press does not close a payment half way; it ends when the window does.
+  const here = () => location.hash.startsWith("#/pay/" + key);
+  const windowOpen = () => !!document.getElementById("pay-overlay");
+  const left = () => { if (!here() && !windowOpen()) stop(); };
+  const shut = () => { closeFrame(); if (here()) draw(); else stop(); }; // closed by the person, unpaid
   window.addEventListener("hashchange", left);
 
   const ask = () => ({ game, eid, item, ...(s.q?.price?.credits ? { price: s.q.price.credits } : {}), ...(s.cur || s.q?.currency ? { currency: s.cur || s.q.currency } : {}) });
@@ -73,6 +77,7 @@ function session(key, ctx, { game, eid, item }) {
     if (s.gone || s.paid || !s.waiting) return;
     if (r.j?.paid) return paid();
     if (!(r.status >= 200 && r.status < 300 && r.j?.ok)) { s.note = s.capture ? CLAIM : CHECK_FAILED; draw(); }
+    else if (s.note === CHECK_FAILED) { s.note = ""; draw(); } // a later good check takes the old words away
   }
   function watch() {
     stopWatch(); s.waiting = true; let n = 0;
@@ -84,7 +89,7 @@ function session(key, ctx, { game, eid, item }) {
     closeFrame(); s.frame = frame; s.windowDone = false;
     const f = el("iframe", { id: "pay-iframe", title: "Secure payment", src: frame.url, allow: "payment" });
     document.body.append(el("div", { id: "pay-overlay", class: "overlay", role: "dialog", "aria-modal": "true", "aria-label": "Secure payment" },
-      el("div", { class: "frame" }, el("button", { type: "button", class: "btn", id: "pay-close", onclick: () => { closeFrame(); draw(); }, text: "Close" }), f)));
+      el("div", { class: "frame" }, el("button", { type: "button", class: "btn", id: "pay-close", onclick: shut, text: "Close" }), f)));
     let sent = false;
     listener = async (ev) => {
       if (ev.source !== f.contentWindow || ev.origin !== frame.origin || !ev.data) return;
@@ -97,7 +102,7 @@ function session(key, ctx, { game, eid, item }) {
         if (r.j?.paid) return paid();
         s.note = r.j?.message || CLAIM; watch(); draw();
       } else if (m === "failed") { closeFrame(); s.windowDone = true; s.note = CLAIM; watch(); draw(); } // a failed window proves neither a payment nor none
-      else if (m === "dismissed") { closeFrame(); draw(); }
+      else if (m === "dismissed") shut();
     };
     window.addEventListener("message", listener);
   }
@@ -141,7 +146,7 @@ function session(key, ctx, { game, eid, item }) {
       sw,
       el("p", { class: "hintline", id: "pay-payee", text: PAYEE }),
       el("p", { class: "hintline", text: NO_REFUND }),
-      el("p", { class: "btns" }, el("button", { type: "button", class: "btn main", id: q.enough ? "pay-now" : "pay-buy", disabled: s.busy || s.waiting, onclick: () => press(q.enough ? "pay" : "buy"), text: q.enough ? "Pay with your credits" : "Buy credits and pay" })),
+      el("p", { class: "btns" }, el("button", { type: "button", class: "btn main", id: q.enough ? "pay-now" : "pay-buy", disabled: s.busy || s.waiting || s.note === CLAIM, onclick: () => press(q.enough ? "pay" : "buy"), text: q.enough ? "Pay with your credits" : "Buy credits and pay" })),
     ];
   }
 
@@ -162,10 +167,13 @@ function session(key, ctx, { game, eid, item }) {
   function draw() {
     if (!box || s.gone) return;
     clear(box);
+    // waiting with no window opened by this visit (a reload, or coming back): the claim words, never "the window is open"
+    const note = s.note || (s.waiting && !s.frame ? CLAIM : "");
     const parts = s.paid ? result() : [
-      s.note ? el("p", { class: "banner", id: "pay-note", role: "status", text: s.note }) : null,
+      note ? el("p", { class: "banner", id: "pay-note", role: "status", text: note }) : null,
       // AUD-CON-03: once the payment window finished, no "window is open" line and no reopen button beside "do not pay again"
-      s.waiting && !s.windowDone ? el("p", { class: "hintline", id: "pay-wait", role: "status" }, WINDOW_OPEN, " ", s.frame ? el("button", { type: "button", class: "btn sm", id: "pay-again", onclick: () => openFrame(s.frame), text: "Open the payment window again" }) : null) : null,
+      s.waiting && !s.windowDone && s.frame ? el("p", { class: "hintline", id: "pay-wait", role: "status" }, windowOpen() ? WINDOW_OPEN + " " : "", el("button", { type: "button", class: "btn sm", id: "pay-again", onclick: () => { openFrame(s.frame); draw(); }, text: "Open the payment window again" })) : null,
+      note === CLAIM && !s.waiting && s.q ? el("p", {}, el("button", { type: "button", class: "btn sm", id: "pay-recheck", onclick: load, text: "Check again" })) : null,
       s.q ? order() : s.loading ? el("p", { class: "hintline", text: "Checking your credits." }) : [
         s.note === s.err ? null : el("p", { class: "banner", id: "pay-err", role: "status", text: s.err }),
         s.signIn ? el("p", {}, el("a", { class: "btn sm", href: "#/home", text: "Sign in" })) : null,

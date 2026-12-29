@@ -209,6 +209,41 @@ test("a start call with no readable answer shows the claim sentence, and so does
   expect(txt("pay-err")).toBe(CLAIM);
 });
 
+test("Back while the window is open keeps it; closing it away from the page ends the screen", async () => {
+  const w = await world({ credits: 1000 });
+  await w.open(); $("pay-buy").click();
+  await until(() => $("pay-iframe"));
+  win.location.hash = "#/home"; win.dispatchEvent(new win.HashChangeEvent("hashchange"));
+  expect($("pay-overlay")).not.toBeNull();
+  $("pay-close").click();
+  expect($("pay-overlay")).toBeNull();
+});
+
+test("after a reload while a payment is waiting: the claim words, not 'the window is open', and no buying", async () => {
+  const w = await world({ credits: 1000 });
+  await w.open(); $("pay-buy").click();
+  await until(() => $("pay-iframe"));
+  $("pay-close").click();
+  win.location.hash = "#/home"; win.dispatchEvent(new win.HashChangeEvent("hashchange"));
+  win.location.hash = "#/pay/bingo/WAIT001/250";
+  await w.open();
+  await until(() => txt("pay-note"));
+  expect(txt("pay-note")).toBe(CLAIM);
+  expect($("pay-wait")).toBeNull();
+  expect($("pay-buy").disabled).toBe(true);
+});
+
+test("an unreadable answer to a press leaves no active button beside 'do not pay again'", async () => {
+  const w = await world({ credits: 6000 });
+  await w.open();
+  w.hooks.override = (p) => (p === "/pay/pay" ? new Response("<html>edge error</html>", { status: 502 }) : null);
+  $("pay-now").click();
+  await until(() => txt("pay-note"));
+  await until(() => $("pay-recheck"));
+  expect(txt("pay-note")).toBe(CLAIM);
+  expect($("pay-now").disabled).toBe(true);
+});
+
 test("the server's refusals keep their words: paying not open, not the organizer's game; a bad address asks nothing", async () => {
   const off = await world({ flag: false });
   await off.open();
