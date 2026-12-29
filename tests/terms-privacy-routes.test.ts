@@ -36,7 +36,7 @@ test("the Terms and Privacy routes exist and forward to the Home site Terms page
   for (const [from, to] of Object.entries(ROUTES)) {
     const hit = routes.find((r) => r[0] === from);
     expect([from, hit?.[1]]).toEqual([from, to]);
-    expect([from, hit?.[2]]).toEqual([from, "302"]);
+    expect([from, hit?.[2]]).toEqual([from, "301"]);
   }
 });
 
