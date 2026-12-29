@@ -2,6 +2,7 @@
 import { el } from "../core/dom.js";
 import { OPEN_FAILED, openError, payError } from "../core/errors.js";
 import { savedCurrency } from "../core/currency.js";
+import { FLAGS } from "../core/flags.js";
 
 export const STATUS_TEXT = { draft: "Draft", waiting_payment: "Waiting for payment", ready: "Ready", playing: "Playing now", finished: "Finished", cancelled: "Cancelled", not_started: "Did not start" };
 export const STATUS_CLASS = { draft: "draft", waiting_payment: "pay", ready: "ready", playing: "live", finished: "done", cancelled: "cancel", not_started: "nostart" };
@@ -55,6 +56,9 @@ export async function openGame(ctx, g, target) {
  *  The console makes its own payment page for this game (the same page "Copy Payment Link" gives) and opens it here: the secure payment window opens on top of that console page. */
 export const PAY_EMAIL_KEY = "cg-pay-email"; // the organizer's own sign-in e-mail, kept for this tab so the payment page can fill it in (never in the address)
 async function payGame(ctx, g) {
+  // With the console's payment screen switched on (core/flags.js), Pay opens it: it can also spend the organizer's credits. "Copy payment link" is unchanged.
+  const size = String(g.upgradeTo || g.cap || "");
+  if (FLAGS.payScreen && size) { location.hash = `#/pay/${g.game}/${g.eid}/${size}`; return true; }
   const r = await ctx.api.payLink(g.game, g.eid, { item: String(g.upgradeTo || g.cap || ""), currency: savedCurrency() || "" });
   if (!r.ok) { toast(payError(r)); return false; }
   try { if (ctx.email) sessionStorage.setItem(PAY_EMAIL_KEY, ctx.email); } catch { /* the person types it instead */ }

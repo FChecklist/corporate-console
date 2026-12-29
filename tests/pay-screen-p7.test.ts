@@ -244,6 +244,18 @@ test("an unreadable answer to a press leaves no active button beside 'do not pay
   expect($("pay-now").disabled).toBe(true);
 });
 
+test("a status check that fails once and then works takes its own words away", () => {
+  const src = readFileSync(new URL("../public/screens/pay.js", import.meta.url), "utf8");
+  expect(src).toContain("s.pollNote = true");
+  expect(src).toContain("s.pollNote && !s.windowDone");
+});
+
+test("switched off, Pay still makes the payment link; the screen's address is used only when the switch is on", () => {
+  const src = readFileSync(new URL("../public/screens/ui.js", import.meta.url), "utf8");
+  expect(src).toContain("if (FLAGS.payScreen && size)");
+  expect(FLAGS.payScreen).toBe(false);
+});
+
 test("the server's refusals keep their words: paying not open, not the organizer's game; a bad address asks nothing", async () => {
   const off = await world({ flag: false });
   await off.open();

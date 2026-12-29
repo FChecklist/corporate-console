@@ -34,7 +34,7 @@ function session(key, ctx, { game, eid, item }) {
   const capKey = "zf-cap:" + eid; // "a capture may have been made": kept in this browser, so a reload never shows "not available" after money may have moved
   const kept = () => { try { return localStorage.getItem(capKey) === "1"; } catch { return false; } };
   const keep = (on) => { s.capture = on; try { if (on) localStorage.setItem(capKey, "1"); else localStorage.removeItem(capKey); } catch { /* page memory only */ } };
-  const s = { cur: savedCurrency(), q: null, loading: true, err: "", signIn: false, note: "", paid: false, invoice: undefined, busy: false, waiting: false, capture: false, frame: null, windowDone: false, gone: false };
+  const s = { cur: savedCurrency(), q: null, loading: true, err: "", signIn: false, note: "", paid: false, invoice: undefined, busy: false, waiting: false, capture: false, frame: null, windowDone: false, gone: false, unsure: false, pollNote: false };
   s.capture = kept();
   let box = null, timer = null, listener = null;
 
@@ -51,6 +51,9 @@ function session(key, ctx, { game, eid, item }) {
   const ask = () => ({ game, eid, item, ...(s.q?.price?.credits ? { price: s.q.price.credits } : {}), ...(s.cur || s.q?.currency ? { currency: s.cur || s.q.currency } : {}) });
   const call = (method, path, body) => api.payScreen(method, path, body);
 
+  /** the words on top: what was said, or the claim words while a payment is unclear or waiting with no window opened by this visit (a reload, or coming back) */
+  const noteNow = () => s.note || (s.unsure || (s.waiting && !s.frame) ? CLAIM : "");
+
   async function load() {
     s.loading = true; s.err = ""; s.signIn = false; draw();
     const r = await call("GET", `/pay/quote?game=${encodeURIComponent(game)}&eid=${encodeURIComponent(eid)}&item=${encodeURIComponent(item)}${s.cur ? "&currency=" + s.cur : ""}`);
@@ -65,7 +68,7 @@ function session(key, ctx, { game, eid, item }) {
   }
 
   async function paid() {
-    keep(false); stopWatch(); closeFrame(); s.paid = true; s.note = ""; s.loading = false; s.invoice = undefined; draw();
+    keep(false); stopWatch(); closeFrame(); s.paid = true; s.note = ""; s.unsure = false; s.loading = false; s.invoice = undefined; draw();
     let row = null;
     try { row = (await api.billing()).rows.find((x) => x.game === game && x.eid === eid && x.status === "paid") || null; } catch { /* the Billing line is shown */ }
     if (s.gone) return;
@@ -76,8 +79,8 @@ function session(key, ctx, { game, eid, item }) {
     const r = await call("POST", "/pay/check", ask());
     if (s.gone || s.paid || !s.waiting) return;
     if (r.j?.paid) return paid();
-    if (!(r.status >= 200 && r.status < 300 && r.j?.ok)) { s.note = s.capture ? CLAIM : CHECK_FAILED; draw(); }
-    else if (s.note === CHECK_FAILED) { s.note = ""; draw(); } // a later good check takes the old words away
+    if (!(r.status >= 200 && r.status < 300 && r.j?.ok)) { s.note = s.capture ? CLAIM : CHECK_FAILED; s.pollNote = true; draw(); }
+    else if (s.pollNote && !s.windowDone) { s.note = ""; s.pollNote = false; draw(); } // a later good check takes a failed check's words away, unless a payment window finished
   }
   function watch() {
     stopWatch(); s.waiting = true; let n = 0;
@@ -107,6 +110,15 @@ function session(key, ctx, { game, eid, item }) {
     window.addEventListener("message", listener);
   }
 
+  /** "Check again" under the claim words: asks whether the game is paid; only a clear "not paid, nothing waiting" with no finished window lets the buttons work again */
+  async function recheck() {
+    const r = await call("POST", "/pay/check", ask());
+    if (s.gone || s.paid) return;
+    if (r.j?.paid) return paid();
+    if (r.status >= 200 && r.status < 300 && r.j?.ok && !s.windowDone) { s.unsure = false; s.note = ""; }
+    await load();
+  }
+
   async function press(which) {
     if (s.busy) return; // one press starts one payment
     const earlier = s.capture, body = ask();
@@ -123,7 +135,7 @@ function session(key, ctx, { game, eid, item }) {
     if (r.j?.pending) watch();
     const note = s.note;
     await load(); // any unpaid answer: fresh figures; the note stays
-    if (!s.gone && !s.paid) { s.note = s.q ? note : ""; draw(); }
+    if (!s.gone && !s.paid) { s.unsure = !refused && note === CLAIM; s.note = s.q ? note : ""; draw(); }
   }
 
   function setCur(c) { if (c === s.q?.currency) return; s.cur = c; saveCurrency(c); s.q = null; load(); }
@@ -146,7 +158,7 @@ function session(key, ctx, { game, eid, item }) {
       sw,
       el("p", { class: "hintline", id: "pay-payee", text: PAYEE }),
       el("p", { class: "hintline", text: NO_REFUND }),
-      el("p", { class: "btns" }, el("button", { type: "button", class: "btn main", id: q.enough ? "pay-now" : "pay-buy", disabled: s.busy || s.waiting || s.note === CLAIM, onclick: () => press(q.enough ? "pay" : "buy"), text: q.enough ? "Pay with your credits" : "Buy credits and pay" })),
+      el("p", { class: "btns" }, el("button", { type: "button", class: "btn main", id: q.enough ? "pay-now" : "pay-buy", disabled: s.busy || s.waiting || noteNow() === CLAIM, onclick: () => press(q.enough ? "pay" : "buy"), text: q.enough ? "Pay with your credits" : "Buy credits and pay" })),
     ];
   }
 
@@ -167,13 +179,12 @@ function session(key, ctx, { game, eid, item }) {
   function draw() {
     if (!box || s.gone) return;
     clear(box);
-    // waiting with no window opened by this visit (a reload, or coming back): the claim words, never "the window is open"
-    const note = s.note || (s.waiting && !s.frame ? CLAIM : "");
+    const note = noteNow();
     const parts = s.paid ? result() : [
       note ? el("p", { class: "banner", id: "pay-note", role: "status", text: note }) : null,
       // AUD-CON-03: once the payment window finished, no "window is open" line and no reopen button beside "do not pay again"
       s.waiting && !s.windowDone && s.frame ? el("p", { class: "hintline", id: "pay-wait", role: "status" }, windowOpen() ? WINDOW_OPEN + " " : "", el("button", { type: "button", class: "btn sm", id: "pay-again", onclick: () => { openFrame(s.frame); draw(); }, text: "Open the payment window again" })) : null,
-      note === CLAIM && !s.waiting && s.q ? el("p", {}, el("button", { type: "button", class: "btn sm", id: "pay-recheck", onclick: load, text: "Check again" })) : null,
+      note === CLAIM && !s.waiting && s.q ? el("p", {}, el("button", { type: "button", class: "btn sm", id: "pay-recheck", onclick: recheck, text: "Check again" })) : null,
       s.q ? order() : s.loading ? el("p", { class: "hintline", text: "Checking your credits." }) : [
         s.note === s.err ? null : el("p", { class: "banner", id: "pay-err", role: "status", text: s.err }),
         s.signIn ? el("p", {}, el("a", { class: "btn sm", href: "#/home", text: "Sign in" })) : null,
