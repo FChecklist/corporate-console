@@ -1,5 +1,11 @@
 [
  {
+  "version": "0.5.19",
+  "releasedAt": "2026-12-29T14:44:16.704Z",
+  "note": "console 0.5.19 (29 Dec 2026; releasedAt is stamped at deploy; sits on top of 0.5.18). The Tambola organizer screens name the ID column Employee, Associate, Vendor or Member ID (W10), and the shared organizer flow offers the Diwali party occasion only under Indian time zones. No price, key, mode, payment or migration change.",
+  "userNote": "The ID column now reads Employee, Associate, Vendor or Member ID, and the Diwali party occasion is offered only for Indian time zones."
+ },
+ {
   "version": "0.5.18",
   "releasedAt": "2026-12-29T08:14:05.097Z",
   "note": "console 0.5.18 (29 Dec 2026; releasedAt is stamped at deploy; sits on top of 0.5.17). The console's payment screen (P7) is switched on (FLAGS.payScreen), so an organizer can spend Moneypenny Credits; Pay opens it. Screen behaviour on reload, Back and retry tidied. No price, key, mode or server setting change. Not yet run with a real payment.",
