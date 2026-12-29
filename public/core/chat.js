@@ -14,3 +14,10 @@ export function mountChat({ signedIn, on = FLAGS.helpChat, doc = document, win =
   doc.body.appendChild(s);
   return true;
 }
+
+/** The chat draws itself outside the console's own screen and reads the role only when it starts, so on sign-out the page is loaded again: nothing of the chat stays. */
+export function dropChat({ doc = document, win = window } = {}) {
+  if (!doc.getElementById("mpc-loader")) return false;
+  win.location.reload();
+  return true;
+}

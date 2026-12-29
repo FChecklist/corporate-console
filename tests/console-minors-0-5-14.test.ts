@@ -6,7 +6,7 @@ import { handleStats, resetStatsEnsured } from "../functions/_lib/stats-core";
 import { handleReport, resetEnsured } from "../functions/_lib/report-core";
 import { purgeExpired, DAY_MS } from "../functions/_lib/purge";
 import { money } from "../public/screens/billing.js";
-import { mountChat, CHAT_SRC, CHAT_HOST } from "../public/core/chat.js";
+import { mountChat, dropChat, CHAT_SRC, CHAT_HOST } from "../public/core/chat.js";
 import { FLAGS } from "../public/core/flags.js";
 import { headersFile } from "../build.mjs";
 import { Window } from "happy-dom";
@@ -77,6 +77,12 @@ test("Help chat: switched on; only a signed-in page loads it and the policy name
   expect(win.MPC_CONFIG.role()).toBe("organizer");
   signedIn = false;
   expect(win.MPC_CONFIG.role()).toBe("");
+  // sign-out: a page with the chat is loaded again; one without it is left alone
+  let reloads = 0;
+  expect(dropChat({ doc: win.document, win: { location: { reload: () => { reloads++; } } } as any })).toBe(true);
+  expect(dropChat({ doc: new Window({ url: ORIGIN + "/" }).document as any, win: { location: { reload: () => { reloads++; } } } as any })).toBe(false);
+  expect(reloads).toBe(1);
+  expect(readFileSync(new URL("../public/core/boot.js", import.meta.url), "utf8")).toContain("dropChat(); //");
   const cfg = JSON.parse(readFileSync(new URL("../config/games.json", import.meta.url), "utf8"));
   expect(headersFile(cfg, "live", false)).not.toContain(CHAT_HOST);
   expect(headersFile(cfg, "live")).toContain(CHAT_HOST);

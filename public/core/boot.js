@@ -7,7 +7,7 @@ import { el, clear } from "./dom.js";
 import { createApi } from "./api.js";
 import { menuItems, partsOf, menuFor } from "./routes.js";
 import { FLAGS } from "./flags.js";
-import { mountChat } from "./chat.js";
+import { mountChat, dropChat } from "./chat.js";
 import { showVersion } from "./version.js";
 import { startConsent, readOptional, currentState } from "./consent.js";
 import { syncOffline } from "./offline.js";
@@ -90,6 +90,7 @@ async function onSignedIn() {
 /** after Sign out or Close my account: back to the sign-in screen, nothing of the person kept on the page */
 function onSignedOut() {
   wanted = null; cameFrom = null; app.signedIn = false; app.email = null; current = null; location.hash = "#/home"; window.dispatchEvent(new HashChangeEvent("hashchange"));
+  dropChat(); // the Help chat is for a signed-in organizer only
 }
 
 function updateBar(copy, reg) {
