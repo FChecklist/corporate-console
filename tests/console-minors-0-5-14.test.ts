@@ -64,10 +64,10 @@ test("Billing money: US grouping for dollars, Indian for rupees, cents only when
   expect(money(12345600, "INR")).toBe("\u20b91,23,456");
 });
 
-test("Help chat: built and switched off; on, only a signed-in page loads it and the policy names its address", () => {
-  expect(FLAGS.helpChat).toBe(false);
+test("Help chat: switched on; only a signed-in page loads it and the policy names its address", () => {
+  expect(FLAGS.helpChat).toBe(true);
   const win: any = new Window({ url: ORIGIN + "/" });
-  expect(mountChat({ signedIn: () => true, doc: win.document, win })).toBe(false);
+  expect(mountChat({ signedIn: () => true, on: false, doc: win.document, win })).toBe(false);
   expect(mountChat({ signedIn: () => false, on: true, doc: win.document, win })).toBe(false);
   expect(win.document.querySelectorAll("script").length).toBe(0);
   let signedIn = true;
@@ -78,6 +78,7 @@ test("Help chat: built and switched off; on, only a signed-in page loads it and 
   signedIn = false;
   expect(win.MPC_CONFIG.role()).toBe("");
   const cfg = JSON.parse(readFileSync(new URL("../config/games.json", import.meta.url), "utf8"));
-  expect(headersFile(cfg, "live")).not.toContain(CHAT_HOST);
+  expect(headersFile(cfg, "live", false)).not.toContain(CHAT_HOST);
+  expect(headersFile(cfg, "live")).toContain(CHAT_HOST);
   expect(headersFile(cfg, "live", true)).toContain("script-src 'self' " + CHAT_HOST);
 });

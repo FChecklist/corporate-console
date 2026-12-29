@@ -1,5 +1,5 @@
 // The Moneypenny Help chat (REG-S0517, S0520, S0526): the chat is Moneypenny's own; the console only loads it by one script tag.
-// OFF by default (FLAGS.helpChat). Only a signed-in organizer's screens call this: never a player's screen and never the payee's page.
+// One switch: FLAGS.helpChat (on since 29 Dec 2026). Only a signed-in organizer's screens call this: never a player's screen and never the payee's page.
 import { FLAGS } from "./flags.js";
 
 export const CHAT_HOST = "https://moneypenny.corporatetambola.com";

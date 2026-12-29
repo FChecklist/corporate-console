@@ -125,23 +125,23 @@ test("D-07 the size step: three cups of 100, 250 and 500 people, 250 marked 'Mos
 
 test("V1: 0.5.1 is the newest release, unstamped (not deployed), above 0.5.0; package.json, CHANGELOG and KNOWLEDGE agree and name the point ids", () => {
   const rel = JSON.parse(read("releases.json"));
-  expect(rel[8].version).toBe("0.5.6");
-  expect(rel[8].releasedAt).toBeNull();
-  expect(rel[9].version).toBe("0.5.5");
+  expect(rel[9].version).toBe("0.5.6");
   expect(rel[9].releasedAt).toBeNull();
-  expect(rel[10].version).toBe("0.5.4");
+  expect(rel[10].version).toBe("0.5.5");
   expect(rel[10].releasedAt).toBeNull();
+  expect(rel[11].version).toBe("0.5.4");
+  expect(rel[11].releasedAt).toBeNull();
   // 0.5.3 (WO-07, 23 Dec 2026) sits above it too
-  expect(rel[11].version).toBe("0.5.3");
+  expect(rel[12].version).toBe("0.5.3");
   // 0.5.2 (WO-08, 23 Dec 2026) sits above it: the usual shift
-  expect(rel[12].version).toBe("0.5.2");
-  expect(rel[13].version).toBe("0.5.1");
-  expect(rel[13].releasedAt).toBeNull();
-  expect(rel[14].version).toBe("0.5.0");
-  expect(rel[13].userNote).toMatch(/\byou\b/i);
-  expect(/\b(we|our|us|I|my)\b/.test(rel[13].userNote)).toBe(false);
+  expect(rel[13].version).toBe("0.5.2");
+  expect(rel[14].version).toBe("0.5.1");
+  expect(rel[14].releasedAt).toBeNull();
+  expect(rel[15].version).toBe("0.5.0");
+  expect(rel[14].userNote).toMatch(/\byou\b/i);
+  expect(/\b(we|our|us|I|my)\b/.test(rel[14].userNote)).toBe(false);
   // WO-08c 0.5.6 is the newest
-  expect(JSON.parse(read("package.json")).version).toBe("0.5.15");
+  expect(JSON.parse(read("package.json")).version).toBe("0.5.16");
   const c = read("CHANGELOG.md"), k = read("docs/KNOWLEDGE.md");
   expect(c.indexOf("## 0.5.1 - 23 Dec 2026")).toBeGreaterThan(-1);
   expect(c.indexOf("## 0.5.1 ")).toBeLessThan(c.indexOf("## 0.5.0 "));

@@ -73,7 +73,7 @@ export async function mount(root, copy, design) {
   const outlet = mod.mountShell(root, { copy, items: menuItems(copy), strip: privacyStrip(copy), route: menuFor(route), email: app.email, signedIn: app.signedIn });
   const help = el("p", { class: "helpline" }, copy.help.text + " ", el("a", { href: "mailto:" + copy.help.email + "?subject=" + encodeURIComponent("Help with a game") }, copy.help.email), " ", copy.help.eventDay);
   root.querySelector("main").after(help);
-  mountChat({ signedIn: () => app.signedIn }); // Help chat, switched off (core/flags.js)
+  mountChat({ signedIn: () => app.signedIn }); // Help chat (core/flags.js): signed-in organizers only
   showVersion(); // the version and release time on every screen, as the owner asked
   await screenFor(route, outlet, copy);
   const main = document.getElementById("main"); if (main && main.focus && mountedOnce) main.focus({ preventScroll: true }); // after a move to another screen keyboard users land at the top of it (not on the first load: there they start at the bar and menu)
