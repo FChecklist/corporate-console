@@ -31,9 +31,9 @@ export function renderPay(outlet, ctx, want) {
 
 function session(key, ctx, { game, eid, item }) {
   const { api, names } = ctx;
-  const capKey = "zf-cap:" + eid; // "a capture may have been made": kept in this browser, so a reload never shows "not available" after money may have moved
-  const kept = () => { try { return localStorage.getItem(capKey) === "1"; } catch { return false; } };
-  const keep = (on) => { s.capture = on; try { if (on) localStorage.setItem(capKey, "1"); else localStorage.removeItem(capKey); } catch { /* page memory only */ } };
+  const capKey = "zf-cap:" + eid; // "a capture may have been made": kept for this tab only (nothing more is left on the device, as the cookie question says), so a reload never shows "not available" after money may have moved
+  const kept = () => { try { return sessionStorage.getItem(capKey) === "1"; } catch { return false; } };
+  const keep = (on) => { s.capture = on; try { if (on) sessionStorage.setItem(capKey, "1"); else sessionStorage.removeItem(capKey); } catch { /* page memory only */ } };
   const s = { cur: savedCurrency(), q: null, loading: true, err: "", signIn: false, note: "", paid: false, invoice: undefined, busy: false, waiting: false, capture: false, frame: null, windowDone: false, gone: false, unsure: false, pollNote: false };
   s.capture = kept();
   let box = null, timer = null, listener = null;

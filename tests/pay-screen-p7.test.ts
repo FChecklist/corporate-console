@@ -102,7 +102,7 @@ test("US$ closed by the owner's switch: buying in US$ is refused with the server
   await until(() => txt("pay-note"));
   expect(txt("pay-note")).toBe(MSG.usdClosed);
   expect($("pay-iframe")).toBeNull();
-  expect(win.localStorage.getItem("zf-cap:WAIT001")).toBeNull(); // nothing was sent: no "may have taken money" mark
+  expect(win.sessionStorage.getItem("zf-cap:WAIT001")).toBeNull(); // nothing was sent: no "may have taken money" mark
   await until(() => $("pay-buy") && !$("pay-buy").disabled);
   (win.document.querySelector('#pay-cur [data-cur="INR"]') as any).click();
   await until(() => txt("pay-cost")?.includes("₹"));
@@ -122,7 +122,7 @@ test("pay with credits: one press sends one order; the result and the invoice sh
   expect(txt("pay-invoice")).toContain("Paid with Moneypenny Credits, inv_89abcdef.");
   expect(win.document.querySelector("#pay-invoice a")!.getAttribute("href")).toStartWith("https://bingo.test/api/invoice/inv_");
   expect(w.h.raw.query("SELECT pay_state FROM engagement WHERE id='WAIT001'").get()).toBeTruthy();
-  expect(win.localStorage.getItem("zf-cap:WAIT001")).toBeNull();
+  expect(win.sessionStorage.getItem("zf-cap:WAIT001")).toBeNull();
   clean();
 });
 
@@ -186,7 +186,7 @@ test("a start call with no readable answer shows the claim sentence, and so does
   $("pay-now").click();
   await until(() => txt("pay-err"));
   expect(txt("pay-err")).toBe(CLAIM);
-  expect(win.localStorage.getItem("zf-cap:WAIT001")).toBe("1");
+  expect(win.sessionStorage.getItem("zf-cap:WAIT001")).toBe("1");
   win.location.hash = "#/home"; win.dispatchEvent(new win.HashChangeEvent("hashchange"));
   win.location.hash = "#/pay/bingo/WAIT001/250";
   await w.open();
@@ -246,6 +246,11 @@ test("Pay opens the console's payment screen; switched off it makes the payment 
   try { await openGame(ctx, game, "pay"); } finally { FLAGS.payScreen = true; }
   expect(asked).toEqual(["payLink"]);
   expect(opened).toEqual(["/pay/token"]);
+  // switched on, a game with no known size still takes the payment link
+  win.location.hash = "#/home";
+  await openGame(ctx, { ...game, cap: undefined }, "pay");
+  expect(asked).toEqual(["payLink", "payLink"]);
+  expect(win.location.hash).toBe("#/home");
 });
 
 test("the server's refusals keep their words: paying not open, not the organizer's game; a bad address asks nothing", async () => {
