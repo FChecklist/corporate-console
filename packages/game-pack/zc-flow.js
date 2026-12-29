@@ -37,6 +37,10 @@
   const badWords = (text) => BANNED.filter((r) => r.test(text)).map(String);
   /* ---- Step 1: date, time and zone (pure) ---- */
   const OCC = Array.isArray(G.occasions) && G.occasions.length ? G.occasions.slice() : ["Diwali party", "Dealer meet", "Annual day", "Team party", "Customer event", "Family day", "Weekend Fun", "Christmas Party", "Eid Party", "Holi Party", "Other"];
+  /* REG-S1161: "Diwali party" is an Indian festival. It is offered only while the time zone is India time;
+     for any other zone the choice is left out, so a US or UK organizer never sees it. No new words are added (owner answer A on D-21). */
+  const isIndiaZone = (z) => z === "Asia/Kolkata" || z === "Asia/Calcutta";
+  const occFor = (z) => (isIndiaZone(z) ? OCC : OCC.filter((o) => o !== "Diwali party"));
   const ZONES = [
     { id: "Asia/Kolkata", label: "India (IST)" }, { id: "Asia/Dubai", label: "Gulf time (UTC+4)" }, { id: "Asia/Singapore", label: "Singapore time (UTC+8)" },
     { id: "Europe/London", label: "UK time (UTC+0/+1)" }, { id: "America/New_York", label: "US Eastern time (UTC-5/-4)" }, { id: "America/Los_Angeles", label: "US Pacific time (UTC-8/-7)" }, { id: "Australia/Sydney", label: "Australia East time (UTC+10/+11)" },
@@ -391,7 +395,7 @@
   const luckyBreaks = () => (G.lucky && prizes.lucky.on ? [{ kind: "lucky", title: prizeLine(prizes.lucky.gift, prizes.lucky.other, prizes.lucky.worth, prizes.cur) || "Lucky draw", winners: Number(prizes.lucky.n) || 1 }] : []);
   const registry = {}; // step number -> function(el, ctx) that draws the step body (each step adds its own)
 
-  const api = { COPY, STEPS, canOpen, nextAfter, dashboardOpen, badWords, registry, OCC, ZONES, wallToMs, todayIn, timeOptions, elsewhere, gameName, whenProblems, clockIn, CARDS, money, packChoices, audienceSettings, idKindOf, idWords, whoProblems, housesOf, tagsOf, GIFTS, prizeLine, defaultPrizes, defaultBumper, buildRewards, prizeProblems, breakMax, brandNameClean, linkKind, brandProblems, breakProblems, buildBrandPatch, contactProblems, readBack, readyItems, readyAll, prizesNamed, startWarning, winnerDetails, prizeKey, prizeCounts, feedLines, nextControlText, rehearsalCards, NEXT_LOCK_MS, NEXT_TOAST, REHEARSAL_LOCKED, luckyBreaks, bannerOf, gameLink, boardLink, PAY, payLines, creditsText, worthText, fmtInr, consoleBase, payItem, shareMessage, claimedCount, BANNER_UNPAID, PAY_PRINT, waitColumns, waitLabel, STATUSES, statusOf, statusBanner, claimLine, CLAIM_OK_MS, sampleTickets };
+  const api = { COPY, STEPS, canOpen, nextAfter, dashboardOpen, badWords, registry, OCC, occFor, ZONES, wallToMs, todayIn, timeOptions, elsewhere, gameName, whenProblems, clockIn, CARDS, money, packChoices, audienceSettings, idKindOf, idWords, whoProblems, housesOf, tagsOf, GIFTS, prizeLine, defaultPrizes, defaultBumper, buildRewards, prizeProblems, breakMax, brandNameClean, linkKind, brandProblems, breakProblems, buildBrandPatch, contactProblems, readBack, readyItems, readyAll, prizesNamed, startWarning, winnerDetails, prizeKey, prizeCounts, feedLines, nextControlText, rehearsalCards, NEXT_LOCK_MS, NEXT_TOAST, REHEARSAL_LOCKED, luckyBreaks, bannerOf, gameLink, boardLink, PAY, payLines, creditsText, worthText, fmtInr, consoleBase, payItem, shareMessage, claimedCount, BANNER_UNPAID, PAY_PRINT, waitColumns, waitLabel, STATUSES, statusOf, statusBanner, claimLine, CLAIM_OK_MS, sampleTickets };
   if (typeof window !== "undefined") window.ZFLOW = api;
   if (typeof module !== "undefined") module.exports = api;
   if (typeof document === "undefined") return;
@@ -469,7 +473,9 @@
     const redo = () => { const keep = document.activeElement && document.activeElement.id; draw(); if (keep) { const k = document.getElementById(keep); if (k) k.focus(); } };
     box.append(el("p", { class: "zf-lead", text: "Choose when your game begins. People can join from any location." }));
     const occ = el("div", { class: "zf-chips", role: "radiogroup", "aria-label": "Occasion" });
-    for (const o of OCC) occ.append(el("button", { type: "button", role: "radio", class: "zf-chip" + (form.occ === o ? " on" : ""), "aria-checked": String(form.occ === o), "data-occ": o, onclick: () => { form.occ = o; redo(); } }, o));
+    /* a name chosen under India time falls back to the default when the zone is changed to one that does not offer it */
+    if (!occFor(zone).includes(form.occ)) form.occ = "Team party";
+    for (const o of occFor(zone)) occ.append(el("button", { type: "button", role: "radio", class: "zf-chip" + (form.occ === o ? " on" : ""), "aria-checked": String(form.occ === o), "data-occ": o, onclick: () => { form.occ = o; redo(); } }, o));
     /* Question marks (owner, 5 Dec 2026): after Save is pressed, a wrong answer shows a maroon "Please recheck" with one line saying what to fix.
        A dark blue "Completed" shows only once this step was really saved and while that answer is unchanged (never before Save, never after a refused Save). */
     const probs = form.tried ? whenProblems(form, now) : [], isOcc = (p) => /occasion|name for your game/.test(p), occBad = probs.filter(isOcc), whenBad = probs.filter((p) => !isOcc(p));

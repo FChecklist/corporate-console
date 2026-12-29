@@ -249,3 +249,14 @@ test("REG-S1161: a game's own occasion list replaces the pack's list; without on
     expect([box.textContent.includes(has), box.textContent.includes(lacks)]).toEqual([true, false]);
   }
 });
+
+test("REG-S1161: 'Diwali party' is offered only under India time; another zone leaves it out and a picked Diwali falls back", () => {
+  const win = page("");
+  const draw = () => { const box = win.document.createElement("div"); win.ZFLOW.registry[1](box); return [...box.querySelectorAll("[data-occ]")].map((b: any) => b.getAttribute("data-occ")); };
+  win.ZFLOW.form.zone = "Asia/Kolkata"; win.ZFLOW.form.occ = "Diwali party";
+  expect(draw()).toContain("Diwali party"); expect(win.ZFLOW.form.occ).toBe("Diwali party");
+  win.ZFLOW.form.zone = "America/New_York"; // a US organizer: no Diwali, and the earlier pick is not kept
+  const us = draw(); expect(us).not.toContain("Diwali party"); expect(us).toContain("Christmas Party"); expect(win.ZFLOW.form.occ).toBe("Team party");
+  win.ZFLOW.form.zone = "Europe/London"; expect(draw()).not.toContain("Diwali party");
+  expect(win.ZFLOW.occFor("Asia/Calcutta")).toContain("Diwali party"); expect(win.ZFLOW.occFor("other")).not.toContain("Diwali party");
+});
