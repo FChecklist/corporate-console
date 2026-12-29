@@ -66,7 +66,7 @@ test("round 14: the build's version, footer source (version.json) and sitemap da
   const build = readFileSync(join(root, "build.mjs"), "utf8");
   expect(build).toContain("const lastReleased = publicReleases(releases)[0];");
   expect(build).toContain("publicReleases(existsSync(join(ROOT, \"releases.json\"))");
-  expect(build).not.toContain("releases[4] && releases[4].releasedAt");
+  expect(build).not.toContain("releases[5] && releases[5].releasedAt");
   expect(build).not.toMatch(/JSON\.parse\(readFileSync\(join\(ROOT, "releases\.json"\), "utf8"\)\)\[0\]/);
   const check = readFileSync(join(root, "tools/deploy/check-dist.mjs"), "utf8");
   expect(check).toContain("publicReleases(JSON.parse(readFileSync(rf, \"utf8\")))[0]");
