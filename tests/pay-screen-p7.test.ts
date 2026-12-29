@@ -1,5 +1,5 @@
 // FALSIFIED BY: p7-switch-on, p7-claim-dropped, p7-double-press, p7-payee-changed, p7-reopen-button
-// P7: the console's payment screen, built and SWITCHED OFF (public/core/flags.js). The whole screen is driven here against a test double:
+// P7: the console's payment screen, SWITCHED ON since 29 Dec 2026 (public/core/flags.js). The whole screen is driven here against a test double:
 // the real pay routes (functions/_lib/pay-core.ts) over a fake Moneypenny and a fake game. No real Moneypenny, game, order or money.
 import { test, expect, afterEach } from "bun:test";
 import { readFileSync, mkdtempSync, readdirSync } from "node:fs";
@@ -18,6 +18,7 @@ import { FLAGS } from "../public/core/flags.js";
 import { createApi } from "../public/core/api.js";
 import { renderPay, CLAIM, NOTNOW, PAID, NO_INVOICE } from "../public/screens/pay.js";
 import { PAYEE } from "../public/screens/billing.js";
+import { openGame } from "../public/screens/ui.js";
 
 const CONSOLE = "https://console.test", SID = "a".repeat(64);
 const MIGRATIONS = readdirSync(new URL("../migrations/", import.meta.url)).filter((f) => f.endsWith(".sql")).sort().map((f) => "migrations/" + f);
@@ -68,26 +69,9 @@ const clean = () => {
   expect([...win.document.querySelectorAll("button")].some((b) => /accept|agree/i.test(b.textContent!))).toBe(false);
 };
 
-test("the switch is OFF, and the route that draws the screen asks it", async () => {
-  expect(FLAGS.payScreen).toBe(false);
+test("the switch is ON, and the route that draws the screen asks it", async () => {
+  expect(FLAGS.payScreen).toBe(true);
   expect(readFileSync(new URL("../public/core/boot.js", import.meta.url), "utf8")).toContain('if (first === "pay" && FLAGS.payScreen)');
-});
-
-test("switched off, the built console shows Home at #/pay/... and calls no pay route", async () => {
-  const out = mkdtempSync(join(tmpdir(), "p7-"));
-  build({ env: "preview", out });
-  const boot = await import(join(out, "core/boot.js").replace(/\\/g, "/"));
-  const calls: string[] = [];
-  boot.app.signedIn = true; boot.app.email = "demo5@demo-test.invalid";
-  boot.app.api = new Proxy({ byId: {}, payScreen: async () => { calls.push("payScreen"); return { status: 200, j: null }; } } as any, { get: (t, k: string) => t[k] ?? (async () => { calls.push(k); return { ok: false, rows: [], cards: [], credits: [], failed: [], results: [] }; }) });
-  const root = win.document.createElement("div"); win.document.body.append(root);
-  g.navigator ??= win.navigator; g.history ??= win.history; g.CustomEvent ??= win.CustomEvent;
-  win.location.hash = "#/pay/bingo/WAIT001/250";
-  const before = g.fetch; g.fetch = async () => new Response("{}");
-  try { await boot.mount(root, JSON.parse(readFileSync(join(out, "copy/en.json"), "utf8")), "laptop"); } finally { g.fetch = before; }
-  expect(root.querySelector("#pay-body")).toBeNull();
-  expect(calls).toContain("listGames"); // Home's own look
-  expect(calls).not.toContain("payScreen");
 });
 
 test("order: Moneypenny credits, IT Services as payee, ₹ then US$; no tick box and no Accept button", async () => {
@@ -250,10 +234,18 @@ test("a status check that fails once and then works takes its own words away", (
   expect(src).toContain("s.pollNote && !s.windowDone");
 });
 
-test("switched off, Pay still makes the payment link; the screen's address is used only when the switch is on", () => {
-  const src = readFileSync(new URL("../public/screens/ui.js", import.meta.url), "utf8");
-  expect(src).toContain("if (FLAGS.payScreen && size)");
-  expect(FLAGS.payScreen).toBe(false);
+test("Pay opens the console's payment screen; switched off it makes the payment link as before", async () => {
+  const asked: string[] = [], opened: string[] = [];
+  const ctx = { api: { payLink: async () => { asked.push("payLink"); return { ok: true, url: "/pay/token" }; } }, go: (u: string) => opened.push(u), names: {} } as any;
+  const game = { game: "bingo", eid: "WAIT001", cap: 250, role: "organizer", name: "Friday game" };
+  win.location.hash = "#/home";
+  await openGame(ctx, game, "pay");
+  expect(win.location.hash).toBe("#/pay/bingo/WAIT001/250");
+  expect(asked).toEqual([]);
+  FLAGS.payScreen = false;
+  try { await openGame(ctx, game, "pay"); } finally { FLAGS.payScreen = true; }
+  expect(asked).toEqual(["payLink"]);
+  expect(opened).toEqual(["/pay/token"]);
 });
 
 test("the server's refusals keep their words: paying not open, not the organizer's game; a bad address asks nothing", async () => {

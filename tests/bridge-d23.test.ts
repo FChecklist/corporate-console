@@ -255,24 +255,24 @@ import { readFileSync } from "node:fs";
 const read = (p: string) => readFileSync(new URL("../" + p, import.meta.url), "utf8");
 test("V1: 0.5.2 sits under 0.5.3, 0.5.4 and the newest release 0.5.5, unstamped (not deployed), above 0.5.1; package.json, CHANGELOG and KNOWLEDGE agree and name the D-23 point ids", () => {
   const rel = JSON.parse(read("releases.json"));
-  expect(rel[10].version).toBe("0.5.6");
-  expect(rel[10].releasedAt).toBeNull();
-  expect(rel[11].version).toBe("0.5.5");
+  expect(rel[11].version).toBe("0.5.6");
   expect(rel[11].releasedAt).toBeNull();
-  expect(rel[12].version).toBe("0.5.4");
+  expect(rel[12].version).toBe("0.5.5");
   expect(rel[12].releasedAt).toBeNull();
-  expect(rel[13].version).toBe("0.5.3");
-  expect(rel[14].version).toBe("0.5.2");
-  expect(rel[14].releasedAt).toBeNull();
-  expect(rel[15].version).toBe("0.5.1");
+  expect(rel[13].version).toBe("0.5.4");
+  expect(rel[13].releasedAt).toBeNull();
+  expect(rel[14].version).toBe("0.5.3");
+  expect(rel[15].version).toBe("0.5.2");
+  expect(rel[15].releasedAt).toBeNull();
+  expect(rel[16].version).toBe("0.5.1");
   // its sentence was reworded in 0.5.4 (M3, tests/bridge-wo08b.test.ts): third person, no promise to "you"
-  expect(/\b(we|our|us|I|my)\b/.test(rel[14].userNote)).toBe(false);
+  expect(/\b(we|our|us|I|my)\b/.test(rel[15].userNote)).toBe(false);
   // WO-08c 0.5.6 is the newest
-  expect(JSON.parse(read("package.json")).version).toBe("0.5.17");
+  expect(JSON.parse(read("package.json")).version).toBe("0.5.18");
   const c = read("CHANGELOG.md"), k = read("docs/KNOWLEDGE.md");
   expect(c.indexOf("## 0.5.2 - 23 Dec 2026")).toBeGreaterThan(-1);
   expect(c.indexOf("## 0.5.2 ")).toBeLessThan(c.indexOf("## 0.5.1 "));
   expect(k).toContain("## 0.5.2 (23 Dec 2026");
   expect(k.indexOf("## 0.5.2 ")).toBeLessThan(k.indexOf("## 0.5.1 "));
-  for (const id of ["REG-S0920", "REG-S0967", "REG-S1019", "REG-S1158"]) { expect([id, c.includes(id)]).toEqual([id, true]); expect([id, k.includes(id)]).toEqual([id, true]); expect([id, rel[14].note.includes(id)]).toEqual([id, true]); }
+  for (const id of ["REG-S0920", "REG-S0967", "REG-S1019", "REG-S1158"]) { expect([id, c.includes(id)]).toEqual([id, true]); expect([id, k.includes(id)]).toEqual([id, true]); expect([id, rel[15].note.includes(id)]).toEqual([id, true]); }
 });

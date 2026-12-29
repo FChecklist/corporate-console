@@ -1,4 +1,4 @@
-// The console's payment screen (P7): #/pay/<game>/<game id>/<size>. SWITCHED OFF (core/flags.js): nothing links here and the address shows Home.
+// The console's payment screen (P7): #/pay/<game>/<game id>/<size>. One switch: FLAGS.payScreen (on since 29 Dec 2026); Pay opens it (screens/ui.js).
 // The order (Moneypenny credits, payee IT Services by Rajat Agarwal, ₹ or US$), the result, and the invoice. Every number is Moneypenny's answer through /pay/quote;
 // nothing here knows a price. The money words and the "a capture may have been made" rules are those of the game's pay step (packages/game-pack/zc-flow.js, WO-07).
 import { el, clear } from "../core/dom.js";
@@ -115,7 +115,7 @@ function session(key, ctx, { game, eid, item }) {
     const r = await call("POST", "/pay/check", ask());
     if (s.gone || s.paid) return;
     if (r.j?.paid) return paid();
-    if (r.status >= 200 && r.status < 300 && r.j?.ok && !s.windowDone) { s.unsure = false; s.note = ""; }
+    if (r.status >= 200 && r.status < 300 && r.j?.ok && !r.j.pending && !s.windowDone) { s.unsure = false; s.note = ""; }
     await load();
   }
 
@@ -186,7 +186,7 @@ function session(key, ctx, { game, eid, item }) {
       s.waiting && !s.windowDone && s.frame ? el("p", { class: "hintline", id: "pay-wait", role: "status" }, windowOpen() ? WINDOW_OPEN + " " : "", el("button", { type: "button", class: "btn sm", id: "pay-again", onclick: () => { openFrame(s.frame); draw(); }, text: "Open the payment window again" })) : null,
       note === CLAIM && !s.waiting && s.q ? el("p", {}, el("button", { type: "button", class: "btn sm", id: "pay-recheck", onclick: recheck, text: "Check again" })) : null,
       s.q ? order() : s.loading ? el("p", { class: "hintline", text: "Checking your credits." }) : [
-        s.note === s.err ? null : el("p", { class: "banner", id: "pay-err", role: "status", text: s.err }),
+        noteNow() === s.err ? null : el("p", { class: "banner", id: "pay-err", role: "status", text: s.err }),
         s.signIn ? el("p", {}, el("a", { class: "btn sm", href: "#/home", text: "Sign in" })) : null,
         el("p", {}, el("button", { type: "button", class: "btn sm", id: "pay-retry", onclick: load, text: "Check again" })),
       ],
