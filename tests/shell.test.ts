@@ -19,10 +19,12 @@ test("the generated _headers keeps every rule: nothing wildcard, no inline scrip
 
 test("connect-src lists the console and exactly the six games, in both environments", () => {
   for (const env of ["preview", "live"]) {
-    const h = headersFile(cfg, env);
-    const connect = /connect-src ([^;]+);/.exec(h)![1].split(" ");
-    expect(connect).toEqual(["'self'", ...cfg.games.map((g: any) => g[env])]);
-    expect(connect.length).toBe(7);
+    const off = /connect-src ([^;]+);/.exec(headersFile(cfg, env, false))![1].split(" ");
+    expect(off).toEqual(["'self'", ...cfg.games.map((g: any) => g[env])]);
+    expect(off.length).toBe(7);
+    // as shipped (Help chat on): the same seven, plus the company's own chat address and nothing else
+    const on = /connect-src ([^;]+);/.exec(headersFile(cfg, env))![1].split(" ");
+    expect(on).toEqual([...off, "https://moneypenny.corporatetambola.com"]);
   }
 });
 
