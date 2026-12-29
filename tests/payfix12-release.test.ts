@@ -20,9 +20,10 @@ test("the unreleased 0.4.18 (releasedAt null) is not shown on the public What's 
 });
 
 test("a stamped release is shown (the filter is by releasedAt, not by version alone)", () => {
-  const stamped = releases.find((r: any) => r.version === "0.4.17");
+  // an old row leaves the page as newer ones arrive, so the check uses the stamped release just below the newest
+  const stamped = releases.filter((r: any) => r.releasedAt)[1];
   expect(stamped.releasedAt).toBeTruthy();
-  expect(changesHtml(cfg, env, releases, istText)).toContain("Version 0.4.17");
+  expect(changesHtml(cfg, env, releases, istText)).toContain("Version " + stamped.version);
 });
 
 test("the public user note of 0.4.18 has no payment-claim wording", () => {
@@ -43,26 +44,26 @@ test("round 14: the build's version, footer source (version.json) and sitemap da
   const latest = publicReleases(releases)[0];
   expect(latest.version).toBe(releases.find((r: any) => r.releasedAt).version); // the newest stamped row, so this holds before and after a deploy stamp
   expect(latest.releasedAt).toBeTruthy();
-  expect(releases[9].version).toBe("0.5.6");
-  expect(releases[9].releasedAt).toBeNull();
-  expect(releases[10].version).toBe("0.5.5");
+  expect(releases[10].version).toBe("0.5.6");
   expect(releases[10].releasedAt).toBeNull();
-  expect(releases[11].version).toBe("0.5.4");
+  expect(releases[11].version).toBe("0.5.5");
   expect(releases[11].releasedAt).toBeNull();
-  // 0.5.3 (WO-07, 23 Dec 2026) sits above it too
-  expect(releases[12].version).toBe("0.5.3");
+  expect(releases[12].version).toBe("0.5.4");
   expect(releases[12].releasedAt).toBeNull();
-  // 0.5.2 (WO-08, 23 Dec 2026) sits above the unstamped 0.5.1, 0.5.0, 0.4.19 and 0.4.18; all seven are unstamped
-  expect(releases[13].version).toBe("0.5.2");
+  // 0.5.3 (WO-07, 23 Dec 2026) sits above it too
+  expect(releases[13].version).toBe("0.5.3");
   expect(releases[13].releasedAt).toBeNull();
-  expect(releases[14].version).toBe("0.5.1");
+  // 0.5.2 (WO-08, 23 Dec 2026) sits above the unstamped 0.5.1, 0.5.0, 0.4.19 and 0.4.18; all seven are unstamped
+  expect(releases[14].version).toBe("0.5.2");
   expect(releases[14].releasedAt).toBeNull();
-  expect(releases[15].version).toBe("0.5.0");
+  expect(releases[15].version).toBe("0.5.1");
   expect(releases[15].releasedAt).toBeNull();
-  expect(releases[16].version).toBe("0.4.19");
+  expect(releases[16].version).toBe("0.5.0");
   expect(releases[16].releasedAt).toBeNull();
-  expect(releases[17].version).toBe("0.4.18");
+  expect(releases[17].version).toBe("0.4.19");
   expect(releases[17].releasedAt).toBeNull();
+  expect(releases[18].version).toBe("0.4.18");
+  expect(releases[18].releasedAt).toBeNull();
   const build = readFileSync(join(root, "build.mjs"), "utf8");
   expect(build).toContain("const lastReleased = publicReleases(releases)[0];");
   expect(build).toContain("publicReleases(existsSync(join(ROOT, \"releases.json\"))");
