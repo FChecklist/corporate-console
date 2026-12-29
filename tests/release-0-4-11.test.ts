@@ -3,7 +3,12 @@
 // back to the console ("The Organizer pays in the console" + Open my console), and the payment window never opened. All three games ignore the &to=pay word of the hand-over
 // and none has a payment window of its own, so Pay now stays in the console: it makes the console's own payment page (POST /pay/link, the page "Copy Payment Link" gives)
 // and opens it in the same tab. Each test below fails on the old behaviour (the mutations in tools/mutations/c0411-*.json put it back).
-import { test, expect, setDefaultTimeout } from "bun:test";
+import { test, expect, setDefaultTimeout, beforeAll, afterAll } from "bun:test";
+import { FLAGS } from "../public/core/flags.js";
+// This file tests the payment-LINK path, taken when the console's payment screen is switched off (core/flags.js). The screen itself and the
+// route to it (switched on since 0.5.18) are tested in pay-screen-p7.test.ts.
+beforeAll(() => { FLAGS.payScreen = false; });
+afterAll(() => { FLAGS.payScreen = true; });
 import { Window } from "happy-dom";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";

@@ -1,6 +1,11 @@
 // FALSIFIED BY: screens-home-has-input, screens-mislabel-status, screens-delete-hidden, screens-signin-no-consent, screens-home-fourth-door, screens-create-no-soon-tile, screens-create-account-everywhere, screens-billing-hides-slow, screens-close-before-answers, screens-preview-always, screens-handoff-foreign-address, billing-payee-changed, screens-invoice-any-address
 // All six screens (sign in, Home, My games, Create, Billing, Account) plus the Player's screen view run in a DOM against the real sign-in service and five fake games.
-import { test, expect, setDefaultTimeout } from "bun:test";
+import { test, expect, setDefaultTimeout, beforeAll, afterAll } from "bun:test";
+import { FLAGS } from "../public/core/flags.js";
+// This file tests the payment-LINK path, taken when the console's payment screen is switched off (core/flags.js). The screen itself and the
+// route to it (switched on since 0.5.18) are tested in pay-screen-p7.test.ts.
+beforeAll(() => { FLAGS.payScreen = false; });
+afterAll(() => { FLAGS.payScreen = true; });
 import { Window } from "happy-dom";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";

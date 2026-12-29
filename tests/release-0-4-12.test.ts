@@ -2,7 +2,12 @@
 // Release 0.4.12 (6 Dec 2026, clubbed with 0.4.11 as one deploy): the Create page starts with Step 1, Choose your game, as radio cards (logo + name + radio) for Corporate Housie (Tambola),
 // Corporate Bingo, Corporate Lucky Draw; nothing ticked on load when the console cannot tell which game the person came for (0.5.0, OD-2: a link that names a game ticks it); Continue off until a game is chosen; a forced continue says so kindly and focuses the group; the console's server refuses a new game
 // without a valid game id. Also: a second tap on Pay makes one payment link; a Moneypenny credit shows in its own currency. Each test fails on the old behaviour (tools/mutations/c0412-*.json put it back).
-import { test, expect, setDefaultTimeout } from "bun:test";
+import { test, expect, setDefaultTimeout, beforeAll, afterAll } from "bun:test";
+import { FLAGS } from "../public/core/flags.js";
+// This file tests the payment-LINK path, taken when the console's payment screen is switched off (core/flags.js). The screen itself and the
+// route to it (switched on since 0.5.18) are tested in pay-screen-p7.test.ts.
+beforeAll(() => { FLAGS.payScreen = false; });
+afterAll(() => { FLAGS.payScreen = true; });
 import { Window } from "happy-dom";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";

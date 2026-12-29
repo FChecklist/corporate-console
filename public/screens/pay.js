@@ -181,12 +181,12 @@ function session(key, ctx, { game, eid, item }) {
     clear(box);
     const note = noteNow();
     const parts = s.paid ? result() : [
-      note ? el("p", { class: "banner", id: "pay-note", role: "status", text: note }) : null,
+      note && !(!s.q && !s.loading && note === s.err) ? el("p", { class: "banner", id: "pay-note", role: "status", text: note }) : null, // never the same sentence twice
       // AUD-CON-03: once the payment window finished, no "window is open" line and no reopen button beside "do not pay again"
       s.waiting && !s.windowDone && s.frame ? el("p", { class: "hintline", id: "pay-wait", role: "status" }, windowOpen() ? WINDOW_OPEN + " " : "", el("button", { type: "button", class: "btn sm", id: "pay-again", onclick: () => { openFrame(s.frame); draw(); }, text: "Open the payment window again" })) : null,
       note === CLAIM && !s.waiting && s.q ? el("p", {}, el("button", { type: "button", class: "btn sm", id: "pay-recheck", onclick: recheck, text: "Check again" })) : null,
       s.q ? order() : s.loading ? el("p", { class: "hintline", text: "Checking your credits." }) : [
-        noteNow() === s.err ? null : el("p", { class: "banner", id: "pay-err", role: "status", text: s.err }),
+        el("p", { class: "banner", id: "pay-err", role: "status", text: s.err }),
         s.signIn ? el("p", {}, el("a", { class: "btn sm", href: "#/home", text: "Sign in" })) : null,
         el("p", {}, el("button", { type: "button", class: "btn sm", id: "pay-retry", onclick: load, text: "Check again" })),
       ],
