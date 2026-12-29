@@ -1,5 +1,11 @@
 [
  {
+  "version": "0.5.16",
+  "releasedAt": "2026-12-29T04:25:11.721Z",
+  "note": "console 0.5.16 (29 Dec 2026; releasedAt is stamped at deploy; sits on top of 0.5.15). The Moneypenny Help chat is switched on for signed-in organizers (FLAGS.helpChat); the security policy names its address. No price, payment, key or mode change.",
+  "userNote": "A Help chat is now on the console screens for signed-in organizers and hosts."
+ },
+ {
   "version": "0.5.15",
   "releasedAt": "2026-12-28T16:54:08.745Z",
   "note": "console 0.5.15 (28 Dec 2026; releasedAt is stamped at deploy; sits on top of 0.5.14). The owner-only payment test page /paytest can test the rs1_test entry of Housie (tambola), Bingo or Lucky Draw; the steps and amounts are the same as before. No public price, payment key or mode change.",
