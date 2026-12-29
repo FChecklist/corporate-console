@@ -82,3 +82,12 @@ test("the master console never touches an employee ID: no screen, no sign-in cod
   const schemas = JSON.stringify(JSON.parse(read("contract/schemas.json")));
   expect(/employee|empId|emp_id|staffId/i.test(schemas)).toBe(false); // nothing in what the console sends to a game or gets back is an employee ID
 });
+
+// REG-S0449 (W10): the waiting table of every copy of the setup screens, shared and per-game, names the ID in full and never "ID" alone.
+test("REG-S0449: no copy of the screens labels the ID column just ID", () => {
+  for (const f of ["game-pack/zc-flow.js", "game-pack-games/corporate-bingo/zc-flow.js", "game-pack-games/corporate-tambola/zc-flow.js"]) {
+    const src = read("packages/" + f);
+    expect([f, /label: "ID"/.test(src)]).toEqual([f, false]);
+    expect([f, src.includes('label: "Employee, Associate, Vendor or Member ID"')]).toEqual([f, true]);
+  }
+});

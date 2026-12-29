@@ -212,7 +212,7 @@
     const all = [
       { label: "Ticket number", get: (w) => (w.ticket != null ? String(w.ticket) : ""), always: true },
       { label: "Name", get: (w) => String(w.name || w.firstName || "") },
-      { label: "ID", get: (w) => String(w.empId || w.employeeId || "") },
+      { label: "Employee, Associate, Vendor or Member ID", get: (w) => String(w.empId || w.employeeId || "") },
       { label: "Email ID", get: (w) => String(w.email || "") },
       { label: "Mobile", get: (w) => (w.mobile ? String(w.mobile) : w.last4 ? "ends " + w.last4 : "") },
       { label: "Referred by", get: (w) => String(w.via || w.referredBy || "") },
