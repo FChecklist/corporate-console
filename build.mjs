@@ -98,7 +98,7 @@ export function headersFile(cfg, env, helpChat = FLAGS.helpChat) {
 }
 
 /** returns a list of rule breaks in a _headers text (empty = fine) */
-export function lintHeaders(text) {
+export function lintHeaders(text, helpChat = FLAGS.helpChat) {
   const bad = [];
   const m = /Content-Security-Policy:\s*(.+)/.exec(text);
   if (!m) return ["no Content-Security-Policy"];
@@ -108,7 +108,9 @@ export function lintHeaders(text) {
     if (v.some((x) => /unsafe-inline|unsafe-eval/.test(x)) && k === "script-src") bad.push("script-src allows inline or eval scripts");
   }
   if (!dirs["script-src"]) bad.push("no script-src");
-  if (JSON.stringify(dirs["script-src"]) !== JSON.stringify(["'self'"])) bad.push("script-src must be exactly 'self'");
+  // Scripts come from the console itself; the one other address allowed is the company's own Help chat, and only while its switch is on.
+  const scripts = JSON.stringify(dirs["script-src"]);
+  if (scripts !== JSON.stringify(["'self'"]) && !(helpChat && scripts === JSON.stringify(["'self'", CHAT_HOST]))) bad.push("script-src must be exactly 'self'");
   if (!(dirs["frame-ancestors"] || []).includes("'none'")) bad.push("the console may be framed (frame-ancestors is not 'none')");
   if (!dirs["connect-src"]) bad.push("no connect-src");
   if ((dirs["default-src"] || []).join(" ") !== "'self'") bad.push("default-src must be 'self'");
