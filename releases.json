@@ -1,5 +1,11 @@
 [
  {
+  "version": "0.5.18",
+  "releasedAt": "2026-12-29T08:14:05.097Z",
+  "note": "console 0.5.18 (29 Dec 2026; releasedAt is stamped at deploy; sits on top of 0.5.17). The console's payment screen (P7) is switched on (FLAGS.payScreen), so an organizer can spend Moneypenny Credits; Pay opens it. Screen behaviour on reload, Back and retry tidied. No price, key, mode or server setting change. Not yet run with a real payment.",
+  "userNote": "Pay now opens a payment screen inside the console, where Moneypenny Credits can be used for a game."
+ },
+ {
   "version": "0.5.17",
   "releasedAt": "2026-12-29T05:48:56.503Z",
   "note": "console 0.5.17 (29 Dec 2026; releasedAt is stamped at deploy; sits on top of 0.5.16). REG-S1324: the old legal addresses on the console (/terms, /privacy, /dpa and their .html forms) forward with 301 (was 302). No price, payment, key or mode change.",

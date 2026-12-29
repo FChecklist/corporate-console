@@ -1,7 +1,12 @@
 // FALSIFIED BY: bridge-handoff-pay-target-lost, screens-pay-opens-step-one, screens-draft-soon-hidden, screens-free-link-missing
 // Gap-plan package WP-08, console side: MC-11 (Pay opens the payment step, Publish opens Check-and-publish), MC-16 (a draft that starts soon is on the attention strip),
 // MC-22 (helper line on the Player's screen view), MC-29 (Free up to 10 people). The game-side pages that read these words belong to each game's own package.
-import { test, expect, setDefaultTimeout } from "bun:test";
+import { test, expect, setDefaultTimeout, beforeAll, afterAll } from "bun:test";
+import { FLAGS } from "../public/core/flags.js";
+// This file tests the payment-LINK path, taken when the console's payment screen is switched off (core/flags.js). The screen itself and the
+// route to it (switched on since 0.5.18) are tested in pay-screen-p7.test.ts.
+beforeAll(() => { FLAGS.payScreen = false; });
+afterAll(() => { FLAGS.payScreen = true; });
 import { Window } from "happy-dom";
 import { makeHost, seed } from "./support/fake-host";
 import { handleConsole } from "../packages/bridge/src/bridge";

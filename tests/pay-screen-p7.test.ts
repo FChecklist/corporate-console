@@ -1,5 +1,5 @@
 // FALSIFIED BY: p7-switch-on, p7-claim-dropped, p7-double-press, p7-payee-changed, p7-reopen-button
-// P7: the console's payment screen, built and SWITCHED OFF (public/core/flags.js). The whole screen is driven here against a test double:
+// P7: the console's payment screen, SWITCHED ON since 29 Dec 2026 (public/core/flags.js). The whole screen is driven here against a test double:
 // the real pay routes (functions/_lib/pay-core.ts) over a fake Moneypenny and a fake game. No real Moneypenny, game, order or money.
 import { test, expect, afterEach } from "bun:test";
 import { readFileSync, mkdtempSync, readdirSync } from "node:fs";
@@ -18,6 +18,7 @@ import { FLAGS } from "../public/core/flags.js";
 import { createApi } from "../public/core/api.js";
 import { renderPay, CLAIM, NOTNOW, PAID, NO_INVOICE } from "../public/screens/pay.js";
 import { PAYEE } from "../public/screens/billing.js";
+import { openGame } from "../public/screens/ui.js";
 
 const CONSOLE = "https://console.test", SID = "a".repeat(64);
 const MIGRATIONS = readdirSync(new URL("../migrations/", import.meta.url)).filter((f) => f.endsWith(".sql")).sort().map((f) => "migrations/" + f);
@@ -68,26 +69,9 @@ const clean = () => {
   expect([...win.document.querySelectorAll("button")].some((b) => /accept|agree/i.test(b.textContent!))).toBe(false);
 };
 
-test("the switch is OFF, and the route that draws the screen asks it", async () => {
-  expect(FLAGS.payScreen).toBe(false);
+test("the switch is ON, and the route that draws the screen asks it", async () => {
+  expect(FLAGS.payScreen).toBe(true);
   expect(readFileSync(new URL("../public/core/boot.js", import.meta.url), "utf8")).toContain('if (first === "pay" && FLAGS.payScreen)');
-});
-
-test("switched off, the built console shows Home at #/pay/... and calls no pay route", async () => {
-  const out = mkdtempSync(join(tmpdir(), "p7-"));
-  build({ env: "preview", out });
-  const boot = await import(join(out, "core/boot.js").replace(/\\/g, "/"));
-  const calls: string[] = [];
-  boot.app.signedIn = true; boot.app.email = "demo5@demo-test.invalid";
-  boot.app.api = new Proxy({ byId: {}, payScreen: async () => { calls.push("payScreen"); return { status: 200, j: null }; } } as any, { get: (t, k: string) => t[k] ?? (async () => { calls.push(k); return { ok: false, rows: [], cards: [], credits: [], failed: [], results: [] }; }) });
-  const root = win.document.createElement("div"); win.document.body.append(root);
-  g.navigator ??= win.navigator; g.history ??= win.history; g.CustomEvent ??= win.CustomEvent;
-  win.location.hash = "#/pay/bingo/WAIT001/250";
-  const before = g.fetch; g.fetch = async () => new Response("{}");
-  try { await boot.mount(root, JSON.parse(readFileSync(join(out, "copy/en.json"), "utf8")), "laptop"); } finally { g.fetch = before; }
-  expect(root.querySelector("#pay-body")).toBeNull();
-  expect(calls).toContain("listGames"); // Home's own look
-  expect(calls).not.toContain("payScreen");
 });
 
 test("order: Moneypenny credits, IT Services as payee, ₹ then US$; no tick box and no Accept button", async () => {
@@ -118,7 +102,7 @@ test("US$ closed by the owner's switch: buying in US$ is refused with the server
   await until(() => txt("pay-note"));
   expect(txt("pay-note")).toBe(MSG.usdClosed);
   expect($("pay-iframe")).toBeNull();
-  expect(win.localStorage.getItem("zf-cap:WAIT001")).toBeNull(); // nothing was sent: no "may have taken money" mark
+  expect(win.sessionStorage.getItem("zf-cap:WAIT001")).toBeNull(); // nothing was sent: no "may have taken money" mark
   await until(() => $("pay-buy") && !$("pay-buy").disabled);
   (win.document.querySelector('#pay-cur [data-cur="INR"]') as any).click();
   await until(() => txt("pay-cost")?.includes("₹"));
@@ -138,7 +122,7 @@ test("pay with credits: one press sends one order; the result and the invoice sh
   expect(txt("pay-invoice")).toContain("Paid with Moneypenny Credits, inv_89abcdef.");
   expect(win.document.querySelector("#pay-invoice a")!.getAttribute("href")).toStartWith("https://bingo.test/api/invoice/inv_");
   expect(w.h.raw.query("SELECT pay_state FROM engagement WHERE id='WAIT001'").get()).toBeTruthy();
-  expect(win.localStorage.getItem("zf-cap:WAIT001")).toBeNull();
+  expect(win.sessionStorage.getItem("zf-cap:WAIT001")).toBeNull();
   clean();
 });
 
@@ -202,11 +186,71 @@ test("a start call with no readable answer shows the claim sentence, and so does
   $("pay-now").click();
   await until(() => txt("pay-err"));
   expect(txt("pay-err")).toBe(CLAIM);
-  expect(win.localStorage.getItem("zf-cap:WAIT001")).toBe("1");
+  expect(win.sessionStorage.getItem("zf-cap:WAIT001")).toBe("1");
   win.location.hash = "#/home"; win.dispatchEvent(new win.HashChangeEvent("hashchange"));
   win.location.hash = "#/pay/bingo/WAIT001/250";
   await w.open();
   expect(txt("pay-err")).toBe(CLAIM);
+});
+
+test("Back while the window is open keeps it; closing it away from the page ends the screen", async () => {
+  const w = await world({ credits: 1000 });
+  await w.open(); $("pay-buy").click();
+  await until(() => $("pay-iframe"));
+  win.location.hash = "#/home"; win.dispatchEvent(new win.HashChangeEvent("hashchange"));
+  expect($("pay-overlay")).not.toBeNull();
+  $("pay-close").click();
+  expect($("pay-overlay")).toBeNull();
+});
+
+test("after a reload while a payment is waiting: the claim words, not 'the window is open', and no buying", async () => {
+  const w = await world({ credits: 1000 });
+  await w.open(); $("pay-buy").click();
+  await until(() => $("pay-iframe"));
+  $("pay-close").click();
+  win.location.hash = "#/home"; win.dispatchEvent(new win.HashChangeEvent("hashchange"));
+  win.location.hash = "#/pay/bingo/WAIT001/250";
+  await w.open();
+  await until(() => txt("pay-note"));
+  expect(txt("pay-note")).toBe(CLAIM);
+  expect($("pay-wait")).toBeNull();
+  expect($("pay-buy").disabled).toBe(true);
+});
+
+test("an unreadable answer to a press leaves no active button beside 'do not pay again'", async () => {
+  const w = await world({ credits: 6000 });
+  await w.open();
+  w.hooks.override = (p) => (p === "/pay/pay" ? new Response("<html>edge error</html>", { status: 502 }) : null);
+  $("pay-now").click();
+  await until(() => txt("pay-note"));
+  await until(() => $("pay-recheck"));
+  expect(txt("pay-note")).toBe(CLAIM);
+  expect($("pay-now").disabled).toBe(true);
+});
+
+test("a status check that fails once and then works takes its own words away", () => {
+  const src = readFileSync(new URL("../public/screens/pay.js", import.meta.url), "utf8");
+  expect(src).toContain("s.pollNote = true");
+  expect(src).toContain("s.pollNote && !s.windowDone");
+});
+
+test("Pay opens the console's payment screen; switched off it makes the payment link as before", async () => {
+  const asked: string[] = [], opened: string[] = [];
+  const ctx = { api: { payLink: async () => { asked.push("payLink"); return { ok: true, url: "/pay/token" }; } }, go: (u: string) => opened.push(u), names: {} } as any;
+  const game = { game: "bingo", eid: "WAIT001", cap: 250, role: "organizer", name: "Friday game" };
+  win.location.hash = "#/home";
+  await openGame(ctx, game, "pay");
+  expect(win.location.hash).toBe("#/pay/bingo/WAIT001/250");
+  expect(asked).toEqual([]);
+  FLAGS.payScreen = false;
+  try { await openGame(ctx, game, "pay"); } finally { FLAGS.payScreen = true; }
+  expect(asked).toEqual(["payLink"]);
+  expect(opened).toEqual(["/pay/token"]);
+  // switched on, a game with no known size still takes the payment link
+  win.location.hash = "#/home";
+  await openGame(ctx, { ...game, cap: undefined }, "pay");
+  expect(asked).toEqual(["payLink", "payLink"]);
+  expect(win.location.hash).toBe("#/home");
 });
 
 test("the server's refusals keep their words: paying not open, not the organizer's game; a bad address asks nothing", async () => {
