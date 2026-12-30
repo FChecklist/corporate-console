@@ -253,7 +253,7 @@ test("M2: inviteMailbox drops one trailing dot too, so the Gmail dot rule stays 
 // ---------------------------------------------------------------- M3 and the release records
 
 test("M3: the 0.5.2 sentence the public What's-new page shows states only what the console itself changed: no claim of a limit, a results-only page or deleted details for a user", () => {
-  const rel = JSON.parse(read("releases.json"));
+  const releases0 = JSON.parse(read("releases.json")), rel = releases0.slice(releases0.findIndex((x: any) => x.version === "0.5.18")); // counted from 0.5.18, so a newer release on top moves nothing
   const r = rel.find((x: any) => x.version === "0.5.2");
   expect(r.releasedAt).toBeNull(); // not touched
   expect(r.userNote).toBe("New shared checks for inviting Hosts and Co-hosts are ready for the games to start using."); // wording decided 24 Dec 2026 under the owner's delegation
@@ -265,7 +265,7 @@ test("M3: the 0.5.2 sentence the public What's-new page shows states only what t
 });
 
 test("V1: 0.5.4 (WO-08b) sits directly under the newest release 0.5.5 (WO-09), unstamped (not deployed), directly above 0.5.3 (WO-07); package.json, CHANGELOG, KNOWLEDGE and the contract text agree and name the three points", () => {
-  const rel = JSON.parse(read("releases.json"));
+  const releases0 = JSON.parse(read("releases.json")), rel = releases0.slice(releases0.findIndex((x: any) => x.version === "0.5.18")); // counted from 0.5.18, so a newer release on top moves nothing
   expect([rel[11].version, rel[12].version, rel[13].version, rel[14].version, rel[15].version]).toEqual(["0.5.6", "0.5.5", "0.5.4", "0.5.3", "0.5.2"]);
   expect([rel[11].releasedAt, rel[12].releasedAt, rel[13].releasedAt]).toEqual([null, null, null]);
   expect(JSON.parse(read("package.json")).version).toBe("0.5.18");

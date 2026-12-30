@@ -348,7 +348,7 @@ function boot(script: Record<string, (init: any) => any>, o: { descriptor?: stri
 const FRAME = { url: "https://window.example/payframe/", origin: "https://window.example", opts: { key: "k", order_id: "order_o1", amount: 1, currency: "INR" }, orderId: "o1" };
 const quoteOk = (q: any) => ({ "GET /pay/quote": () => ({ status: 200, body: q }) });
 test("V1: 0.5.3 sits under 0.5.4 (WO-08b) and the newest release 0.5.5 (WO-09), unstamped (not deployed), above 0.5.2; package.json, CHANGELOG and KNOWLEDGE agree and name the point ids", () => {
-  const rel = JSON.parse(read("releases.json"));
+  const releases0 = JSON.parse(read("releases.json")), rel = releases0.slice(releases0.findIndex((x: any) => x.version === "0.5.18")); // counted from 0.5.18, so a newer release on top moves nothing
   expect([rel[11].version, rel[12].version, rel[13].version, rel[14].version, rel[14].releasedAt, rel[15].version]).toEqual(["0.5.6", "0.5.5", "0.5.4", "0.5.3", null, "0.5.2"]);
   expect(JSON.parse(read("package.json")).version).toBe("0.5.18");
   const c = read("CHANGELOG.md"), k = read("docs/KNOWLEDGE.md");

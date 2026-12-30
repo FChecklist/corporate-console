@@ -86,7 +86,7 @@ test("REG-S0495: an invitation on Home and on My games is answered with Say yes 
 });
 
 test("V1: 0.4.19 sits under 0.5.0 (the newest release is 0.5.1), unstamped (not deployed), above 0.4.18; package.json, CHANGELOG and KNOWLEDGE agree and name the fixed point ids", () => {
-  const rel = JSON.parse(read("releases.json"));
+  const releases0 = JSON.parse(read("releases.json")), rel = releases0.slice(releases0.findIndex((x: any) => x.version === "0.5.18")); // counted from 0.5.18, so a newer release on top moves nothing
   expect(rel[11].version).toBe("0.5.6");
   expect(rel[11].releasedAt).toBeNull();
   expect(rel[12].version).toBe("0.5.5");

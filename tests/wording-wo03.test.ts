@@ -124,7 +124,7 @@ test("D-07 the size step: three cups of 100, 250 and 500 people, 250 marked 'Mos
 });
 
 test("V1: 0.5.1 is the newest release, unstamped (not deployed), above 0.5.0; package.json, CHANGELOG and KNOWLEDGE agree and name the point ids", () => {
-  const rel = JSON.parse(read("releases.json"));
+  const releases0 = JSON.parse(read("releases.json")), rel = releases0.slice(releases0.findIndex((x: any) => x.version === "0.5.18")); // counted from 0.5.18, so a newer release on top moves nothing
   expect(rel[11].version).toBe("0.5.6");
   expect(rel[11].releasedAt).toBeNull();
   expect(rel[12].version).toBe("0.5.5");
