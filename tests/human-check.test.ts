@@ -32,7 +32,7 @@ describe("on", () => {
     const sent: string[] = [];
     for (const extra of [{}, { turnstileToken: "bad" }]) {
       // there is no database in this environment: reaching the counting step would throw
-      const r = await request({ ...on, MAILER: async (to: string) => { sent.push(to); } }, { email: "a@sample.example", consent: true, ...extra });
+      const r = await request({ ...on, MAILER: async (to: string) => { sent.push(to); } }, { email: "demo1@demo-test.invalid", consent: true, ...extra });
       expect(r.status).toBe(400);
       expect(((await r.json()) as any).error).toBe("human_check");
     }
