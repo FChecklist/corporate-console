@@ -5,6 +5,7 @@ import { tables } from "./tables";
 import { normEmail } from "../../packages/bridge/src/email";
 import { signAssertion, b64uEncode, type Payload, type Act } from "../../packages/bridge/src/assertion";
 import { shownOf, noteShown, confirmSignIn, forgetConsent } from "./consent-record";
+import { humanCheckKey, humanCheckPassed } from "./human-check";
 
 export interface Env {
   DB: D1;
@@ -16,6 +17,8 @@ export interface Env {
   CONSOLE_ALT_ORIGINS?: string; // other addresses the SAME console is also served from (comma list, for example the pages.dev address); a request from one of them is not refused. Links, mails and pay links always use CONSOLE_ORIGIN.
   GAME_ORIGINS: string; // JSON: {"tambola":"https://housie.corporatetambola.com", ...}
   RESEND_API_KEY?: string;
+  TURNSTILE_SITE_KEY?: string; // the public key of the optional human check on the code request (both settings, or no check)
+  TURNSTILE_SECRET?: string; // its secret (Pages settings, never in the repo)
   MAIL_FROM?: string;
   TEST_MODE?: string; // "1": demo1/2/demo7@demo-test.invalid with code 123456 and no mail
   MAILER?: (to: string, subject: string, text: string) => Promise<void>; // tests
@@ -180,6 +183,9 @@ export async function handleAuth(req: Request, env: Env, now: number): Promise<R
   }
   const ip = req.headers.get("cf-connecting-ip") || "0.0.0.0";
 
+  // the sign-in page asks whether to show the optional human check; "" = not set up
+  if (req.method === "GET" && path === "/auth/config") return json(200, { turnstileSiteKey: humanCheckKey(env) });
+
   if (post && path === "/auth/request") {
     const b = await readJson(req);
     if (!b || typeof b.email !== "string" || !EMAIL_RE.test(normEmail(b.email))) return fail(400, "invalid", "Please type a valid e-mail address.");
@@ -189,6 +195,8 @@ export async function handleAuth(req: Request, env: Env, now: number): Promise<R
     const named = b.shown !== undefined && b.shown !== null;
     const shown = named ? await shownOf(b.shown) : undefined;
     if (b.consent !== true || shown === null) return fail(400, "consent", "The request is not complete.");
+    // optional human check, before anything is counted or sent; off (no settings) = no change
+    if (!(await humanCheckPassed(env, b.turnstileToken, ip))) return fail(400, "human_check", "The human check did not pass. Please wait for it to finish, then press Get your code again.");
     const email = normEmail(b.email), eh = await emailHashOf(email);
     const byIp = await bump(env, "ip:" + (await sha256hex("ip|" + ip)), IP_PER_HOUR, now);
     if (!byIp.ok) return tooMany(byIp.waitMin);
