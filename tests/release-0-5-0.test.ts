@@ -93,7 +93,7 @@ test("OD-2: the console's start reads the came-from game once (memory only), pas
 });
 
 test("V1: 0.5.0 sits under the newest release 0.5.1, unstamped (not deployed), above 0.4.19; package.json, CHANGELOG and KNOWLEDGE agree and name OD-2", () => {
-  const rel = JSON.parse(read("releases.json"));
+  const releases0 = JSON.parse(read("releases.json")), rel = releases0.slice(releases0.findIndex((x: any) => x.version === "0.5.18")); // counted from 0.5.18, so a newer release on top moves nothing
   expect(rel[11].version).toBe("0.5.6");
   expect(rel[11].releasedAt).toBeNull();
   expect(rel[12].version).toBe("0.5.5");
