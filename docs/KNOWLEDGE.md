@@ -1,5 +1,7 @@
 # Knowledge: Corporate Games master console (corporate-console)
 
+Central theme (29 Dec 2026): see KNOWLEDGE.md in FChecklist/corporate-home.
+
 Written 20 Nov 2026, updated 6 Dec 2026 for version 0.4.13, version and status lines corrected 27 Dec 2026 for live 0.5.9, for a future AI session that has never seen this repo (standard: marketing-ledger plans/VERSION-AND-KNOWLEDGE-STANDARD-2026-11-20.md). It describes the CURRENT state only, from the code and existing docs. Anything not found is marked "unknown". Do not publish this file on the website.
 
 ## 1. What this is
