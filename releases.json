@@ -1,7 +1,7 @@
 [
  {
   "version": "0.5.21",
-  "releasedAt": "2027-01-02T16:35:37.000Z",
+  "releasedAt": "2027-01-02T16:42:01.214Z",
   "note": "console 0.5.21 (2 Jan 2027; releasedAt is stamped at deploy; sits on top of 0.5.20). Style only: on a phone the Help button sits above the bottom tab bar instead of covering the Account tab. No price, key, mode or database change.",
   "userNote": "On a phone, the Help button no longer covers the Account tab."
  },
