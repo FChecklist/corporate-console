@@ -3,7 +3,11 @@
 Newest first. Rule: every deploy bumps the version and adds an entry here (standard of 20 Nov 2026).
 Numbering: 0.4.0 = `GET /api/me` for Home and the games. 0.3.2 = the line before it (audit fixes for 0.3.1: the one-time sign-in code survives a reload; the offline worker in browsers without `cookieStore`). 0.3.1 = audit fixes for 0.3.0: a decline ends the worker and cache on every page. 0.3.0 = consent order, step banner text, forms, 404 (the same branch; it was audited FAIL on its first head and is not deployed). 0.2.2 = banners, SEO, plain errors (live). 0.1.1 = PR #4 (bridge tests, no code change). 0.2.0 and 0.2.1 = PR #2 (these entries). They deploy together; the build carries 0.2.1.
 
-## Unreleased (REG-S0449 and REG-S1161; no version bump until deployed; next release is 0.5.19)
+## 0.5.20 - 2 Jan 2027 (Pay now works for every people limit)
+
+- A game whose people limit is between two sizes (for example 50) could not be paid: Pay now asked for the price of "50" and the screen said the size had changed. It now asks for the size the game is sold as (100). Same prices. Test: `tests/free-upgrade-pay.test.ts`. No price, key, mode or database change.
+
+## 0.5.19 - 29 Dec 2026 (REG-S0449 and REG-S1161)
 
 - REG-S1161: in the shared organizer flow (`packages/game-pack/zc-flow.js`, `?flow=new`), the occasion "Diwali party" is offered only under India time. Under any other zone it is left out and an earlier pick falls back to "Team party". No new words, no price, payment or switch changed. Test: `tests/flow-pack.test.ts` (fails on the old pack, passes on this one). The games take it when they re-vendor the pack (`tools/vendor-pack.mjs`).
 - REG-S0449: the Tambola copy of the setup screens (`packages/game-pack-games/corporate-tambola/zc-flow.js`) named the ID column in the waiting table "ID"; it now says "Employee, Associate, Vendor or Member ID", like the shared pack and the Bingo copy. Housie's own copy of this file (`apps/web/public/pack/zc-flow.js`) takes the same change from the vendor tool after this is merged.

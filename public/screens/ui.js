@@ -55,11 +55,18 @@ export async function openGame(ctx, g, target) {
 /** 0.4.11: Pay never goes to the game (the game only sends the person back to the console, so the two pages sent each other round in a circle, and the game has no payment window of its own).
  *  The console makes its own payment page for this game (the same page "Copy Payment Link" gives) and opens it here: the secure payment window opens on top of that console page. */
 export const PAY_EMAIL_KEY = "cg-pay-email"; // the organizer's own sign-in e-mail, kept for this tab so the payment page can fill it in (never in the address)
+/** The sizes a game is sold in (the same eight as PRICE_TABLE in functions/_lib/pay-core.ts; a test keeps them equal). A game for 50 people is paid as
+ *  the 100 size: asking for "50" made the game answer "the size of this game has changed" and no price was shown, so it could not be paid for. */
+export const PAID_SIZES = [100, 250, 500, 750, 1000, 2500, 5000, 10000];
+export function paySize(g) {
+  const people = Number(g.upgradeTo || g.cap || 0);
+  return people > 0 ? String(PAID_SIZES.find((p) => p >= people) ?? people) : "";
+}
 async function payGame(ctx, g) {
   // With the console's payment screen switched on (core/flags.js), Pay opens it: it can also spend the organizer's credits. "Copy payment link" is unchanged.
-  const size = String(g.upgradeTo || g.cap || "");
+  const size = paySize(g);
   if (FLAGS.payScreen && size) { location.hash = `#/pay/${g.game}/${g.eid}/${size}`; return true; }
-  const r = await ctx.api.payLink(g.game, g.eid, { item: String(g.upgradeTo || g.cap || ""), currency: savedCurrency() || "" });
+  const r = await ctx.api.payLink(g.game, g.eid, { item: paySize(g), currency: savedCurrency() || "" });
   if (!r.ok) { toast(payError(r)); return false; }
   try { if (ctx.email) sessionStorage.setItem(PAY_EMAIL_KEY, ctx.email); } catch { /* the person types it instead */ }
   (ctx.go || ((u) => location.assign(u)))(r.url);
@@ -80,7 +87,7 @@ export async function copyPayLink(ctx, g) {
   if (copying.has(g)) return false;
   copying.add(g);
   try {
-    const r = await ctx.api.payLink(g.game, g.eid, { item: String(g.upgradeTo || g.cap || ""), currency: savedCurrency() || "" });
+    const r = await ctx.api.payLink(g.game, g.eid, { item: paySize(g), currency: savedCurrency() || "" });
     if (!r.ok) { toast(r.message || (r.error === "no-key" ? payError(r) : "The system could not make the link just now. Please ask for help.")); return false; }
     const done = await copyText(r.url, ctx);
     toast(done ? "Link copied. Whoever opens it can pay for this game." : "Link ready. Copy it from the box.");

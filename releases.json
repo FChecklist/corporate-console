@@ -1,5 +1,11 @@
 [
  {
+  "version": "0.5.20",
+  "releasedAt": "",
+  "note": "console 0.5.20 (2 Jan 2027; releasedAt is stamped at deploy; sits on top of 0.5.19). Pay now and Copy payment link ask for the size a game is sold as (a 50 person game is paid as the 100 size). No price, key, mode or database change.",
+  "userNote": "Pay now now works for a game of any size."
+ },
+ {
   "version": "0.5.19",
   "releasedAt": "2026-12-29T14:44:16.704Z",
   "note": "console 0.5.19 (29 Dec 2026; releasedAt is stamped at deploy; sits on top of 0.5.18). The Tambola organizer screens name the ID column Employee, Associate, Vendor or Member ID (W10), and the shared organizer flow offers the Diwali party occasion only under Indian time zones. No price, key, mode, payment or migration change.",
