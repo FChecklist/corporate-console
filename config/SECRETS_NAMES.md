@@ -2,6 +2,8 @@
 
 | Name | What | Where it is set | Kind |
 |---|---|---|---|
+| `TURNSTILE_SITE_KEY` | public key of the optional human check on the sign-in code request (both settings, or no check) | `wrangler pages secret put` (console project) | setting |
+| `TURNSTILE_SECRET` | secret of the same human check | `wrangler pages secret put` (console project) | secret |
 | `RESEND_API_KEY` | sends the sign-in mails from corporatetambola.com | `wrangler pages secret put` (console project) | secret |
 | `CONSOLE_SIGNING_KEY` | the console's private signing key (Ed25519, base64 PKCS8); its public half goes to every game as `CONSOLE_PUBKEYS` | `wrangler pages secret put` (console project) only (never the cron Worker, 0.4.8) | secret |
 | `SESSION_PEPPER` | mixes into code hashes and seals the stored e-mail | `wrangler pages secret put` (console project) only (never the cron Worker, 0.4.8) | secret |

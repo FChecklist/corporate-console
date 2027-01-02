@@ -23,11 +23,11 @@ test("a payframe address in config goes into frame-src only; the rules still pas
 });
 
 test("frame-src is the games' player views plus exactly the configured payment-window address, nothing else", () => {
-  const allowed = new Set<string>(cfg.payframeOrigins.live);
+  const allowed = new Set<string>([...cfg.payframeOrigins.live, "https://challenges.cloudflare.com"]); // the second is the optional human check on the sign-in screen (30 Dec 2026)
   const got = frameSrcOf(headersFile(cfg, "live"));
   expect(got.length).toBeGreaterThan(0);
   expect(got.every((x) => x.endsWith("/screenview/") || allowed.has(x))).toBe(true);
   expect(got.filter((x) => allowed.has(x)).length).toBe(allowed.size);
   const none = frameSrcOf(headersFile({ ...cfg, payframeOrigins: undefined }, "live"));
-  expect(none.every((x) => x.endsWith("/screenview/"))).toBe(true);
+  expect(none.every((x) => x.endsWith("/screenview/") || x === "https://challenges.cloudflare.com")).toBe(true);
 });

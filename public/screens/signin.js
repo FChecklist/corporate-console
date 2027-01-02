@@ -26,6 +26,7 @@ const clock = (ms) => new Date(ms).toLocaleTimeString("en-US", { hour: "numeric"
 export function renderSignIn(outlet, ctx) {
   const { api, onSignedIn } = ctx;
   const waitMs = ctx.resendAfterMs ?? RESEND_AFTER_MS;
+  const check = ctx.humanCheck || null; // the optional human check (screens/humancheck.js, handed in by boot.js); it shows nothing when not set up
   const msg = el("p", { class: "signmsg", role: "status", "aria-live": "polite" });
   const say = (text, bad) => { msg.textContent = text; msg.classList.toggle("bad", !!bad); };
   const email = el("input", { id: "si-email", type: "email", autocomplete: "email", inputmode: "email", required: true, placeholder: "email", "aria-label": "Your email" });
@@ -76,7 +77,20 @@ export function renderSignIn(outlet, ctx) {
     sendBtn.disabled = true; resendBtn.disabled = true; say("Sending…"); // locked while it works: a second tap would make the first code useless
     // the server records which sentence this page showed under the button (version and sha256 of its text) and when: no box to tick.
     // The hash is made once when the screen is drawn; if it is not ready yet, only the version goes and the server uses its own copy of that text.
-    const r = await api.auth.request(email.value.trim(), true, shown || { v: SIGNIN_LINE_VERSION });
+    let token = "";
+    if (check && check.on() !== false) {
+      // the box is waited for, however slow the connection is, so the request is never sent half ready
+      token = await check.token(() => say("Please complete the human check shown below."));
+      if (token === null) {
+        sendBtn.disabled = false; resendBtn.disabled = false;
+        return say("The human check did not finish. Please check your internet connection, then press Get your code again.", true);
+      }
+      say("Sending…");
+    }
+    const r = token
+      ? await api.auth.requestChecked(email.value.trim(), true, shown || { v: SIGNIN_LINE_VERSION }, token)
+      : await api.auth.request(email.value.trim(), true, shown || { v: SIGNIN_LINE_VERSION });
+    if (check) check.reset(); // one token is good for one request only
     sendBtn.disabled = false;
     if (!r.ok && r.json?.error === "mail_slow") { // the mail service may still deliver this mail and its code works: keep the code box open and make the person wait before asking again (a second mail would replace this code)
       say(""); form.classList.add("hide"); codeForm.classList.remove("hide"); codeBox.focus();
@@ -104,5 +118,5 @@ export function renderSignIn(outlet, ctx) {
   });
 
   clear(outlet);
-  outlet.append(el("div", { class: "wrap" }, el("div", { class: "page signin" }, el("h1", { text: "Sign in" }), el("p", { class: "lead", text: "Use your email. The system sends you a code. There is no password to remember." }), el("p", { id: "si-sent", class: "hintline", role: "status" }), msg, form, codeForm)));
+  outlet.append(el("div", { class: "wrap" }, el("div", { class: "page signin" }, el("h1", { text: "Sign in" }), el("p", { class: "lead", text: "Use your email. The system sends you a code. There is no password to remember." }), el("p", { id: "si-sent", class: "hintline", role: "status" }), msg, form, codeForm, ...(check ? [check.node] : []))));
 }

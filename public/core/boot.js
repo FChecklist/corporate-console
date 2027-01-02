@@ -48,7 +48,7 @@ let cameFrom = null; // OD-2 (23 Dec 2026): the game site the person came from (
 
 async function screenFor(route, outlet, copy) {
   const ctx = { api: app.api, copy, names, colors, games: GAMES, designIsPhone: window.innerWidth < BREAKPOINT, email: app.email, onSignedIn, onSignedOut, termsUrl: TERMS_URL };
-  if (!app.signedIn) return (await import("../screens/signin.js")).renderSignIn(outlet, ctx);
+  if (!app.signedIn) return (await import("../screens/signin.js")).renderSignIn(outlet, { ...ctx, humanCheck: (await import("../screens/humancheck.js")).humanCheck() });
   const parts = partsOf("#/" + route), first = parts[0];
   if (first === "mygames") return (await import("../screens/mygames.js")).renderMyGames(outlet, ctx, namedGame(parts[1], parts[2], GAMES)); // a typed address is checked like an arriving link
   if (first === "create" && parts[1] === "from") return (await import("../screens/createfrom.js")).renderCreateFrom(outlet, ctx);

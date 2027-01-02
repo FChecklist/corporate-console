@@ -29,6 +29,8 @@ export function createApi({ games, consoleOrigin = "", fetchFn = (...a) => fetch
   const own = (path, body, method = "POST") => call(consoleOrigin + path, { method, credentials: "include", headers: { "content-type": "application/json", ...(method === "POST" ? { "x-console": "1" } : {}) }, body: method === "POST" ? JSON.stringify(body ?? {}) : undefined });
   const auth = {
     request: (email, consent, shown) => own("/auth/request", { email, consent, shown }),
+    // the same request with the token of the optional human check, used only when that check is set up
+    requestChecked: (email, consent, shown, turnstileToken) => own("/auth/request", { email, consent, shown, turnstileToken }),
     verify: (email, code) => own("/auth/verify", { email, code }),
     me: () => own("/auth/me", undefined, "GET"),
   };
