@@ -1,7 +1,7 @@
 [
  {
   "version": "0.5.20",
-  "releasedAt": "",
+  "releasedAt": "2027-01-02T16:23:43.000Z",
   "note": "console 0.5.20 (2 Jan 2027; releasedAt is stamped at deploy; sits on top of 0.5.19). Pay now and Copy payment link ask for the size a game is sold as (a 50 person game is paid as the 100 size). No price, key, mode or database change.",
   "userNote": "Pay now now works for a game of any size."
  },
