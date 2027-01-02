@@ -30,7 +30,7 @@ export function renderSignIn(outlet, ctx) {
   const say = (text, bad) => { msg.textContent = text; msg.classList.toggle("bad", !!bad); };
   const email = el("input", { id: "si-email", type: "email", autocomplete: "email", inputmode: "email", required: true, placeholder: "email", "aria-label": "Your email" });
   const kept = readOptional("cg-email"); if (kept && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(kept)) email.value = kept; // only after you allowed "remember your e-mail" in the cookie banner
-  const emailF = describeField(email, "For example: name@company.com");
+  const emailF = describeField(email, "For example: name@gmail.com");
   const terms = ctx.termsUrl || "#";
   const sendBtn = button("Get your code", { main: true });
   sendBtn.type = "submit";

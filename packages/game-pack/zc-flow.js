@@ -189,7 +189,7 @@
   const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,255}\.[^\s@]{2,}$/;
   /** The organizer's own contact, needed to publish (the invoice and the game report go there). */
   function contactProblems(email, phone) {
-    if (!EMAIL.test(String(email || "").trim())) return ["Please type your email ID, for example name@company.com."];
+    if (!EMAIL.test(String(email || "").trim())) return ["Please type your email ID, for example name@gmail.com."];
     const d = String(phone || "").replace(/\D/g, "");
     if (d.length < 7 || d.length > 15) return ["Please type your mobile number. Any country is fine: add the country code, for example +44."]; // owner, 28 Dec 2026: the product is for anyone in the world; 15 is the longest number there is (E.164)
     return [];
