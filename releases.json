@@ -1,5 +1,11 @@
 [
  {
+  "version": "0.5.21",
+  "releasedAt": "2027-01-02T16:35:37.000Z",
+  "note": "console 0.5.21 (2 Jan 2027; releasedAt is stamped at deploy; sits on top of 0.5.20). Style only: on a phone the Help button sits above the bottom tab bar instead of covering the Account tab. No price, key, mode or database change.",
+  "userNote": "On a phone, the Help button no longer covers the Account tab."
+ },
+ {
   "version": "0.5.20",
   "releasedAt": "2027-01-02T16:31:19.696Z",
   "note": "console 0.5.20 (2 Jan 2027; releasedAt is stamped at deploy; sits on top of 0.5.19). Pay now and Copy payment link ask for the size a game is sold as (a 50 person game is paid as the 100 size). No price, key, mode or database change.",

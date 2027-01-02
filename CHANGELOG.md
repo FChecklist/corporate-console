@@ -3,6 +3,10 @@
 Newest first. Rule: every deploy bumps the version and adds an entry here (standard of 20 Nov 2026).
 Numbering: 0.4.0 = `GET /api/me` for Home and the games. 0.3.2 = the line before it (audit fixes for 0.3.1: the one-time sign-in code survives a reload; the offline worker in browsers without `cookieStore`). 0.3.1 = audit fixes for 0.3.0: a decline ends the worker and cache on every page. 0.3.0 = consent order, step banner text, forms, 404 (the same branch; it was audited FAIL on its first head and is not deployed). 0.2.2 = banners, SEO, plain errors (live). 0.1.1 = PR #4 (bridge tests, no code change). 0.2.0 and 0.2.1 = PR #2 (these entries). They deploy together; the build carries 0.2.1.
 
+## 0.5.21 - 2 Jan 2027 (Help button no longer covers the tabs on a phone)
+
+- On a phone the Help button covered the Account tab, so a tap there opened Help. It now sits above the bottom bar. Style only; no price, key, mode or database change.
+
 ## 0.5.20 - 2 Jan 2027 (Pay now works for every people limit)
 
 - A game whose people limit is between two sizes (for example 50) could not be paid: Pay now asked for the price of "50" and the screen said the size had changed. It now asks for the size the game is sold as (100). Same prices. Test: `tests/free-upgrade-pay.test.ts`. No price, key, mode or database change.
